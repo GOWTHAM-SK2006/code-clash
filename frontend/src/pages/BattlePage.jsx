@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -180,7 +181,7 @@ export default function BattlePage() {
       <Navbar activePage="battle" />
 
       <main className="page-content min-h-screen pt-24 pb-12">
-        <div className="container mx-auto px-4 max-w-4xl space-y-8">
+        <PageContainer className="space-y-8">
           <div className="text-center space-y-4 mb-12">
             <div className="inline-block relative">
               <div className="absolute inset-0 bg-[#FF6B00]/20 blur-3xl rounded-full"></div>
@@ -326,7 +327,7 @@ export default function BattlePage() {
               )}
             </div>
           </div>
-        </div>
+        </PageContainer>
       </main>
 
       {noCoinsModal && (

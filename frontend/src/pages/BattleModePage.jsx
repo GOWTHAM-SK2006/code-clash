@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 
 export default function BattleModePage() {
   return (
@@ -8,7 +9,7 @@ export default function BattleModePage() {
       <Navbar activePage="battle" />
 
       <main className="page-content">
-        <div className="container">
+        <PageContainer>
           <div className="page-header battle-mode-header">
             <h1>⚔️ Choose Battle Mode</h1>
             <p>Select your match type to continue</p>
@@ -35,7 +36,7 @@ export default function BattleModePage() {
               <span className="battle-mode-cta">Choose Difficulty &amp; Invite →</span>
             </Link>
           </div>
-        </div>
+        </PageContainer>
       </main>
     </div>
   );

@@ -4180,11 +4180,20 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
         #08090D;
 }
 
-.cc-dash-container {
+.cc-page-container {
     width: 100%;
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 0 2rem;
+    box-sizing: border-box;
+}
+
+.cc-dash-container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    box-sizing: border-box;
 }
 
 .cc-dash-main .btn-primary {
@@ -4980,6 +4989,7 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
         padding: calc(64px + 1.25rem) 0 2.25rem;
     }
 
+    .cc-page-container,
     .cc-dash-container {
         padding: 0 1rem;
     }

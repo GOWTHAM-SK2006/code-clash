@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 
 function formatTime(seconds) {
@@ -53,7 +54,7 @@ export default function EventsPage() {
       <Navbar activePage="events" />
 
       <main className="page-content">
-        <div className="container">
+        <PageContainer>
           <div className="page-header mb-8">
             <h1>🔥 Weekly Events &amp; Tournaments</h1>
             <p style={{ color: 'var(--text-secondary)' }}>
@@ -164,7 +165,7 @@ export default function EventsPage() {
               })}
             </div>
           )}
-        </div>
+        </PageContainer>
       </main>
     </div>
   );

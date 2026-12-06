@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 
 export default function LeaderboardPage() {
@@ -52,7 +53,7 @@ export default function LeaderboardPage() {
       <Navbar activePage="leaderboard" />
 
       <main className="page-content">
-        <div className="container">
+        <PageContainer>
           <div className="page-header flex items-center justify-between flex-wrap gap-4 mb-8">
             <div>
               <h1>🏆 Global Leaderboard</h1>
@@ -157,7 +158,7 @@ export default function LeaderboardPage() {
               </div>
             </>
           )}
-        </div>
+        </PageContainer>
       </main>
 
       {selectedUser && (

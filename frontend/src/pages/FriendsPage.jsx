@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 
 const MAX_FRIENDS = 3;
@@ -85,7 +86,7 @@ export default function FriendsPage() {
       <Navbar activePage="friends" />
 
       <main className="page-content">
-        <div className="container">
+        <PageContainer>
           <div className="page-header flex items-center justify-between flex-wrap gap-4 mb-6">
             <div>
               <h1>👥 Squad &amp; Friends</h1>
@@ -396,7 +397,7 @@ export default function FriendsPage() {
               ))}
             </div>
           )}
-        </div>
+        </PageContainer>
       </main>
     </div>
   );

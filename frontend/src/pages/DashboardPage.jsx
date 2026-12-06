@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -162,7 +163,7 @@ export default function DashboardPage() {
       <Navbar activePage="dashboard" />
 
       <main className="page-content cc-dash-main">
-        <div className="cc-dash-container">
+        <PageContainer>
           {error && (
             <div className="cc-dash-error" role="alert">
               <span>{error}</span>
@@ -498,7 +499,7 @@ export default function DashboardPage() {
               View Full Leaderboard →
             </Link>
           </section>
-        </div>
+        </PageContainer>
       </main>
     </div>
   );

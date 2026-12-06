@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 
 const AVATAR_COLORS = [
@@ -176,7 +177,7 @@ export default function ProfilePage() {
       <Navbar activePage="profile" />
 
       <main className="page-content min-h-screen pt-24 pb-12">
-        <div className="container mx-auto px-4 max-w-5xl space-y-8">
+        <PageContainer className="space-y-8">
           <section
             className="p-6 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center gap-6 shadow-xl"
             style={{
@@ -322,7 +323,7 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </main>
 
       {historyModalOpen && (
