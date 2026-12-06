@@ -8564,3 +8564,243 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* =========================================================
+   LIGHT MODE CONTRAST & BORDER REFINEMENT (ALL PAGES)
+   ========================================================= */
+
+[data-theme="light"] {
+  --bg-primary: #eef2f7;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #e2e8f0;
+  --bg-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --border: #cbd5e1;
+  --border-hover: #94a3b8;
+  --shadow: 0 6px 22px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.12);
+}
+
+/* Stronger Page Canvas vs White Card Separation */
+[data-theme="light"] body,
+[data-theme="light"] .page-content,
+[data-theme="light"] .dashboard-page,
+[data-theme="light"] .cc-lb-page,
+[data-theme="light"] .cc-fr-page,
+[data-theme="light"] .cc-prof-page,
+[data-theme="light"] .cc-about-page {
+  background: radial-gradient(circle at 50% 0%, rgba(234, 88, 12, 0.06) 0%, transparent 45%), #eef2f7 !important;
+  color: #0f172a;
+}
+
+/* Navbar & Theme/Notification Controls */
+[data-theme="light"] .navbar {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid #cbd5e1;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .cc-nav-link {
+  color: #334155;
+}
+
+[data-theme="light"] .cc-nav-link.active {
+  color: #c2410c;
+  background: rgba(234, 88, 12, 0.13);
+  border-color: rgba(234, 88, 12, 0.35);
+}
+
+[data-theme="light"] .cc-theme-btn,
+[data-theme="light"] .notification-bell,
+[data-theme="light"] .icon-logout-btn,
+[data-theme="light"] .profile-chip {
+  background: #f8fafc;
+  border: 1px solid #94a3b8;
+  color: #0f172a;
+}
+
+[data-theme="light"] .cc-theme-btn:hover,
+[data-theme="light"] .notification-bell:hover,
+[data-theme="light"] .icon-logout-btn:hover,
+[data-theme="light"] .profile-chip:hover {
+  border-color: #ea580c;
+  background: #fff7ed;
+}
+
+/* Stronger Card Borders & Shadows */
+[data-theme="light"] .card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .mode-card,
+[data-theme="light"] .battle-mode-card,
+[data-theme="light"] .event-card,
+[data-theme="light"] .no-events,
+[data-theme="light"] .profile-card,
+[data-theme="light"] .cc-stat-card,
+[data-theme="light"] .cc-progression-card,
+[data-theme="light"] .cc-arena-card,
+[data-theme="light"] .cc-panel,
+[data-theme="light"] .cc-leaderboard-bar,
+[data-theme="light"] .cc-lb-table-card,
+[data-theme="light"] .cc-fr-hero,
+[data-theme="light"] .cc-fr-stat-card,
+[data-theme="light"] .cc-fr-panel,
+[data-theme="light"] .cc-chat-panel,
+[data-theme="light"] .cc-prof-hero,
+[data-theme="light"] .cc-prof-tabs,
+[data-theme="light"] .cc-prof-stat-card,
+[data-theme="light"] .cc-prof-checkin,
+[data-theme="light"] .cc-prof-card,
+[data-theme="light"] .cc-about-hero-card,
+[data-theme="light"] .cc-about-card,
+[data-theme="light"] .cc-about-rule,
+[data-theme="light"] .cc-auth-modal,
+[data-theme="light"] .cc-prof-modal,
+[data-theme="light"] .cc-theme-dropdown,
+[data-theme="light"] .notification-dropdown {
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Inner Rows, List Items, & Difficulty Cards */
+[data-theme="light"] .cc-battle-item,
+[data-theme="light"] .cc-checkin-box,
+[data-theme="light"] .cc-event-box,
+[data-theme="light"] .cc-mission-row,
+[data-theme="light"] .cc-state-box,
+[data-theme="light"] .cc-fr-member-row,
+[data-theme="light"] .cc-msg-row,
+[data-theme="light"] .request-row,
+[data-theme="light"] .cc-prof-activity-row,
+[data-theme="light"] .cc-prof-ach-mini,
+[data-theme="light"] .battle-diff-card,
+[data-theme="light"] .meta-row,
+[data-theme="light"] .cc-lb-row {
+  border: 1px solid #cbd5e1 !important;
+}
+
+[data-theme="light"] .cc-fr-member-row.active-chat,
+[data-theme="light"] .cc-msg-row.active-chat,
+[data-theme="light"] .battle-mode-card:hover,
+[data-theme="light"] .battle-diff-card:hover {
+  border-color: #ea580c !important;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.16), 0 8px 22px rgba(234, 88, 12, 0.12) !important;
+}
+
+/* Inputs, Search Boxes, Selects, Textareas */
+[data-theme="light"] .form-input,
+[data-theme="light"] .cc-lb-search-input,
+[data-theme="light"] .cc-msg-search,
+[data-theme="light"] .cc-chat-input,
+[data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="email"],
+[data-theme="light"] input[type="password"],
+[data-theme="light"] input[type="search"],
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  background: #ffffff !important;
+  border: 1px solid #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .form-input:focus,
+[data-theme="light"] .cc-lb-search-input:focus,
+[data-theme="light"] .cc-msg-search:focus,
+[data-theme="light"] .cc-chat-input:focus,
+[data-theme="light"] input:focus,
+[data-theme="light"] select:focus,
+[data-theme="light"] textarea:focus {
+  border-color: #ea580c !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18) !important;
+}
+
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Sharper Headings, Card Titles & Secondary Copy */
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] h4,
+[data-theme="light"] .cc-player-name,
+[data-theme="light"] .cc-section-title,
+[data-theme="light"] .cc-card-title,
+[data-theme="light"] .cc-stat-value,
+[data-theme="light"] .cc-lb-title,
+[data-theme="light"] .cc-fr-title,
+[data-theme="light"] .cc-prof-name {
+  color: #0f172a;
+}
+
+[data-theme="light"] .cc-ref-subtitle,
+[data-theme="light"] .cc-lb-subtitle,
+[data-theme="light"] .cc-fr-subtitle,
+[data-theme="light"] .cc-welcome-label,
+[data-theme="light"] .cc-card-sub,
+[data-theme="light"] .cc-section-hint,
+[data-theme="light"] .cc-stat-label,
+[data-theme="light"] .cc-combo-sub,
+[data-theme="light"] .cc-battle-date,
+[data-theme="light"] .cc-fr-stat-lbl,
+[data-theme="light"] .cc-fr-member-handle,
+[data-theme="light"] .cc-msg-handle,
+[data-theme="light"] .cc-msg-preview,
+[data-theme="light"] .cc-msg-time,
+[data-theme="light"] .cc-prof-email,
+[data-theme="light"] .cc-prof-stat-lbl,
+[data-theme="light"] .cc-prof-checkin-sub,
+[data-theme="light"] .cc-prof-activity-time,
+[data-theme="light"] .cc-prof-ach-desc,
+[data-theme="light"] .cc-lb-coder-handle,
+[data-theme="light"] .cc-lb-table thead th,
+[data-theme="light"] .page-content .text-gray-300,
+[data-theme="light"] .page-content .text-gray-400,
+[data-theme="light"] .page-content .text-gray-500,
+[data-theme="light"] .page-content .text-gray-600 {
+  color: #334155 !important;
+}
+
+/* Badges & Category Pills with High Contrast */
+[data-theme="light"] .cc-fr-role-badge,
+[data-theme="light"] .cc-fr-count-pill,
+[data-theme="light"] .cc-prof-badge-gold,
+[data-theme="light"] .cc-prof-badge-lvl {
+  color: #c2410c;
+  background: rgba(234, 88, 12, 0.12);
+  border-color: rgba(234, 88, 12, 0.35);
+}
+
+[data-theme="light"] .cc-prof-badge-sub {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .cc-msg-online-pill.online {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+[data-theme="light"] .cc-msg-online-pill.offline {
+  color: #475569;
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+}
+
+/* Catch any remaining white text on light surfaces (BattleRoom, Bidding, Contest, Problems, Learn) */
+[data-theme="light"] .page-content .text-white:not(.btn-primary):not(.cc-fr-add-btn):not(.cc-chat-send-btn):not(.cc-prof-btn-pass):not(.cc-prof-claim-btn):not(.cc-auth-btn-signup):not(.cc-fr-avatar):not(.cc-lb-avatar):not(.profile-avatar) {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .cc-fr-tab.active,
+[data-theme="light"] .cc-fr-chat-btn.active,
+[data-theme="light"] .cc-chat-bubble.sent,
+[data-theme="light"] .cc-chat-bubble.sent .cc-chat-text,
+[data-theme="light"] .cc-chat-bubble.sent .cc-chat-time {
+  color: #ffffff !important;
+}
