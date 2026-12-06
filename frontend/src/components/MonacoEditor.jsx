@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 let monacoLoadPromise = null;
 
@@ -57,6 +58,7 @@ export default function MonacoEditor({
   const containerRef = useRef(null);
   const editorRef = useRef(null);
   const isRemoteRef = useRef(false);
+  const { theme } = useTheme();
   const onChangeRef = useRef(onChange);
   const onRunRef = useRef(onRun);
   const onSubmitRef = useRef(onSubmit);
@@ -95,7 +97,7 @@ export default function MonacoEditor({
       const editor = monaco.editor.create(containerRef.current, {
         value: value || '',
         language: normalizeMonacoLang(language),
-        theme: 'codeclash-dark',
+        theme: theme === 'light' ? 'vs' : 'codeclash-dark',
         fontSize: 16,
         minimap: { enabled: false },
         automaticLayout: true,
@@ -136,6 +138,12 @@ export default function MonacoEditor({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (window.monaco?.editor && editorRef.current) {
+      window.monaco.editor.setTheme(theme === 'light' ? 'vs' : 'codeclash-dark');
+    }
+  }, [theme]);
 
   useEffect(() => {
     const editor = editorRef.current;

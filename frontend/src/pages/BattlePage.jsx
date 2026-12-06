@@ -398,18 +398,8 @@ export default function BattlePage() {
           </p>
           <button
             type="button"
+            className="btn btn-ghost"
             onClick={() => setNoCoinsModal(null)}
-            style={{
-              padding: '0.8rem 2.5rem',
-              borderRadius: '100px',
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#fff',
-              fontWeight: 800,
-              fontSize: '0.8rem',
-              cursor: 'pointer',
-              textTransform: 'uppercase',
-            }}
           >
             Got it
           </button>
@@ -424,7 +414,7 @@ export default function BattlePage() {
         >
           <div
             className="card w-full max-w-md p-6"
-            style={{ background: '#141418', border: '1px solid var(--border)', borderRadius: '16px' }}
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '16px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">

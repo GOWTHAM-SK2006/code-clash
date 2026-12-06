@@ -8904,3 +8904,271 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 .cc-prof-modal-actions .cc-prof-modal-submit {
   margin-top: 0;
 }
+
+
+/* =========================================================
+   UPCOMING BADGES (CUSTOM MATCH & ERROR BATTLE)
+   ========================================================= */
+
+.cc-arena-card.cc-arena-upcoming {
+  position: relative;
+  cursor: default;
+  opacity: 0.92;
+}
+
+.cc-arena-upcoming-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 122, 24, 0.16);
+  border: 1px solid rgba(255, 122, 24, 0.4);
+  color: #ffb36b;
+}
+
+.cc-btn-upcoming {
+  opacity: 0.78;
+}
+
+.cc-about-upcoming-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: middle;
+  background: rgba(255, 122, 24, 0.16);
+  border: 1px solid rgba(255, 122, 24, 0.38);
+  color: #ffb36b;
+}
+
+[data-theme="light"] .cc-arena-upcoming-badge,
+[data-theme="light"] .cc-about-upcoming-pill {
+  background: rgba(234, 88, 12, 0.12);
+  border-color: rgba(234, 88, 12, 0.35);
+  color: #c2410c;
+}
+
+
+/* =========================================================
+   LIGHT MODE: AUTH, HOME, BATTLE ROOM, PROBLEMS & TAILWIND FALLBACKS
+   ========================================================= */
+
+[data-theme="light"] .auth-container {
+  background: radial-gradient(circle at 50% 0%, rgba(234, 88, 12, 0.08) 0%, transparent 45%), #eef2f7;
+}
+
+[data-theme="light"] .auth-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .auth-card h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .auth-card .subtitle,
+[data-theme="light"] .auth-footer,
+[data-theme="light"] .form-group label {
+  color: #334155 !important;
+}
+
+[data-theme="light"] .hero h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .hero p,
+[data-theme="light"] .feature-card p {
+  color: #334155;
+}
+
+[data-theme="light"] .feature-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+[data-theme="light"] .feature-card h3 {
+  color: #0f172a;
+}
+
+/* Tailwind translucent dark utility overrides in Light Mode */
+[data-theme="light"] .page-content .bg-white\/5,
+[data-theme="light"] .page-content .bg-white\/10 {
+  background-color: #f8fafc !important;
+}
+
+[data-theme="light"] .page-content .bg-black\/40 {
+  background-color: #f1f5f9 !important;
+}
+
+[data-theme="light"] .page-content .border-white\/5,
+[data-theme="light"] .page-content .border-white\/10 {
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .battle-room-container,
+[data-theme="light"] .problem-panel,
+[data-theme="light"] .editor-panel {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .friend-item {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+[data-theme="light"] .friend-name {
+  color: #0f172a;
+}
+
+[data-theme="light"] .status-text {
+  color: #475569;
+}
+
+
+/* =========================================================
+   LIGHT MODE: AUTH, HOME, MODALS & TAILWIND SURFACES
+   ========================================================= */
+
+.cc-reg-closed {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: #f87171;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+[data-theme="light"] .cc-reg-closed {
+  color: #b91c1c;
+}
+
+/* Login & Registration Pages */
+[data-theme="light"] .auth-container {
+  background: radial-gradient(circle at 50% 0%, rgba(234, 88, 12, 0.08) 0%, transparent 45%), #eef2f7;
+}
+
+[data-theme="light"] .auth-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="light"] .auth-card h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .auth-card .subtitle,
+[data-theme="light"] .auth-footer {
+  color: #475569;
+}
+
+[data-theme="light"] .auth-card label {
+  color: #334155;
+}
+
+[data-theme="light"] .password-toggle {
+  color: #475569;
+}
+
+[data-theme="light"] .password-toggle:hover {
+  color: #0f172a;
+}
+
+/* Home / Landing Page */
+[data-theme="light"] .hero h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .hero p {
+  color: #334155;
+}
+
+[data-theme="light"] .feature-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+[data-theme="light"] .feature-card h3 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .feature-card p {
+  color: #475569;
+}
+
+/* Tailwind dark-surface utilities inside Light Mode pages/modals */
+[data-theme="light"] .page-content .bg-white\/5,
+[data-theme="light"] .fixed .bg-white\/5 {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .page-content .bg-white\/10,
+[data-theme="light"] .fixed .bg-white\/10 {
+  background-color: #e2e8f0 !important;
+}
+
+[data-theme="light"] .page-content .bg-black\/40 {
+  background-color: #f1f5f9 !important;
+}
+
+[data-theme="light"] .page-content .border-white\/5,
+[data-theme="light"] .page-content .border-white\/10,
+[data-theme="light"] .fixed .border-white\/5,
+[data-theme="light"] .fixed .border-white\/10 {
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .fixed .text-white:not(.btn-primary):not(.cc-prof-modal-submit):not(.cc-auth-btn-signup) {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .fixed .text-gray-400,
+[data-theme="light"] .fixed .text-gray-500 {
+  color: #475569 !important;
+}
+
+/* Consistent Light Mode Button Contrast */
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, #ff7a18 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.28);
+}
+
+[data-theme="light"] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+[data-theme="light"] .btn-ghost {
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+[data-theme="light"] .btn-ghost:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme="light"] .empty-gaming {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}

@@ -326,19 +326,21 @@ export default function DashboardPage() {
                 <span className="cc-arena-btn cc-btn-purple">Play 2v2 →</span>
               </Link>
 
-              <Link to="/battle-mode" className="cc-arena-card cc-arena-blue">
+              <div className="cc-arena-card cc-arena-blue cc-arena-upcoming" aria-disabled="true">
+                <span className="cc-arena-upcoming-badge">Upcoming</span>
                 <div className="cc-arena-icon">🎯</div>
                 <h3>Custom Match</h3>
                 <p>Host a private lobby or challenge friends.</p>
-                <span className="cc-arena-btn cc-btn-blue">Open Lobby →</span>
-              </Link>
+                <span className="cc-arena-btn cc-btn-blue cc-btn-upcoming">Coming Soon</span>
+              </div>
 
-              <Link to="/battle?mode=error" className="cc-arena-card cc-arena-green">
+              <div className="cc-arena-card cc-arena-green cc-arena-upcoming" aria-disabled="true">
+                <span className="cc-arena-upcoming-badge">Upcoming</span>
                 <div className="cc-arena-icon">&lt;/&gt;</div>
                 <h3>Error Battle</h3>
                 <p>Find and fix broken code against the clock.</p>
-                <span className="cc-arena-btn cc-btn-green">Start Debug →</span>
-              </Link>
+                <span className="cc-arena-btn cc-btn-green cc-btn-upcoming">Coming Soon</span>
+              </div>
             </div>
           </section>
 

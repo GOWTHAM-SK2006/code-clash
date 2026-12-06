@@ -66,12 +66,16 @@ export default function AboutPage() {
               </div>
               <div className="cc-about-card">
                 <div className="cc-about-card-icon">🎯</div>
-                <h3>Custom Match</h3>
+                <h3>
+                  Custom Match <span className="cc-about-upcoming-pill">Upcoming</span>
+                </h3>
                 <p>Choose your preferred mode and difficulty, or practice problems at your own pace before entering ranked duels.</p>
               </div>
               <div className="cc-about-card">
                 <div className="cc-about-card-icon">🐛</div>
-                <h3>Error Battle</h3>
+                <h3>
+                  Error Battle <span className="cc-about-upcoming-pill">Upcoming</span>
+                </h3>
                 <p>Find and fix broken code faster than your opponent under strict time and test-case validation.</p>
               </div>
             </div>

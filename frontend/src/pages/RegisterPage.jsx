@@ -62,69 +62,12 @@ export default function RegisterPage() {
 
   return (
     <div>
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: -1,
-          overflow: 'hidden',
-          background: '#05060A',
-        }}
-      >
-        <div
-          className="energy-bloom"
-          style={{
-            width: '600px',
-            height: '600px',
-            top: '-10%',
-            left: '-10%',
-            background: 'radial-gradient(circle, rgba(255, 107, 0, 0.15) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          className="energy-bloom"
-          style={{
-            width: '500px',
-            height: '500px',
-            bottom: '-5%',
-            right: '-5%',
-            background: 'radial-gradient(circle, rgba(102, 157, 255, 0.1) 0%, transparent 70%)',
-            animationDelay: '-5s',
-          }}
-        />
-      </div>
-
       <Navbar activePage="register" />
 
-      <main className="flex items-center justify-center min-h-screen pt-20 px-4">
-        <div
-          style={{
-            background: 'rgba(255, 255, 255, 0.03)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '24px',
-            padding: '2.5rem',
-            width: '100%',
-            maxWidth: '440px',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-          }}
-        >
-          <div className="text-center mb-8">
-            <h1
-              style={{
-                fontSize: '2.2rem',
-                fontWeight: 900,
-                letterSpacing: '-1px',
-                marginBottom: '0.5rem',
-                background: 'linear-gradient(to bottom, #fff, #A0A0A0)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
-              Create Account
-            </h1>
-            <p className="text-gray-400 font-medium">Join the elite league of coders</p>
-          </div>
+      <main className="auth-container">
+        <div className="auth-card cc-reg-card">
+          <h1>Create Account</h1>
+          <p className="subtitle">Join the elite league of coders</p>
 
           {error && (
             <div className="alert alert-error mb-6" style={{ display: 'block' }}>
@@ -133,27 +76,16 @@ export default function RegisterPage() {
           )}
 
           {!regAllowed && (
-            <div
-              style={{
-                background: 'rgba(255,60,60,0.1)',
-                border: '1px solid rgba(255,60,60,0.2)',
-                color: '#ff6b6b',
-                padding: '1rem',
-                borderRadius: '12px',
-                textAlign: 'center',
-                fontWeight: 600,
-                marginBottom: '2rem',
-                fontSize: '0.9rem',
-              }}
-            >
+            <div className="cc-reg-closed">
               🚫 Registrations are currently closed by administration.
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Display Name</label>
+              <label htmlFor="regDisplayName">Display Name</label>
               <input
+                id="regDisplayName"
                 type="text"
                 className="form-input"
                 placeholder="How should we call you?"
@@ -165,8 +97,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Username</label>
+              <label htmlFor="regUsername">Username</label>
               <input
+                id="regUsername"
                 type="text"
                 className="form-input"
                 placeholder="Enter your Username"
@@ -178,8 +111,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Email Address</label>
+              <label htmlFor="regEmail">Email Address</label>
               <input
+                id="regEmail"
                 type="email"
                 className="form-input"
                 placeholder="your@email.com"
@@ -191,8 +125,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Mobile Number</label>
+              <label htmlFor="regMobile">Mobile Number</label>
               <input
+                id="regMobile"
                 type="tel"
                 className="form-input"
                 placeholder="+91 9876543210"
@@ -204,9 +139,10 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Password</label>
-              <div className="relative">
+              <label htmlFor="regPassword">Password</label>
+              <div className="password-wrapper">
                 <input
+                  id="regPassword"
                   type={showPassword ? 'text' : 'password'}
                   className="form-input"
                   placeholder="Min 6 characters"
@@ -218,7 +154,8 @@ export default function RegisterPage() {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                  className="password-toggle"
+                  aria-label="Toggle password visibility"
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   {showPassword ? '🙈' : '👁️'}
@@ -227,8 +164,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Confirm Password</label>
+              <label htmlFor="regConfirmPassword">Confirm Password</label>
               <input
+                id="regConfirmPassword"
                 type={showPassword ? 'text' : 'password'}
                 className="form-input"
                 placeholder="Re-enter your password"
@@ -242,22 +180,19 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="btn btn-primary btn-lg w-full mt-4 btn-shimmer"
+              className="btn btn-primary btn-lg"
+              style={{ width: '100%' }}
               disabled={!regAllowed || submitting}
             >
               {submitting ? '⏳ Launching...' : 'Launch Account'}
             </button>
           </form>
 
-          <p className="text-center mt-8 text-gray-400 text-sm font-medium">
-            Already part of the clash?{' '}
-            <Link to="/login" className="text-orange-500 hover:text-orange-400 transition-colors">
-              Log in
-            </Link>
+          <p className="auth-footer">
+            Already part of the clash? <Link to="/login">Log in</Link>
           </p>
         </div>
       </main>
     </div>
   );
 }
-
