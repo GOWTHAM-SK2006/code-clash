@@ -1,0 +1,853 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import SockJS from 'sockjs-client';
+import { Client } from '@stomp/stompjs';
+import Navbar from '../components/Navbar';
+import MonacoEditor from '../components/MonacoEditor';
+import { api, API_BASE, WS_BASE } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+
+function stripQuote(value) {
+  const text = String(value || '');
+  if (text.length >= 2 && ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'")))) {
+    return text.slice(1, -1);
+  }
+  return text;
+}
+
+function parseBattleTestcases(problem) {
+  const testCaseText = problem?.testCases || '';
+  if (!testCaseText || !String(testCaseText).trim()) {
+    return [{ input: '', expected: problem?.expectedOutput || '' }];
+  }
+
+  try {
+    const parsed = JSON.parse(testCaseText);
+    if (Array.isArray(parsed) && parsed.length) {
+      const normalized = parsed
+        .map((item) => ({
+          input: String(item?.input ?? ''),
+          expected: String(item?.expected ?? ''),
+          sample: item.sample === true,
+        }))
+        .filter((item) => item.expected.length > 0 || item.input.length > 0);
+      if (normalized.length) return normalized;
+    }
+  } catch {}
+
+  const regex = /Input:\s*([\s\S]*?)\s*Expected:\s*([^\n\r]*)(?:\r?\n\r?\n|$)/gi;
+  const found = [];
+  let match;
+  while ((match = regex.exec(testCaseText)) !== null) {
+    found.push({
+      input: stripQuote((match[1] || '').trim()),
+      expected: stripQuote((match[2] || '').trim()),
+    });
+  }
+  if (found.length) return found;
+
+  const inputMatch = /Input:\s*([^\n\r]*)/i.exec(testCaseText);
+  const expectedMatch = /Expected:\s*([^\n\r]*)/i.exec(testCaseText);
+  return [
+    {
+      input: stripQuote((inputMatch?.[1] || '').trim()),
+      expected: stripQuote((expectedMatch?.[1] || problem?.expectedOutput || '').trim()),
+    },
+  ];
+}
+
+function normalizeText(value) {
+  return String(value || '').replace(/\r\n/g, '\n').trim();
+}
+
+function buildRunOutputText(run, caseNo) {
+  const lines = [
+    `Case ${caseNo}`,
+    `Language: ${run.language || 'PYTHON'}`,
+    `Exit Code: ${run.exitCode}`,
+    `Timed Out: ${run.timedOut ? 'Yes' : 'No'}`,
+  ];
+  if (run.input !== undefined) {
+    lines.push('', 'Input:', String(run.input || '<empty>').trim());
+  }
+  if (run.actual && String(run.actual).trim()) {
+    lines.push('', 'Output:', String(run.actual).trim());
+  }
+  if (run.stderr && String(run.stderr).trim()) {
+    lines.push('', 'Error:', String(run.stderr).trim());
+  }
+  return lines.join('\n');
+}
+
+function playVictorySound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.15);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.6);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.15);
+      osc.stop(ctx.currentTime + i * 0.15 + 0.6);
+    });
+  } catch {}
+}
+
+function playDefeatSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(200, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.8);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.8);
+  } catch {}
+}
+
+export default function BattleRoomPage() {
+  const [searchParams] = useSearchParams();
+  const battleId = searchParams.get('battleId');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [startingTerms, setStartingTerms] = useState(false);
+  const [fullscreenWarning, setFullscreenWarning] = useState(false);
+
+  const [battle, setBattle] = useState(null);
+  const [participants, setParticipants] = useState([]);
+  const [timeLeft, setTimeLeft] = useState(900);
+  const [language, setLanguage] = useState('python');
+  const [code, setCode] = useState('');
+
+  const [testcases, setTestcases] = useState([]);
+  const [selectedTcIndex, setSelectedTcIndex] = useState(0);
+  const [runResults, setRunResults] = useState([]);
+  const [running, setRunning] = useState(false);
+  const [runSummary, setRunSummary] = useState(null);
+  const [runOutputText, setRunOutputText] = useState('');
+  const [resultData, setResultData] = useState(null);
+  const [autoExitSec, setAutoExitSec] = useState(5);
+
+  const guardsRef = useRef({
+    fullscreen: true,
+    antiCheat: true,
+    enteredFs: false,
+    lastFs: false,
+    penaltyApplied: false,
+    pageLeaveApplied: false,
+    timeoutTriggered: false,
+    resultShown: false,
+  });
+  const userTeamIdRef = useRef(null);
+  const stompRef = useRef(null);
+  const lastSyncRef = useRef(0);
+  const syncTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (!battleId) {
+      navigate('/battle-mode', { replace: true });
+    }
+  }, [battleId, navigate]);
+
+  const showResult = useCallback(
+    (res) => {
+      if (guardsRef.current.resultShown) return;
+      guardsRef.current.resultShown = true;
+      guardsRef.current.fullscreen = false;
+      guardsRef.current.antiCheat = false;
+      setFullscreenWarning(false);
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      if (!userTeamIdRef.current && user && res?.participants) {
+        const mePart = res.participants.find((p) => (p.user?.id || p.user?.userId) === user.userId);
+        if (mePart) userTeamIdRef.current = mePart.teamId;
+      }
+
+      const isWinner = res.winningTeamId
+        ? res.winningTeamId === userTeamIdRef.current
+        : res.winnerId === user?.userId;
+      const isDraw = (res.status === 'CANCELLED' || res.status === 'FINISHED') && !res.winnerId && !res.winningTeamId;
+
+      let theme = 'theme-accent';
+      let icon = '⏱️';
+      let title = 'Result';
+      let desc = 'Match completed.';
+
+      if (isWinner) {
+        theme = 'theme-success';
+        icon = '🏆';
+        title = 'YOU WIN';
+        const reward = res.problem?.difficulty === 'Hard' ? 60 : res.problem?.difficulty === 'Medium' ? 40 : 30;
+        desc = `Mission Secured! +${reward} Coins awarded.`;
+        playVictorySound();
+      } else if (isDraw) {
+        theme = 'theme-accent';
+        icon = '⏱️';
+        title = 'DRAW';
+        desc = 'No team completed the mission.';
+      } else {
+        theme = 'theme-danger';
+        icon = '💀';
+        title = 'DEFEAT';
+        desc = 'Mission failed. Opponent secured the objective.';
+        playDefeatSound();
+      }
+
+      setResultData({ theme, icon, title, desc });
+    },
+    [user]
+  );
+
+  // Auto-exit countdown once result is shown
+  useEffect(() => {
+    if (!resultData) return;
+    const t = setInterval(() => {
+      setAutoExitSec((s) => {
+        if (s <= 1) {
+          clearInterval(t);
+          navigate('/battle-mode');
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [resultData, navigate]);
+
+  const loadBattle = useCallback(async () => {
+    if (!battleId) return;
+    try {
+      const data = await api.getBattle(battleId);
+      const b = data.battle;
+      const parts = data.participants || [];
+      setBattle(b);
+      setParticipants(parts);
+
+      if (user && parts.length) {
+        const myPart = parts.find((p) => p.user?.id === user.userId);
+        if (myPart) userTeamIdRef.current = myPart.teamId;
+      }
+
+      if (b.status === 'FINISHED' || b.status === 'CANCELLED') {
+        showResult(b);
+        return;
+      }
+
+      setTestcases(parseBattleTestcases(b.problem));
+
+      const fallbackDur =
+        Number(b.timeLimitSeconds) > 0
+          ? Number(b.timeLimitSeconds)
+          : String(b.problem?.difficulty || '').toLowerCase() === 'hard'
+          ? 1800
+          : String(b.problem?.difficulty || '').toLowerCase() === 'medium'
+          ? 1200
+          : 600;
+      const rem = Number(data.remainingSeconds);
+      setTimeLeft(Number.isFinite(rem) ? Math.max(0, Math.floor(rem)) : fallbackDur);
+    } catch (e) {
+      alert('Error loading battle: ' + e.message);
+      navigate('/battle-mode');
+    }
+  }, [battleId, user, showResult, navigate]);
+
+  const handleAgreeTerms = async () => {
+    setStartingTerms(true);
+    try {
+      const settings = await api.getSettings();
+      const fsAllowed = settings?.battle?.allowFullscreen !== false;
+      guardsRef.current.fullscreen = fsAllowed;
+      guardsRef.current.antiCheat = fsAllowed ? settings?.safety?.antiCheat !== false : false;
+    } catch {
+      guardsRef.current.fullscreen = true;
+      guardsRef.current.antiCheat = true;
+    }
+
+    if (guardsRef.current.fullscreen && document.documentElement?.requestFullscreen && !document.fullscreenElement) {
+      try {
+        await document.documentElement.requestFullscreen();
+        guardsRef.current.enteredFs = true;
+        guardsRef.current.lastFs = true;
+      } catch {}
+    }
+
+    setTermsAccepted(true);
+    await loadBattle();
+  };
+
+  // Fullscreen & page-exit anti-cheat guards after terms accepted
+  useEffect(() => {
+    if (!termsAccepted || !battleId) return;
+
+    const triggerFsPenalty = async () => {
+      if (guardsRef.current.penaltyApplied || !guardsRef.current.fullscreen) return;
+      guardsRef.current.penaltyApplied = true;
+      setFullscreenWarning(true);
+      try {
+        const res = await api.cancelBattle(battleId);
+        showResult(res);
+      } catch {
+        navigate('/battle-mode');
+      }
+    };
+
+    const evalFs = () => {
+      if (!guardsRef.current.fullscreen || guardsRef.current.penaltyApplied) return;
+      const isFs = !!document.fullscreenElement;
+      const wasFs = guardsRef.current.lastFs;
+      guardsRef.current.lastFs = isFs;
+      if (isFs) guardsRef.current.enteredFs = true;
+      if (guardsRef.current.enteredFs && wasFs && !isFs) {
+        triggerFsPenalty();
+      }
+    };
+
+    const leavePenalty = () => {
+      if (guardsRef.current.pageLeaveApplied || !guardsRef.current.antiCheat) return;
+      guardsRef.current.pageLeaveApplied = true;
+      const token = api.getToken();
+      if (!token) return;
+      fetch(`${API_BASE}/battles/${battleId}/cancel`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        keepalive: true,
+      }).catch(() => {});
+    };
+
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') leavePenalty();
+    };
+
+    document.addEventListener('fullscreenchange', evalFs);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', leavePenalty);
+    const fsPoll = setInterval(evalFs, 700);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', evalFs);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', leavePenalty);
+      clearInterval(fsPoll);
+    };
+  }, [termsAccepted, battleId, showResult, navigate]);
+
+  // Countdown & 5s status polling
+  useEffect(() => {
+    if (!termsAccepted || !battleId || resultData) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          if (!guardsRef.current.timeoutTriggered) {
+            guardsRef.current.timeoutTriggered = true;
+            guardsRef.current.fullscreen = false;
+            guardsRef.current.antiCheat = false;
+            api
+              .timeoutBattle(battleId)
+              .then(showResult)
+              .catch(() => navigate('/battle-mode'));
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    const statusPoll = setInterval(async () => {
+      try {
+        const data = await api.getBattle(battleId);
+        if (data.battle?.status === 'FINISHED' || data.battle?.status === 'CANCELLED') {
+          showResult(data.battle);
+        } else if (Number.isFinite(Number(data?.remainingSeconds))) {
+          setTimeLeft((prev) => Math.max(0, Math.min(prev, Number(data.remainingSeconds))));
+        }
+      } catch {}
+    }, 5000);
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(statusPoll);
+    };
+  }, [termsAccepted, battleId, resultData, showResult, navigate]);
+
+  // 2v2 WebSocket sync
+  useEffect(() => {
+    if (!termsAccepted || !battle || battle.mode !== '2v2') return;
+
+    const client = new Client({
+      webSocketFactory: () => new SockJS(WS_BASE),
+      reconnectDelay: 5000,
+      debug: () => {},
+      onConnect: () => {
+        client.subscribe(`/topic/battle/${battleId}/code`, (msg) => {
+          const data = JSON.parse(msg.body);
+          if (data.teamId === userTeamIdRef.current && data.sender !== user?.username) {
+            setCode(data.code || '');
+            if (data.language) setLanguage(data.language);
+          }
+        });
+        client.subscribe(`/topic/battle/${battleId}/status`, (msg) => {
+          const data = JSON.parse(msg.body);
+          if (data.status === 'FINISHED' || data.status === 'CANCELLED') {
+            showResult(data);
+          }
+        });
+        if (userTeamIdRef.current) {
+          client.subscribe(`/topic/battle/${battleId}/team/${userTeamIdRef.current}/code`, (msg) => {
+            const data = JSON.parse(msg.body);
+            if (data.sender !== user?.username) {
+              setCode(data.code || '');
+              if (data.language) setLanguage(data.language);
+            }
+          });
+        }
+      },
+    });
+    client.activate();
+    stompRef.current = client;
+
+    return () => {
+      try {
+        client.deactivate();
+      } catch {}
+      stompRef.current = null;
+    };
+  }, [termsAccepted, battle, battleId, user?.username, showResult]);
+
+  const handleCodeChange = (nextCode) => {
+    setCode(nextCode);
+    if (battle?.mode !== '2v2' || !stompRef.current?.connected || !userTeamIdRef.current) return;
+
+    const sendSync = () => {
+      if (!stompRef.current?.connected) return;
+      stompRef.current.publish({
+        destination: `/app/battle/${battleId}/sync`,
+        body: JSON.stringify({
+          sender: user?.username,
+          code: nextCode,
+          language,
+          teamId: userTeamIdRef.current,
+        }),
+      });
+    };
+
+    const now = Date.now();
+    if (now - lastSyncRef.current < 100) {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(sendSync, 100);
+    } else {
+      lastSyncRef.current = now;
+      sendSync();
+    }
+  };
+
+  const runBattleCode = async () => {
+    if (!battleId || !code.trim()) {
+      if (!code.trim()) alert('Please write code before running.');
+      return;
+    }
+
+    const sampleCases = testcases.filter((tc) => tc.sample === true);
+    const toRun = testcases.length ? (sampleCases.length > 0 ? sampleCases : testcases.slice(0, 3)) : [{ input: '', expected: '' }];
+
+    setRunning(true);
+    const startedAt = performance.now();
+    const results = [];
+    let firstFailure = null;
+
+    try {
+      for (let i = 0; i < toRun.length; i++) {
+        const tc = toRun[i];
+        const res = await api.runBattle(battleId, code, language, tc.input);
+        const actual = normalizeText(res?.stdout || '');
+        const expected = normalizeText(tc?.expected || '');
+        const status = res.timedOut
+          ? 'TLE'
+          : (res.exitCode ?? 1) !== 0
+          ? 'RUNTIME_ERROR'
+          : actual === expected
+          ? 'PASSED'
+          : 'FAILED';
+
+        const r = {
+          index: i,
+          input: tc.input,
+          expected: tc.expected,
+          actual: res?.stdout || '',
+          stderr: res?.stderr || '',
+          exitCode: res?.exitCode ?? 1,
+          timedOut: !!res?.timedOut,
+          language: res?.language || language.toUpperCase(),
+          status,
+        };
+        results.push(r);
+        if (status !== 'PASSED') {
+          firstFailure = r;
+          break;
+        }
+      }
+
+      const runtimeMs = Math.max(0, Math.round(performance.now() - startedAt));
+      const allPassed = !firstFailure && results.length === toRun.length;
+      setRunResults(results);
+      setRunSummary({ allPassed, runtimeMs, failureNo: firstFailure ? firstFailure.index + 1 : null });
+
+      if (firstFailure) {
+        setSelectedTcIndex(firstFailure.index);
+        setRunOutputText(buildRunOutputText(firstFailure, firstFailure.index + 1));
+      } else {
+        setRunOutputText(`All ${toRun.length} test cases passed!`);
+      }
+    } catch (e) {
+      setRunOutputText(`Run failed: ${e.message}`);
+      setRunSummary({ allPassed: false, runtimeMs: 0, failureNo: null });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const submitBattleSolution = async () => {
+    if (!battleId) return;
+    try {
+      const res = await api.submitBattle(battleId, code, language);
+      showResult(res);
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  };
+
+  const cancelMatch = async () => {
+    if (!battleId) return;
+    if (!window.confirm('Are you sure you want to cancel this match? Opponent will get 2x coins.')) return;
+    try {
+      const res = await api.cancelBattle(battleId);
+      showResult(res);
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  };
+
+  const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const ss = String(timeLeft % 60).padStart(2, '0');
+
+  const team1 = participants.filter((p) => p.teamId === 1);
+  const team2 = participants.filter((p) => p.teamId === 2);
+  const p1 = battle?.mode === '2v2' ? team1[0] : participants[0];
+  const p1Partner = battle?.mode === '2v2' ? team1[1] : null;
+  const p2 = battle?.mode === '2v2' ? team2[0] : participants[1];
+  const p2Partner = battle?.mode === '2v2' ? team2[1] : null;
+
+  const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
+
+  return (
+    <div style={{ background: 'radial-gradient(circle at top, #14141A, #09090C)', minHeight: '100vh' }}>
+      <Navbar activePage="battle" />
+
+      <main className="page-content">
+        <div className="container" style={{ maxWidth: '1400px', margin: '0 auto' }}>
+          <div className="text-center font-mono text-4xl font-extrabold text-[#FF6B00] mb-6">
+            {mm}:{ss}
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center justify-center gap-6 mb-8">
+            <div className="flex flex-col gap-2 flex-1 max-w-md w-full">
+              <div className="card flex items-center gap-4 p-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
+                  {(p1?.user?.displayName || p1?.user?.username || 'Y')[0].toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="font-bold text-white">{p1?.user?.displayName || p1?.user?.username || 'Player 1'}</h3>
+                  <span className="text-xs text-green-400">● Coding...</span>
+                </div>
+              </div>
+              {p1Partner && (
+                <div className="card flex items-center gap-4 p-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
+                    {(p1Partner.user?.displayName || p1Partner.user?.username || 'P')[0].toUpperCase()}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-white">
+                      {p1Partner.user?.displayName || p1Partner.user?.username || 'Partner'}
+                    </h3>
+                    <span className="text-xs text-green-400">● Collaborating...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="w-14 h-14 rounded-full bg-black border-2 border-[#FF6B00] flex items-center justify-center font-black text-[#FF6B00]">
+              VS
+            </div>
+
+            <div className="flex flex-col gap-2 flex-1 max-w-md w-full">
+              <div className="card flex items-center gap-4 p-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
+                  {(p2?.user?.displayName || p2?.user?.username || 'O')[0].toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="font-bold text-white">{p2?.user?.displayName || p2?.user?.username || 'Opponent 1'}</h3>
+                  <span className="text-xs text-sky-400">● Coding...</span>
+                </div>
+              </div>
+              {p2Partner && (
+                <div className="card flex items-center gap-4 p-4">
+                  <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
+                    {(p2Partner.user?.displayName || p2Partner.user?.username || 'O')[0].toUpperCase()}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-white">
+                      {p2Partner.user?.displayName || p2Partner.user?.username || 'Opponent 2'}
+                    </h3>
+                    <span className="text-xs text-sky-400">● Coding...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <aside className="lg:col-span-4 card p-5 max-h-[800px] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Problem Statement</span>
+                <span className={`badge badge-${(battle?.problem?.difficulty || 'easy').toLowerCase()}`}>
+                  {battle?.problem?.difficulty || 'Easy'}
+                </span>
+              </div>
+
+              <h2 className="text-xl font-extrabold text-white mb-3">{battle?.problem?.title || 'Problem'}</h2>
+              <p className="text-sm text-gray-300 whitespace-pre-wrap leading-relaxed mb-6">
+                {battle?.problem?.description || ''}
+              </p>
+
+              {(battle?.problem?.inputFormat || battle?.problem?.outputFormat) && (
+                <div className="space-y-3 mb-6">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-[#FF6B00] mb-1">Input Format</h4>
+                    <p className="text-xs text-gray-300 bg-white/5 p-3 rounded-lg whitespace-pre-wrap">
+                      {battle.problem.inputFormat || 'Not specified'}
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-[#FF6B00] mb-1">Output Format</h4>
+                    <p className="text-xs text-gray-300 bg-white/5 p-3 rounded-lg whitespace-pre-wrap">
+                      {battle.problem.outputFormat || 'Not specified'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-xs font-bold uppercase text-gray-400 mb-2">Sample Testcases</h4>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {testcases
+                    .map((tc, idx) => ({ ...tc, idx }))
+                    .filter((tc) => tc.sample !== false)
+                    .map((tc) => (
+                      <button
+                        key={tc.idx}
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{
+                          borderColor: tc.idx === selectedTcIndex ? 'var(--accent)' : 'var(--border)',
+                          color: tc.idx === selectedTcIndex ? 'var(--accent)' : undefined,
+                        }}
+                        onClick={() => setSelectedTcIndex(tc.idx)}
+                      >
+                        {runResults[tc.idx]?.status === 'PASSED'
+                          ? '✅ '
+                          : runResults[tc.idx]?.status
+                          ? '❌ '
+                          : ''}
+                        Case {tc.idx + 1}
+                      </button>
+                    ))}
+                </div>
+                <div className="bg-black/30 rounded-xl border border-white/10 p-3 space-y-2 text-xs font-mono">
+                  <div>
+                    <span className="text-gray-500 uppercase text-[10px] block">Input</span>
+                    <pre className="whitespace-pre-wrap text-gray-200">{currentTc.input || '<empty>'}</pre>
+                  </div>
+                  <div>
+                    <span className="text-gray-500 uppercase text-[10px] block">Expected Output</span>
+                    <pre className="whitespace-pre-wrap text-green-400">{currentTc.expected || '<empty>'}</pre>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <div className="lg:col-span-8 card p-0 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/5">
+                <div className="flex items-center gap-3">
+                  <span className="badge">Code Editor</span>
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    style={{
+                      background: 'rgba(255,107,0,0.1)',
+                      border: '1px solid rgba(255,107,0,0.3)',
+                      color: '#FF6B00',
+                      fontWeight: 800,
+                      fontSize: '0.75rem',
+                      padding: '0.35rem 0.6rem',
+                      borderRadius: '8px',
+                    }}
+                  >
+                    <option value="python" style={{ background: '#1a1a22', color: '#fff' }}>
+                      Python
+                    </option>
+                    <option value="java" style={{ background: '#1a1a22', color: '#fff' }}>
+                      Java
+                    </option>
+                    <option value="c" style={{ background: '#1a1a22', color: '#fff' }}>
+                      C
+                    </option>
+                    <option value="cpp" style={{ background: '#1a1a22', color: '#fff' }}>
+                      C++
+                    </option>
+                    <option value="javascript" style={{ background: '#1a1a22', color: '#fff' }}>
+                      JavaScript
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <MonacoEditor
+                value={code}
+                language={language}
+                height="560px"
+                onChange={handleCodeChange}
+                onRun={runBattleCode}
+                onSubmit={submitBattleSolution}
+              />
+
+              <div className="flex flex-wrap gap-3 p-4 border-t border-white/10 bg-black/30">
+                <button type="button" className="btn btn-secondary" disabled={running} onClick={runBattleCode}>
+                  {running ? 'Running...' : '▶ Run Code'}
+                </button>
+                <button type="button" className="btn btn-primary" onClick={submitBattleSolution}>
+                  ⚡ Submit Solution
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={cancelMatch}>
+                  ❌ Cancel Match
+                </button>
+              </div>
+
+              {runSummary && (
+                <div className="p-4 border-t border-white/10 bg-black/50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <h4
+                        className="font-extrabold text-base"
+                        style={{ color: runSummary.allPassed ? 'var(--success)' : 'var(--danger)' }}
+                      >
+                        {runSummary.allPassed
+                          ? 'Accepted'
+                          : runSummary.failureNo
+                          ? `Failed (Test Case #${runSummary.failureNo})`
+                          : 'Failed'}
+                      </h4>
+                      <p className="text-xs text-gray-400">Runtime: {runSummary.runtimeMs} ms</p>
+                    </div>
+                  </div>
+                  <pre className="bg-black/40 rounded-lg p-3 font-mono text-xs text-gray-200 max-h-48 overflow-y-auto whitespace-pre-wrap">
+                    {runOutputText}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {!termsAccepted && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 100000,
+            background: 'rgba(0,0,0,0.94)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+        >
+          <div className="card" style={{ maxWidth: '620px', width: '100%', padding: '1.5rem 1.3rem' }}>
+            <h2 className="text-xl font-extrabold text-white mb-3">Battle Terms &amp; Conditions</h2>
+            <p className="text-gray-400 mb-3">To ensure fair play, this battle is monitored in fullscreen mode.</p>
+            <ul className="text-gray-400 list-disc ml-5 mb-4 space-y-1">
+              <li>Fullscreen is mandatory throughout the battle.</li>
+              <li>Exiting fullscreen is treated as a rule violation.</li>
+              <li>On violation, you are disqualified and your opponent is declared winner.</li>
+            </ul>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg w-full"
+              disabled={startingTerms}
+              onClick={handleAgreeTerms}
+            >
+              {startingTerms ? 'Starting Battle...' : 'Agree & Start Battle'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {fullscreenWarning && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99999,
+            background: 'rgba(0,0,0,0.92)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            gap: '1rem',
+          }}
+        >
+          <div style={{ fontSize: '3.5rem' }}>⚠️</div>
+          <h2 style={{ color: '#FF6B00', fontSize: '1.8rem', fontWeight: 800 }}>Fullscreen Exit Detected!</h2>
+          <p style={{ color: '#ccc', maxWidth: '480px' }}>
+            You must stay in fullscreen during a battle. Returning to lobby...
+          </p>
+        </div>
+      )}
+
+      {resultData && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.9)', zIndex: 100001 }}
+        >
+          <div className={`card p-8 text-center max-w-md w-full ${resultData.theme}`}>
+            <div className="text-6xl mb-4">{resultData.icon}</div>
+            <h2 className="text-3xl font-black text-white mb-2">{resultData.title}</h2>
+            <p className="text-gray-300 mb-4">{resultData.desc}</p>
+            <div className="text-xs text-gray-400 mb-6">Auto-exiting to lobby in {autoExitSec}s...</div>
+            <button type="button" className="btn btn-primary w-full" onClick={() => navigate('/battle-mode')}>
+              Back to Lobby
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

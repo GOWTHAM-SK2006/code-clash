@@ -1,0 +1,165 @@
+import React, { useEffect, useRef } from 'react';
+
+let monacoLoadPromise = null;
+
+function loadMonaco() {
+  if (window.monaco?.editor) return Promise.resolve(window.monaco);
+  if (monacoLoadPromise) return monacoLoadPromise;
+
+  monacoLoadPromise = new Promise((resolve) => {
+    const initRequire = () => {
+      if (typeof window.require !== 'function') {
+        resolve(null);
+        return;
+      }
+      window.require.config({
+        paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs' },
+      });
+      window.require(
+        ['vs/editor/editor.main'],
+        () => resolve(window.monaco),
+        () => resolve(null)
+      );
+    };
+
+    if (typeof window.require === 'function') {
+      initRequire();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js';
+    script.async = true;
+    script.onload = initRequire;
+    script.onerror = () => resolve(null);
+    document.head.appendChild(script);
+  });
+
+  return monacoLoadPromise;
+}
+
+function normalizeMonacoLang(language) {
+  if (language === 'java') return 'java';
+  if (language === 'javascript') return 'javascript';
+  if (language === 'c') return 'c';
+  if (language === 'cpp') return 'cpp';
+  return 'python';
+}
+
+export default function MonacoEditor({
+  value = '',
+  language = 'python',
+  height = '600px',
+  onChange,
+  onRun,
+  onSubmit,
+}) {
+  const containerRef = useRef(null);
+  const editorRef = useRef(null);
+  const isRemoteRef = useRef(false);
+  const onChangeRef = useRef(onChange);
+  const onRunRef = useRef(onRun);
+  const onSubmitRef = useRef(onSubmit);
+
+  onChangeRef.current = onChange;
+  onRunRef.current = onRun;
+  onSubmitRef.current = onSubmit;
+
+  useEffect(() => {
+    let disposed = false;
+
+    loadMonaco().then((monaco) => {
+      if (disposed || !monaco || !containerRef.current) return;
+
+      try {
+        monaco.editor.defineTheme('codeclash-dark', {
+          base: 'vs-dark',
+          inherit: true,
+          rules: [
+            { token: 'keyword', foreground: 'FF7A18', fontStyle: 'bold' },
+            { token: 'string', foreground: '00FF99' },
+            { token: 'number', foreground: 'FFD54F' },
+            { token: 'comment', foreground: '8A8A8A', fontStyle: 'italic' },
+          ],
+          colors: {
+            'editor.background': '#0D0D0D',
+            'editorLineNumber.foreground': '#7A7A7A',
+            'editorLineNumber.activeForeground': '#FF7A18',
+            'editor.lineHighlightBackground': '#1A1A1A',
+            'editorCursor.foreground': '#FF7A18',
+            'editor.selectionBackground': '#FF7A1833',
+          },
+        });
+      } catch {}
+
+      const editor = monaco.editor.create(containerRef.current, {
+        value: value || '',
+        language: normalizeMonacoLang(language),
+        theme: 'codeclash-dark',
+        fontSize: 16,
+        minimap: { enabled: false },
+        automaticLayout: true,
+        lineNumbers: 'on',
+        renderLineHighlight: 'all',
+        autoClosingBrackets: 'always',
+        autoClosingQuotes: 'always',
+        autoIndent: 'full',
+        tabSize: 4,
+        insertSpaces: true,
+        quickSuggestions: true,
+        suggestOnTriggerCharacters: true,
+        formatOnType: true,
+        formatOnPaste: true,
+        scrollBeyondLastLine: false,
+      });
+
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+        if (onRunRef.current) onRunRef.current();
+      });
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+        if (onSubmitRef.current) onSubmitRef.current();
+      });
+
+      editor.onDidChangeModelContent(() => {
+        if (isRemoteRef.current) return;
+        if (onChangeRef.current) onChangeRef.current(editor.getValue());
+      });
+
+      editorRef.current = editor;
+    });
+
+    return () => {
+      disposed = true;
+      if (editorRef.current) {
+        editorRef.current.dispose();
+        editorRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || !window.monaco?.editor) return;
+    const model = editor.getModel();
+    if (model) {
+      window.monaco.editor.setModelLanguage(model, normalizeMonacoLang(language));
+    }
+  }, [language]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const nextVal = String(value || '');
+    if (editor.getValue() === nextVal) return;
+    isRemoteRef.current = true;
+    const selection = editor.getSelection();
+    const scroll = editor.getScrollTop();
+    editor.setValue(nextVal);
+    if (selection) editor.setSelection(selection);
+    editor.setScrollTop(scroll);
+    isRemoteRef.current = false;
+  }, [value]);
+
+  return <div ref={containerRef} style={{ height, width: '100%' }} />;
+}
+

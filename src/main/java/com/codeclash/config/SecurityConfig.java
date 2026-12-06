@@ -38,8 +38,14 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/index.html", "/*.html", "/css/**", "/js/**", "/assets/**", "/ws-codeclash/**").permitAll()
-                        .requestMatchers("/admin-dashboard.html").permitAll()
+                        .requestMatchers(
+                                "/", "/index.html", "/*.html", "/assets/**", "/favicon.ico", "/ws-codeclash/**",
+                                "/login", "/register", "/dashboard", "/profile",
+                                "/battle-mode", "/battle", "/battle-room",
+                                "/events", "/bidding", "/contest", "/contest-problem",
+                                "/leaderboard", "/friends", "/learn", "/problems", "/problem",
+                                "/admin-dashboard", "/maintenance"
+                        ).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/**").permitAll()
                         .requestMatchers("/api/languages/**").permitAll()

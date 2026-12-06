@@ -1,0 +1,15 @@
+[phases.setup]
+nixPkgs = ["jdk17", "maven", "nodejs_20", "python3", "gcc"]
+
+[phases.install]
+cmds = ["cd frontend && npm ci"]
+
+[phases.build]
+cmds = [
+  "cd frontend && npm run build",
+  "mvn -B -DskipTests clean package"
+]
+
+[start]
+cmd = "java -Dserver.port=$PORT -jar target/*.jar"
+

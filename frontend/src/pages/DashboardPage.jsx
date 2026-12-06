@@ -1,0 +1,463 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+
+export default function DashboardPage() {
+  const { user, updateUser } = useAuth();
+  const [dash, setDash] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [claiming, setClaiming] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(0);
+
+  const parseTimerSeconds = (timerStr) => {
+    if (!timerStr || timerStr === 'READY') return 0;
+    const parts = timerStr.split(':');
+    return (
+      (parseInt(parts[0], 10) || 0) * 3600 +
+      (parseInt(parts[1], 10) || 0) * 60 +
+      (parseInt(parts[2], 10) || 0)
+    );
+  };
+
+  const formatCountdown = (sec) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
+    const eventsPromise = api
+      .request('/events')
+      .then((ev) => {
+        setEvents(Array.isArray(ev) ? ev : []);
+      })
+      .catch(() => {})
+      .finally(() => setEventsLoaded(true));
+
+    try {
+      const data = await api.getDashboard();
+      setDash(data);
+      setCountdownSeconds(parseTimerSeconds(data.checkInTimer));
+      if (data.displayName || data.username) {
+        updateUser({
+          username: data.username || user?.username,
+          displayName: data.displayName || user?.displayName,
+        });
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to load dashboard data.');
+    } finally {
+      setLoading(false);
+    }
+
+    await eventsPromise;
+  }, [updateUser, user?.username, user?.displayName]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    if (countdownSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setCountdownSeconds((prev) => {
+        if (prev <= 1) {
+          setDash((d) => (d ? { ...d, checkInTimer: 'READY' } : d));
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [countdownSeconds > 0]);
+
+  const handleCheckIn = async () => {
+    setClaiming(true);
+    try {
+      await api.checkIn();
+      setDash((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalCoins: (prev.totalCoins || 0) + 30,
+              checkInTimer: '12:00:00',
+            }
+          : prev
+      );
+      setCountdownSeconds(12 * 3600);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const displayName = dash?.displayName || dash?.username || user?.displayName || user?.username || '...';
+  const level = dash?.level ?? 1;
+  const currentXp = dash?.currentLevelXp ?? 0;
+  const nextXp = dash?.nextLevelXp ?? 250;
+  const xpPercent = Math.min(100, Math.max(0, dash?.xpProgressPercent ?? 0));
+  const xpNeeded = Math.max(0, nextXp - currentXp);
+  const rankText = dash ? `#${(dash.userRank ?? 1).toLocaleString()}` : '—';
+
+  const isCheckInReady = dash?.checkInTimer === 'READY' && countdownSeconds <= 0;
+  const activeEvent = events.find((e) => e.phase && e.phase.includes('LIVE')) || events[0];
+  let eventStatus = 'Upcoming';
+  if (activeEvent?.phase === 'BIDDING_LIVE') eventStatus = 'Live Bidding';
+  else if (activeEvent?.phase === 'CONTEST_LIVE') eventStatus = 'Contest Live';
+
+  const recentBattles = (dash?.recentBattles || []).slice(0, 3);
+
+  const missions = [
+    {
+      id: 'missionCheckIn',
+      icon: '🪙',
+      name: 'Daily Check-in',
+      reward: '+30 Coins',
+      done: dash ? dash.checkInTimer !== 'READY' : false,
+      doneLabel: 'Done',
+      pendingLabel: 'Ready',
+    },
+    {
+      id: 'missionBattle',
+      icon: '⚔️',
+      name: 'Arena Contender',
+      reward: '+50 XP',
+      done: (dash?.totalBattles || 0) >= 1,
+      doneLabel: 'Done',
+      pendingLabel: 'Pending',
+    },
+    {
+      id: 'missionProblem',
+      icon: '💻',
+      name: 'Algorithm Solver',
+      reward: '+100 XP',
+      done: (dash?.problemsSolved || 0) >= 1,
+      doneLabel: 'Done',
+      pendingLabel: 'Pending',
+    },
+    {
+      id: 'missionSquad',
+      icon: '👥',
+      name: 'Squad Network',
+      reward: '+20 XP',
+      done: (dash?.friendsCount || 0) >= 1,
+      doneLabel: 'Done',
+      pendingLabel: 'Pending',
+    },
+  ];
+
+  return (
+    <div className="dashboard-page">
+      <Navbar activePage="dashboard" />
+
+      <main className="page-content cc-dash-main">
+        <div className="cc-dash-container">
+          <header className="cc-dash-header">
+            <div>
+              <h1>Dashboard</h1>
+              <p className="cc-dash-welcome">
+                Welcome back, <span className="username-highlight">{displayName}</span>
+              </p>
+            </div>
+          </header>
+
+          {error && (
+            <div className="cc-dash-error" role="alert">
+              <span>{error}</span>
+              <button className="btn btn-sm btn-primary" type="button" onClick={loadDashboard}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* 1. Player Overview */}
+          <section className="cc-dash-section" aria-label="Player Overview">
+            <div className="cc-overview-grid">
+              <div className="cc-stat-card cc-stat-coins">
+                <div className="cc-stat-top">
+                  <span className="cc-stat-label">Total Coins</span>
+                  <span className="cc-stat-icon">🪙</span>
+                </div>
+                <div className="cc-stat-value">{dash ? (dash.totalCoins ?? 0).toLocaleString() : '—'}</div>
+              </div>
+              <div className="cc-stat-card cc-stat-rank">
+                <div className="cc-stat-top">
+                  <span className="cc-stat-label">Current Rank</span>
+                  <span className="cc-stat-icon">🏆</span>
+                </div>
+                <div className="cc-stat-value">{rankText}</div>
+              </div>
+              <div className="cc-stat-card cc-stat-xp">
+                <div className="cc-stat-top">
+                  <span className="cc-stat-label">Total XP</span>
+                  <span className="cc-stat-icon">⚡</span>
+                </div>
+                <div className="cc-stat-value">{dash ? (dash.totalXp ?? 0).toLocaleString() : '—'}</div>
+              </div>
+              <div className="cc-stat-card cc-stat-level">
+                <div className="cc-stat-top">
+                  <span className="cc-stat-label">Player Level</span>
+                  <span className="cc-stat-icon">⭐</span>
+                </div>
+                <div className="cc-stat-value">{dash ? level.toLocaleString() : '—'}</div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Player Progression */}
+          <section className="cc-dash-section" aria-label="Player Progression">
+            <div className="cc-progression-card">
+              <div className="cc-progression-row">
+                <div className="cc-progression-left">
+                  <span className="cc-level-pill">LVL {level}</span>
+                  <div>
+                    <h2 className="cc-card-title">Player Progression</h2>
+                    <p className="cc-card-sub">Earn XP from problems and arena battles</p>
+                  </div>
+                </div>
+                <div className="cc-xp-readout">
+                  <span className="cc-xp-current">{currentXp} XP</span>
+                  <span className="cc-xp-sep">/</span>
+                  <span className="cc-xp-target">{nextXp} XP</span>
+                  <span className="cc-xp-needed">
+                    ({xpNeeded} XP to Level {level + 1})
+                  </span>
+                </div>
+              </div>
+              <div className="cc-progress-track">
+                <div className="cc-progress-fill" style={{ width: `${xpPercent}%` }}></div>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Battle Arena */}
+          <section className="cc-dash-section" aria-label="Battle Arena">
+            <div className="cc-section-head">
+              <h2>⚔️ Battle Arena</h2>
+              <span className="cc-section-hint">Choose a mode to deploy</span>
+            </div>
+            <div className="cc-arena-grid">
+              <Link to="/battle" className="cc-arena-card">
+                <div className="cc-arena-head">
+                  <span className="cc-arena-icon">⚔️</span>
+                  <span className="cc-arena-tag cc-tag-orange">Ranked</span>
+                </div>
+                <h3>1v1 Battle</h3>
+                <p>Head-to-head real-time coding duel.</p>
+                <span className="cc-arena-cta">Play 1v1 →</span>
+              </Link>
+
+              <Link to="/battle?mode=2v2" className="cc-arena-card">
+                <div className="cc-arena-head">
+                  <span className="cc-arena-icon">👥</span>
+                  <span className="cc-arena-tag cc-tag-neutral">Co-op</span>
+                </div>
+                <h3>2v2 Team Battle</h3>
+                <p>Team up with a partner against a rival duo.</p>
+                <span className="cc-arena-cta">Play 2v2 →</span>
+              </Link>
+
+              <Link to="/battle-mode" className="cc-arena-card">
+                <div className="cc-arena-head">
+                  <span className="cc-arena-icon">🎯</span>
+                  <span className="cc-arena-tag cc-tag-neutral">Private</span>
+                </div>
+                <h3>Custom Match</h3>
+                <p>Host a private lobby or challenge friends.</p>
+                <span className="cc-arena-cta">Open Lobby →</span>
+              </Link>
+
+              <Link to="/battle?mode=error" className="cc-arena-card">
+                <div className="cc-arena-head">
+                  <span className="cc-arena-icon">🐛</span>
+                  <span className="cc-arena-tag cc-tag-neutral">Debug</span>
+                </div>
+                <h3>Error Battle</h3>
+                <p>Find and fix broken code against the clock.</p>
+                <span className="cc-arena-cta">Start Debug →</span>
+              </Link>
+            </div>
+          </section>
+
+          {/* 4. Recent Battles & 5. Events and Daily Missions */}
+          <div className="cc-two-col cc-dash-section">
+            <section className="cc-panel" aria-label="Recent Battles">
+              <div className="cc-section-head">
+                <h2>🛡️ Recent Battles</h2>
+                <span className="cc-section-hint">Latest 3 matches</span>
+              </div>
+              <div className="cc-recent-list">
+                {loading && !dash ? (
+                  <div className="cc-state-box">Loading recent battles...</div>
+                ) : error && !dash ? (
+                  <div className="cc-state-box">Could not load recent battles.</div>
+                ) : recentBattles.length === 0 ? (
+                  <div className="cc-state-box">
+                    <span>No battles fought yet.</span>
+                    <Link to="/battle" className="btn btn-primary btn-sm">
+                      Start First Battle
+                    </Link>
+                  </div>
+                ) : (
+                  recentBattles.map((b, idx) => {
+                    const isWin = b.result === 'WON';
+                    const isDraw = b.result === 'DRAW';
+                    const isCancel = b.result === 'CANCELLED';
+                    const badgeClass = isWin
+                      ? 'cc-res-won'
+                      : isDraw
+                      ? 'cc-res-draw'
+                      : isCancel
+                      ? 'cc-res-cancel'
+                      : 'cc-res-lost';
+                    const resultLabel = isWin
+                      ? 'VICTORY'
+                      : isDraw
+                      ? 'DRAW'
+                      : isCancel
+                      ? 'CANCELLED'
+                      : b.result === 'IN_PROGRESS'
+                      ? 'LIVE'
+                      : 'DEFEAT';
+                    const dateStr = b.date
+                      ? new Date(b.date).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'Recently';
+
+                    return (
+                      <div key={b.id || idx} className="cc-battle-item">
+                        <div className="cc-battle-left">
+                          <span className="cc-battle-mode">{(b.mode || '1V1').toUpperCase()}</span>
+                          <div className="cc-battle-meta">
+                            <div className="cc-battle-opp">vs. {b.opponentName || 'Opponent'}</div>
+                            <div className="cc-battle-date">{dateStr}</div>
+                          </div>
+                        </div>
+                        <span className={`cc-battle-badge ${badgeClass}`}>{resultLabel}</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+
+            <section className="cc-panel" aria-label="Events and Daily Missions">
+              <div className="cc-section-head">
+                <h2>🎯 Events &amp; Daily Missions</h2>
+                <Link to="/events" className="cc-text-link">
+                  All Events →
+                </Link>
+              </div>
+
+              <div className="cc-combo-top">
+                <div className="cc-checkin-box">
+                  <div>
+                    <div className="cc-combo-label">🪙 Daily Check-in</div>
+                    <p className="cc-combo-sub">
+                      {!dash
+                        ? error
+                          ? 'Unavailable right now.'
+                          : 'Checking reward status...'
+                        : isCheckInReady
+                        ? 'Claim your 30 coins daily reward.'
+                        : 'Reward claimed. Come back later!'}
+                    </p>
+                  </div>
+                  <div className="cc-checkin-action">
+                    <button
+                      className={`btn btn-primary btn-sm ${!isCheckInReady || claiming ? 'btn-disabled' : ''}`}
+                      type="button"
+                      disabled={!isCheckInReady || claiming}
+                      onClick={handleCheckIn}
+                    >
+                      {claiming ? 'Claiming...' : 'Claim 30 Coins'}
+                    </button>
+                    {dash && !isCheckInReady && countdownSeconds > 0 && (
+                      <span className="cc-timer">Next: {formatCountdown(countdownSeconds)}</span>
+                    )}
+                  </div>
+                </div>
+
+                <Link to="/events" className="cc-event-box">
+                  <div>
+                    <div className="cc-event-top">
+                      <span className="cc-combo-label">
+                        🔥 {activeEvent?.title || 'Weekly Events'}
+                      </span>
+                      {activeEvent && (
+                        <span className={`cc-arena-tag ${activeEvent.userRegistered ? 'cc-tag-orange' : 'cc-tag-neutral'}`}>
+                          {activeEvent.userRegistered ? 'Registered' : 'Open'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="cc-combo-sub">
+                      {!eventsLoaded
+                        ? 'Loading events...'
+                        : activeEvent
+                        ? `${eventStatus} • Entry: ${activeEvent.entryFee || 20} 🪙 • Slots: ${activeEvent.maxParticipants || 10}`
+                        : 'No upcoming events scheduled.'}
+                    </p>
+                  </div>
+                  <span className="cc-arena-cta">View Events →</span>
+                </Link>
+              </div>
+
+              <div className="cc-missions-list">
+                {missions.map((m) => (
+                  <div key={m.id} className="cc-mission-row">
+                    <div className="cc-mission-info">
+                      <span>{m.icon}</span>
+                      <span className="cc-mission-name">{m.name}</span>
+                      <span className="cc-mission-reward">{m.reward}</span>
+                    </div>
+                    <div className="cc-mission-progress">
+                      <div className="cc-mission-bar">
+                        <div className="cc-mission-fill" style={{ width: m.done ? '100%' : '0%' }}></div>
+                      </div>
+                      <span className="cc-mission-count">{m.done ? '1/1' : '0/1'}</span>
+                      <span className={`cc-mission-badge ${m.done ? 'mission-badge-complete' : ''}`}>
+                        {m.done ? m.doneLabel : m.pendingLabel}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* 6. Leaderboard */}
+          <section className="cc-leaderboard-bar" aria-label="Leaderboard">
+            <div className="cc-lb-left">
+              <span className="cc-lb-icon">🏆</span>
+              <div>
+                <h2 className="cc-card-title">Leaderboard</h2>
+                <p className="cc-card-sub">
+                  Current Rank: <strong>{rankText}</strong>{' '}
+                  {dash?.totalUsers != null && <span>of {dash.totalUsers.toLocaleString()} players</span>}
+                </p>
+              </div>
+            </div>
+            <Link to="/leaderboard" className="btn btn-primary btn-sm">
+              View Full Leaderboard →
+            </Link>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
+

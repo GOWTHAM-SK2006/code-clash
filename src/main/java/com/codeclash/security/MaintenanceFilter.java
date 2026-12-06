@@ -33,15 +33,15 @@ public class MaintenanceFilter extends OncePerRequestFilter {
         }
 
         if (maintenanceMode) {
-            boolean isAdminPath = uri.startsWith("/admin-dashboard.html") ||
+            boolean isAdminPath = uri.startsWith("/admin-dashboard") ||
                     uri.startsWith("/api/admin/") ||
                     uri.startsWith("/api/auth/login");
-            boolean isStaticAsset = uri.startsWith("/css/") || uri.startsWith("/js/") || uri.startsWith("/images/");
-            boolean isMaintenancePage = uri.equals("/maintenance.html");
+            boolean isStaticAsset = uri.startsWith("/assets/") || uri.equals("/index.html") || uri.equals("/favicon.ico");
+            boolean isMaintenancePage = uri.equals("/maintenance") || uri.equals("/maintenance.html");
             boolean isHealthCheck = uri.equals("/") || uri.equals("/actuator/health") || uri.equals("/health");
 
             if (!isAdminPath && !isStaticAsset && !isMaintenancePage && !isHealthCheck) {
-                response.sendRedirect("/maintenance.html");
+                response.sendRedirect("/maintenance");
                 return;
             }
         }
