@@ -4172,17 +4172,20 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
 }
 
-.dashboard-page .nav-links a {
+.dashboard-page .nav-links a.cc-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     border-radius: 8px;
     padding: 0.48rem 0.95rem;
     font-weight: 600;
-    transition: color 0.2s ease, background-color 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-page .nav-links a.active {
-    background: linear-gradient(135deg, rgba(255, 107, 0, 0.28), rgba(255, 107, 0, 0.14));
+    background: linear-gradient(135deg, rgba(255, 107, 0, 0.34), rgba(255, 107, 0, 0.16));
     color: #FFFFFF;
-    box-shadow: inset 0 0 0 1px rgba(255, 107, 0, 0.45);
+    box-shadow: inset 0 0 0 1px rgba(255, 107, 0, 0.5), 0 0 16px rgba(255, 107, 0, 0.18);
 }
 
 .dashboard-page .nav-links a:hover:not(.active) {
@@ -4199,16 +4202,17 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     padding: calc(64px + 1.5rem) 0 2.5rem;
     min-height: 100vh;
     background:
-        radial-gradient(800px 420px at 88% 12%, rgba(255, 107, 0, 0.14), transparent 65%),
-        radial-gradient(650px 380px at 12% 18%, rgba(255, 107, 0, 0.08), transparent 65%),
-        #090A0F;
+        radial-gradient(900px 460px at 90% 10%, rgba(255, 107, 0, 0.18), transparent 62%),
+        radial-gradient(700px 420px at 10% 18%, rgba(255, 107, 0, 0.1), transparent 62%),
+        linear-gradient(125deg, transparent 0%, transparent 62%, rgba(255, 107, 0, 0.05) 75%, transparent 88%),
+        #08090D;
 }
 
 .cc-dash-container {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0 clamp(1.25rem, 2.5vw, 3rem);
+    padding: 0 clamp(1.25rem, 3.2vw, 4rem);
 }
 
 .cc-dash-error {
@@ -4529,45 +4533,53 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 
 /* Arena Color Themes */
 .cc-arena-orange {
-    background: linear-gradient(160deg, rgba(68, 34, 12, 0.88), rgba(24, 14, 10, 0.95));
-    border: 1px solid rgba(255, 107, 0, 0.55);
-    box-shadow: 0 10px 28px rgba(255, 107, 0, 0.12);
+    background:
+        radial-gradient(220px 100px at 50% 100%, rgba(255, 107, 0, 0.25), transparent 70%),
+        linear-gradient(160deg, rgba(68, 34, 12, 0.9), rgba(22, 13, 9, 0.96));
+    border: 1px solid rgba(255, 107, 0, 0.65);
+    box-shadow: 0 10px 30px rgba(255, 107, 0, 0.14), inset 0 1px 0 rgba(255, 160, 80, 0.15);
 }
 .cc-arena-orange .cc-arena-icon { color: #FF8C32; }
 .cc-btn-orange {
     background: linear-gradient(90deg, #FF6B00, #FF9529);
     color: #111111;
-    box-shadow: 0 4px 16px rgba(255, 107, 0, 0.38);
+    box-shadow: 0 4px 18px rgba(255, 107, 0, 0.45);
 }
 
 .cc-arena-purple {
-    background: linear-gradient(160deg, rgba(48, 20, 74, 0.88), rgba(18, 12, 28, 0.95));
-    border: 1px solid rgba(168, 85, 247, 0.55);
-    box-shadow: 0 10px 28px rgba(168, 85, 247, 0.12);
+    background:
+        radial-gradient(220px 100px at 50% 100%, rgba(168, 85, 247, 0.24), transparent 70%),
+        linear-gradient(160deg, rgba(48, 20, 74, 0.9), rgba(16, 11, 26, 0.96));
+    border: 1px solid rgba(168, 85, 247, 0.62);
+    box-shadow: 0 10px 30px rgba(168, 85, 247, 0.14), inset 0 1px 0 rgba(192, 132, 252, 0.15);
 }
 .cc-arena-purple .cc-arena-icon { color: #C084FC; }
 .cc-btn-purple {
     background: linear-gradient(90deg, #9333EA, #A855F7);
     color: #FFFFFF;
-    box-shadow: 0 4px 16px rgba(147, 51, 234, 0.38);
+    box-shadow: 0 4px 18px rgba(147, 51, 234, 0.45);
 }
 
 .cc-arena-blue {
-    background: linear-gradient(160deg, rgba(16, 42, 74, 0.88), rgba(12, 18, 30, 0.95));
-    border: 1px solid rgba(56, 189, 248, 0.5);
-    box-shadow: 0 10px 28px rgba(56, 189, 248, 0.12);
+    background:
+        radial-gradient(220px 100px at 50% 100%, rgba(56, 189, 248, 0.22), transparent 70%),
+        linear-gradient(160deg, rgba(16, 42, 74, 0.9), rgba(11, 17, 29, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.58);
+    box-shadow: 0 10px 30px rgba(56, 189, 248, 0.14), inset 0 1px 0 rgba(56, 189, 248, 0.15);
 }
 .cc-arena-blue .cc-arena-icon { color: #38BDF8; }
 .cc-btn-blue {
     background: linear-gradient(90deg, #0284C7, #38BDF8);
     color: #FFFFFF;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
+    box-shadow: 0 4px 18px rgba(14, 165, 233, 0.42);
 }
 
 .cc-arena-green {
-    background: linear-gradient(160deg, rgba(16, 56, 36, 0.88), rgba(10, 22, 16, 0.95));
-    border: 1px solid rgba(34, 197, 94, 0.5);
-    box-shadow: 0 10px 28px rgba(34, 197, 94, 0.12);
+    background:
+        radial-gradient(220px 100px at 50% 100%, rgba(34, 197, 94, 0.22), transparent 70%),
+        linear-gradient(160deg, rgba(16, 56, 36, 0.9), rgba(9, 20, 15, 0.96));
+    border: 1px solid rgba(34, 197, 94, 0.58);
+    box-shadow: 0 10px 30px rgba(34, 197, 94, 0.14), inset 0 1px 0 rgba(74, 222, 128, 0.15);
 }
 .cc-arena-green .cc-arena-icon { color: #4ADE80; font-family: 'JetBrains Mono', monospace; }
 .cc-btn-green {
@@ -4696,6 +4708,10 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 .cc-checkin-box {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
 }
 
 .cc-event-box {

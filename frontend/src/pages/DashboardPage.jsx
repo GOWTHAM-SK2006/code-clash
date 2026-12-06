@@ -187,28 +187,45 @@ export default function DashboardPage() {
 
             <div className="cc-overview-grid">
               <div className="cc-stat-card cc-stat-coins">
-                <div className="cc-stat-icon">🪙</div>
+                <div className="cc-stat-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFC107" strokeWidth="2.2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="rgba(255,193,7,0.16)" />
+                    <circle cx="12" cy="12" r="4.5" />
+                  </svg>
+                </div>
                 <div className="cc-stat-body">
                   <div className="cc-stat-value">{dash ? (dash.totalCoins ?? 0).toLocaleString() : '—'}</div>
                   <div className="cc-stat-label">Total Coins</div>
                 </div>
               </div>
               <div className="cc-stat-card cc-stat-rank">
-                <div className="cc-stat-icon">🏆</div>
+                <div className="cc-stat-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFC107" aria-hidden="true">
+                    <path d="M18 4h2a1 1 0 0 1 1 1v2a4 4 0 0 1-3.3 3.94A6 6 0 0 1 13 15.92V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-3.08A6 6 0 0 1 6.3 10.94 4 4 0 0 1 3 7V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1zM5 6v1a2 2 0 0 0 1.4 1.9A6 6 0 0 1 6 7V6H5zm14 0h-1v1a6 6 0 0 1-.4 1.9A2 2 0 0 0 19 7V6z" />
+                  </svg>
+                </div>
                 <div className="cc-stat-body">
                   <div className="cc-stat-value">{rankText}</div>
                   <div className="cc-stat-label">Current Rank</div>
                 </div>
               </div>
               <div className="cc-stat-card cc-stat-xp">
-                <div className="cc-stat-icon">⚡</div>
+                <div className="cc-stat-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF9800" aria-hidden="true">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                </div>
                 <div className="cc-stat-body">
                   <div className="cc-stat-value">{dash ? (dash.totalXp ?? 0).toLocaleString() : '—'}</div>
                   <div className="cc-stat-label">Total XP</div>
                 </div>
               </div>
               <div className="cc-stat-card cc-stat-level">
-                <div className="cc-stat-icon">⭐</div>
+                <div className="cc-stat-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FACC15" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </div>
                 <div className="cc-stat-body">
                   <div className="cc-stat-value">{dash ? level.toLocaleString() : '—'}</div>
                   <div className="cc-stat-label">Player Level</div>
@@ -221,7 +238,13 @@ export default function DashboardPage() {
           <section className="cc-dash-section" aria-label="Player Progression">
             <div className="cc-progression-card">
               <div className="cc-progression-left">
-                <span className="cc-prog-icon">📶</span>
+                <span className="cc-prog-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF8C32" aria-hidden="true">
+                    <rect x="3" y="13" width="4" height="8" rx="1" />
+                    <rect x="10" y="9" width="4" height="12" rx="1" />
+                    <rect x="17" y="4" width="4" height="17" rx="1" />
+                  </svg>
+                </span>
                 <div>
                   <h2 className="cc-card-title">Player Progression</h2>
                   <p className="cc-card-sub">Earn XP from problems and arena battles</p>
@@ -361,7 +384,7 @@ export default function DashboardPage() {
                 <div className="cc-checkin-box">
                   <div className="cc-checkin-head">
                     <span className="cc-combo-icon">📅</span>
-                    <div>
+                    <div className="cc-checkin-copy">
                       <div className="cc-combo-label">Daily Check-in</div>
                       <p className="cc-combo-sub">
                         {!dash
