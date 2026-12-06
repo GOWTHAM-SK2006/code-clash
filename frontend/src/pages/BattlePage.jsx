@@ -4,12 +4,13 @@ import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { promptLoginRequired } from '../components/GlobalOverlays';
 
 export default function BattlePage() {
   const [searchParams] = useSearchParams();
   const mode = searchParams.get('mode');
   const navigate = useNavigate();
-  const { user, showSystemHUD } = useAuth();
+  const { user, isLoggedIn, showSystemHUD } = useAuth();
 
   const [diffLocks, setDiffLocks] = useState({ Easy: true, Medium: true, Hard: true });
   const [phase, setPhase] = useState('lobby'); // lobby | waiting | matched
@@ -29,6 +30,7 @@ export default function BattlePage() {
   const rePingIntervalRef = useRef(null);
 
   useEffect(() => {
+    if (!isLoggedIn) return;
     let mounted = true;
     (async () => {
       try {
@@ -59,7 +61,7 @@ export default function BattlePage() {
         clearInterval(rePingIntervalRef.current);
       }
     };
-  }, [navigate]);
+  }, [navigate, isLoggedIn]);
 
   const handleMatch = (data) => {
     if (searchIntervalRef.current) {
@@ -78,6 +80,10 @@ export default function BattlePage() {
   };
 
   const findRandomBattle = async (difficulty) => {
+    if (!isLoggedIn) {
+      promptLoginRequired();
+      return;
+    }
     setSelectedDifficulty(difficulty);
     const costMap = { Easy: 15, Medium: 20, Hard: 30 };
     const cost = costMap[difficulty] || 15;

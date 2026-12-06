@@ -318,6 +318,30 @@ class CodeClashApplicationTests {
     }
 
     @Test
+    void testPublicVsProtectedAccess() throws Exception {
+        // Public SPA and public APIs work without authentication
+        mockMvc.perform(MockMvcRequestBuilders.get("/about"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.forwardedUrl("/index.html"));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/leaderboard"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/events"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
+        // Private endpoints remain strictly protected
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/events/1/bid"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/friends/overview"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/messages/1"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Test
     void testDirectMessagesBetweenFriendsAndAuthorization() {
         com.codeclash.entity.User alice = userRepository.save(com.codeclash.entity.User.builder()
                 .username("chat_alice")

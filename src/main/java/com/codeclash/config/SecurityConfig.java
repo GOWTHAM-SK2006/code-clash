@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import com.codeclash.security.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -46,7 +47,7 @@ public class SecurityConfig {
                                 "/battle-mode", "/battle", "/battle-room",
                                 "/events", "/bidding", "/contest", "/contest-problem",
                                 "/leaderboard", "/friends", "/learn", "/problems", "/problem",
-                                "/admin-dashboard", "/maintenance"
+                                "/about", "/admin-dashboard", "/maintenance"
                         ).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/**").permitAll()
@@ -55,6 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/lessons/**").permitAll()
                         .requestMatchers("/api/problems/**").permitAll()
                         .requestMatchers("/api/leaderboard/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .anyRequest().authenticated())
 

@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { promptLoginRequired } from '../components/GlobalOverlays';
 
 function formatTime(seconds) {
   if (seconds <= 0) return '00:00:00';
@@ -14,6 +16,7 @@ function formatTime(seconds) {
 
 export default function EventsPage() {
   const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
@@ -40,6 +43,10 @@ export default function EventsPage() {
   }, [fetchEvents]);
 
   const navigateToEvent = (id, phase) => {
+    if (!isLoggedIn) {
+      promptLoginRequired();
+      return;
+    }
     if (phase === 'BIDDING_LIVE' || phase === 'NOT_STARTED') {
       navigate(`/bidding?eventId=${id}`);
     } else if (phase === 'CONTEST_LIVE' || phase === 'BIDDING_ENDED') {

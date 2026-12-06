@@ -24,6 +24,7 @@ public class SpaController {
             "/learn", "/learn.html",
             "/problems", "/problems.html",
             "/problem", "/problem.html",
+            "/about", "/about.html",
             "/admin-dashboard", "/admin-dashboard.html",
             "/maintenance", "/maintenance.html"
     })

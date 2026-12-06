@@ -22,6 +22,7 @@ import FriendsPage from './pages/FriendsPage';
 import LearnPage from './pages/LearnPage';
 import ProblemsPage from './pages/ProblemsPage';
 import ProblemPage from './pages/ProblemPage';
+import AboutPage from './pages/AboutPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import MaintenancePage from './pages/MaintenancePage';
 
@@ -41,22 +42,8 @@ export default function App() {
           <Route path="/maintenance" element={<MaintenancePage />} />
           <Route path="/maintenance.html" element={<MaintenancePage />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard.html"
-            element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard.html" element={<DashboardPage />} />
 
           <Route
             path="/profile"
@@ -75,39 +62,11 @@ export default function App() {
             }
           />
 
-          <Route
-            path="/battle-mode"
-            element={
-              <ProtectedRoute>
-                <BattleModePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/battle-mode.html"
-            element={
-              <ProtectedRoute>
-                <BattleModePage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/battle-mode" element={<BattleModePage />} />
+          <Route path="/battle-mode.html" element={<BattleModePage />} />
 
-          <Route
-            path="/battle"
-            element={
-              <ProtectedRoute>
-                <BattlePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/battle.html"
-            element={
-              <ProtectedRoute>
-                <BattlePage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/battle" element={<BattlePage />} />
+          <Route path="/battle.html" element={<BattlePage />} />
 
           <Route
             path="/battle-room"
@@ -208,6 +167,9 @@ export default function App() {
 
           <Route path="/problem" element={<ProblemPage />} />
           <Route path="/problem.html" element={<ProblemPage />} />
+
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/about.html" element={<AboutPage />} />
 
           <Route path="/admin-dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin-dashboard.html" element={<AdminDashboardPage />} />

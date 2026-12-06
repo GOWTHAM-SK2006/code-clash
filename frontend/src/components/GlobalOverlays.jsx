@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
+export function promptLoginRequired() {
+  window.dispatchEvent(new CustomEvent('cc:loginRequired'));
+}
 
 export default function GlobalOverlays() {
   const {
@@ -16,6 +20,20 @@ export default function GlobalOverlays() {
   } = useAuth();
   const navigate = useNavigate();
   const [accepting, setAccepting] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+
+  useEffect(() => {
+    const onLoginRequired = () => setLoginModalOpen(true);
+    const onEscape = (e) => {
+      if (e.key === 'Escape') setLoginModalOpen(false);
+    };
+    window.addEventListener('cc:loginRequired', onLoginRequired);
+    window.addEventListener('keydown', onEscape);
+    return () => {
+      window.removeEventListener('cc:loginRequired', onLoginRequired);
+      window.removeEventListener('keydown', onEscape);
+    };
+  }, []);
 
   const handleAcceptInvite = async () => {
     if (!battleInvite) return;
@@ -123,6 +141,32 @@ export default function GlobalOverlays() {
             <button className="btn btn-ghost btn-sm" onClick={handleAbortSearch} style={{ marginTop: '2rem' }}>
               Abort Search
             </button>
+          </div>
+        </div>
+      )}
+
+      {loginModalOpen && (
+        <div className="cc-auth-modal-backdrop" onClick={() => setLoginModalOpen(false)} role="dialog" aria-modal="true" aria-labelledby="ccLoginReqTitle">
+          <div className="cc-auth-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="cc-auth-modal-close"
+              aria-label="Close"
+              onClick={() => setLoginModalOpen(false)}
+            >
+              ✕
+            </button>
+            <div className="cc-auth-modal-icon" aria-hidden="true">🔒</div>
+            <h2 id="ccLoginReqTitle" className="cc-auth-modal-title">Login Required</h2>
+            <p className="cc-auth-modal-desc">Please log in or create an account to access this feature.</p>
+            <div className="cc-auth-modal-actions">
+              <Link to="/login" className="cc-auth-btn-login" onClick={() => setLoginModalOpen(false)}>
+                Log In
+              </Link>
+              <Link to="/register" className="cc-auth-btn-signup" onClick={() => setLoginModalOpen(false)}>
+                Sign Up
+              </Link>
+            </div>
           </div>
         </div>
       )}

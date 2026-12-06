@@ -4,9 +4,10 @@ import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { promptLoginRequired } from '../components/GlobalOverlays';
 
 export default function DashboardPage() {
-  const { user, updateUser } = useAuth();
+  const { user, isLoggedIn, updateUser } = useAuth();
   const [dash, setDash] = useState(null);
   const [events, setEvents] = useState([]);
   const [eventsLoaded, setEventsLoaded] = useState(false);
@@ -44,6 +45,13 @@ export default function DashboardPage() {
       .catch(() => {})
       .finally(() => setEventsLoaded(true));
 
+    if (!isLoggedIn) {
+      setDash(null);
+      setLoading(false);
+      await eventsPromise;
+      return;
+    }
+
     try {
       const data = await api.getDashboard();
       setDash(data);
@@ -61,7 +69,7 @@ export default function DashboardPage() {
     }
 
     await eventsPromise;
-  }, [updateUser, user?.username, user?.displayName]);
+  }, [isLoggedIn, updateUser, user?.username, user?.displayName]);
 
   useEffect(() => {
     loadDashboard();
@@ -82,6 +90,10 @@ export default function DashboardPage() {
   }, [countdownSeconds > 0]);
 
   const handleCheckIn = async () => {
+    if (!isLoggedIn) {
+      promptLoginRequired();
+      return;
+    }
     setClaiming(true);
     try {
       await api.checkIn();
@@ -102,7 +114,9 @@ export default function DashboardPage() {
     }
   };
 
-  const displayName = dash?.displayName || dash?.username || user?.displayName || user?.username || '...';
+  const displayName = !isLoggedIn
+    ? 'Guest Explorer'
+    : dash?.displayName || dash?.username || user?.displayName || user?.username || '...';
   const avatarInitial = displayName !== '...' ? displayName.trim().charAt(0).toUpperCase() : 'U';
   const level = dash?.level ?? 1;
   const currentXp = dash?.currentLevelXp ?? 0;
@@ -164,7 +178,24 @@ export default function DashboardPage() {
 
       <main className="page-content cc-dash-main">
         <PageContainer>
-          {error && (
+          {!isLoggedIn && (
+            <div className="cc-public-banner" role="region" aria-label="Public Preview">
+              <div>
+                <strong>Public Dashboard Preview</strong> — Log in or create an account to track your coins, XP,
+                battles, and daily missions.
+              </div>
+              <div className="cc-public-banner-actions">
+                <Link to="/login" className="btn btn-ghost btn-sm">
+                  Log In
+                </Link>
+                <Link to="/register" className="btn btn-primary btn-sm">
+                  Sign Up
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {error && isLoggedIn && (
             <div className="cc-dash-error" role="alert">
               <span>{error}</span>
               <button className="btn btn-sm btn-primary" type="button" onClick={loadDashboard}>
@@ -315,7 +346,14 @@ export default function DashboardPage() {
                 <span className="cc-section-hint">Latest 3 matches</span>
               </div>
               <div className="cc-recent-list">
-                {loading && !dash ? (
+                {!isLoggedIn ? (
+                  <div className="cc-state-box">
+                    <span>Log in to view your personal battle history.</span>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={promptLoginRequired}>
+                      Log In to View
+                    </button>
+                  </div>
+                ) : loading && !dash ? (
                   <div className="cc-state-box">Loading recent battles...</div>
                 ) : error && !dash ? (
                   <div className="cc-state-box">Could not load recent battles.</div>
@@ -400,7 +438,9 @@ export default function DashboardPage() {
                     <div className="cc-checkin-copy">
                       <div className="cc-combo-label">Daily Check-in</div>
                       <p className="cc-combo-sub">
-                        {!dash
+                        {!isLoggedIn
+                          ? 'Log in to claim your 30 coins daily reward.'
+                          : !dash
                           ? error
                             ? 'Unavailable right now.'
                             : 'Checking reward status...'
@@ -411,7 +451,11 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className="cc-checkin-action">
-                    {isCheckInReady ? (
+                    {!isLoggedIn ? (
+                      <button className="btn btn-primary btn-sm" type="button" onClick={promptLoginRequired}>
+                        Claim 30 Coins
+                      </button>
+                    ) : isCheckInReady ? (
                       <button
                         className="btn btn-primary btn-sm"
                         type="button"
