@@ -34,6 +34,17 @@ public class UserController {
                 .body(userService.getDashboard(user.getUsername()));
     }
 
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(Authentication auth, @RequestBody Map<String, String> body) {
+        try {
+            User user = (User) auth.getPrincipal();
+            String displayName = body != null ? body.get("displayName") : null;
+            return ResponseEntity.ok(userService.updateProfile(user.getUsername(), displayName));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(Authentication auth, @RequestBody ChangePasswordRequest request) {
         try {

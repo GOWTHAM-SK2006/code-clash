@@ -2,24 +2,46 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
-
-const AVATAR_COLORS = [
-  ['#3A245E', '#1B1031'],
-  ['#1E3A8A', '#1E1B4B'],
-  ['#064E3B', '#022C22'],
-  ['#7C2D12', '#431407'],
-];
+import { useAuth } from '../context/AuthContext';
 
 const CHECKIN_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const CLAIM_SOUND_URL = 'https://www.myinstants.com/media/sounds/coin-mario.mp3';
 
+function formatActivityDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function formatTimer(ms) {
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const secs = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export default function ProfilePage() {
+  const { refreshProfile } = useAuth();
   const [profile, setProfile] = useState(null);
+  const [dash, setDash] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState(false);
 
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // Edit Profile Modal
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editError, setEditError] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Change Password Modal
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -27,12 +49,25 @@ export default function ProfilePage() {
   const [passwordError, setPasswordError] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
+  // Check-in Timer
   const [remainingMs, setRemainingMs] = useState(0);
   const [claiming, setClaiming] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const loadProfileData = useCallback(async () => {
-    try {
-      const user = await api.getProfile();
+    const [profRes, dashRes, histRes] = await Promise.allSettled([
+      api.getProfile(),
+      api.getDashboard(),
+      api.getCoinHistory(),
+    ]);
+
+    if (profRes.status === 'fulfilled') {
+      const user = profRes.value;
       setProfile(user);
       if (user.lastCheckIn) {
         const diff = Date.now() - new Date(user.lastCheckIn).getTime();
@@ -40,20 +75,19 @@ export default function ProfilePage() {
       } else {
         setRemainingMs(0);
       }
-    } catch (err) {
-      console.error('Error loading profile:', err);
     }
 
-    try {
-      const hist = await api.getCoinHistory();
-      setTransactions(Array.isArray(hist) ? hist : []);
-      setHistoryError(false);
-    } catch (err) {
-      console.error('Error loading coin history:', err);
-      setHistoryError(true);
-    } finally {
-      setHistoryLoading(false);
+    if (dashRes.status === 'fulfilled') {
+      setDash(dashRes.value);
     }
+
+    if (histRes.status === 'fulfilled') {
+      setTransactions(Array.isArray(histRes.value) ? histRes.value : []);
+      setHistoryError(false);
+    } else {
+      setHistoryError(true);
+    }
+    setHistoryLoading(false);
   }, []);
 
   useEffect(() => {
@@ -77,15 +111,39 @@ export default function ProfilePage() {
         audio.volume = 0.5;
         audio.play().catch(() => {});
       } catch {}
+      showToast('Daily check-in claimed! +30 Coins');
       await loadProfileData();
     } catch (err) {
-      alert(err.message || 'Failed to claim check-in');
+      showToast(err.message || 'Failed to claim check-in', 'error');
     } finally {
       setClaiming(false);
     }
   };
 
-  const handleChangePassword = async () => {
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const trimmed = editDisplayName.trim();
+    if (!trimmed) {
+      setEditError('Display name cannot be empty');
+      return;
+    }
+    setSavingProfile(true);
+    setEditError('');
+    try {
+      await api.updateProfile(trimmed);
+      await loadProfileData();
+      if (refreshProfile) refreshProfile();
+      setEditModalOpen(false);
+      showToast('Profile updated successfully!');
+    } catch (err) {
+      setEditError(err.message || 'Failed to update profile');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       setPasswordError('Please fill all fields');
       return;
@@ -103,11 +161,11 @@ export default function ProfilePage() {
     setPasswordError('');
     try {
       await api.changePassword(currentPassword, newPassword);
-      alert('Password updated successfully!');
       setPasswordModalOpen(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      showToast('Password updated successfully!');
     } catch (err) {
       setPasswordError(err.message || 'Failed to update password');
     } finally {
@@ -117,319 +175,504 @@ export default function ProfilePage() {
 
   const displayLabel = profile?.displayName?.trim() || profile?.username || '...';
   const initials = displayLabel !== '...' ? displayLabel.substring(0, 2).toUpperCase() : '--';
-  const colorPair = AVATAR_COLORS[displayLabel.length % AVATAR_COLORS.length];
   const studentYear = api.getStudentYear(profile?.username);
   const department = api.getDepartment(profile?.username);
 
-  const formatTimer = (ms) => {
-    const hours = Math.floor(ms / (1000 * 60 * 60));
-    const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-    const secs = Math.floor((ms % (1000 * 60)) / 1000);
-    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
+  const totalCoins = dash?.totalCoins ?? profile?.coins ?? 0;
+  const wins = dash?.wins ?? 0;
+  const totalBattles = dash?.totalBattles ?? 0;
+  const losses = dash?.losses ?? 0;
+  const winRate = dash?.winRate ?? 0;
+  const problemsSolved = dash?.problemsSolved ?? 0;
+  const level = dash?.level ?? 1;
+  const currentLevelXp = dash?.currentLevelXp ?? 0;
+  const nextLevelXp = dash?.nextLevelXp ?? 250;
+  const xpProgressPercent = Math.min(100, Math.max(0, dash?.xpProgressPercent ?? 0));
+  const xpToNext = Math.max(0, nextLevelXp - currentLevelXp);
+  const canClaim = remainingMs <= 0 && !claiming;
 
-  const renderTransaction = (item, idx) => {
+  const achievements = [
+    {
+      id: 'daily-streak',
+      icon: '📅',
+      color: 'orange',
+      title: 'Daily Streak',
+      desc: 'Check-in regularly',
+      unlocked: Boolean(profile?.lastCheckIn),
+    },
+    {
+      id: 'first-win',
+      icon: '⚔️',
+      color: 'purple',
+      title: 'First Win',
+      desc: 'Win your first battle',
+      unlocked: wins >= 1,
+    },
+    {
+      id: 'team-player',
+      icon: '👥',
+      color: 'blue',
+      title: 'Team Player',
+      desc: 'Play a coding battle',
+      unlocked: totalBattles >= 1,
+    },
+    {
+      id: 'problem-solver',
+      icon: '💡',
+      color: 'green',
+      title: 'Problem Solver',
+      desc: 'Solve 3+ problems',
+      unlocked: problemsSolved >= 3,
+    },
+    {
+      id: 'coin-collector',
+      icon: '🪙',
+      color: 'orange',
+      title: 'Coin Collector',
+      desc: 'Hold 100+ coins',
+      unlocked: totalCoins >= 100,
+    },
+    {
+      id: 'arena-veteran',
+      icon: '🏆',
+      color: 'purple',
+      title: 'Arena Veteran',
+      desc: 'Reach Level 3+',
+      unlocked: level >= 3,
+    },
+  ];
+
+  const renderActivityRow = (item, idx) => {
     const isPositive = item.amount >= 0;
-    const date = new Date(item.createdAt);
-    const day = date.getDate();
-    const month = date.toLocaleString('default', { month: 'short' });
     return (
-      <div
-        key={item.id || idx}
-        className="transaction-card p-3 flex items-center justify-between group shadow-sm"
-        style={{
-          background: 'rgba(255, 255, 255, 0.015)',
-          border: '1px solid rgba(255, 255, 255, 0.04)',
-          borderRadius: '1rem',
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-              isPositive ? 'bg-[#00C853]/10 text-[#00C853]' : 'bg-[#FF3D00]/10 text-[#FF3D00]'
-            } border border-white/5 shadow-inner`}
-          >
-            <span className="text-xs font-black">{isPositive ? '＋' : '－'}</span>
+      <div key={item.id || idx} className="cc-prof-activity-row">
+        <div className="cc-prof-activity-left">
+          <div className={`cc-prof-activity-icon ${isPositive ? 'credit' : 'debit'}`}>
+            {isPositive ? '↗' : '↙'}
           </div>
-          <div>
-            <h4 className="text-[11px] font-black text-white group-hover:text-[#FF6B00] transition-colors line-clamp-1">
-              {item.reason}
-            </h4>
-            <p className="text-[8px] font-bold text-gray-600 uppercase tracking-widest mt-0.5">
-              {month} {day} • {isPositive ? 'Credit' : 'Debit'}
-            </p>
+          <div className="cc-prof-activity-info">
+            <div className="cc-prof-activity-title">{item.reason}</div>
+            <div className="cc-prof-activity-time">{formatActivityDate(item.createdAt)}</div>
           </div>
         </div>
-        <div className="text-right">
-          <div className={`text-xs font-black ${isPositive ? 'text-[#00C853]' : 'text-[#FF3D00]'}`}>
-            {isPositive ? '+' : ''}
-            {item.amount}
-          </div>
+        <div className={`cc-prof-activity-amount ${isPositive ? 'credit' : 'debit'}`}>
+          {isPositive ? '+' : ''}
+          {item.amount} Coins
         </div>
       </div>
     );
   };
 
-  const canClaim = remainingMs <= 0 && !claiming;
-
   return (
-    <div style={{ background: 'radial-gradient(circle at top right, #121217, #0A0A0C)', minHeight: '100vh' }}>
+    <div className="cc-prof-page">
       <Navbar activePage="profile" />
 
-      <main className="page-content min-h-screen pt-24 pb-12">
-        <PageContainer className="space-y-8">
-          <section
-            className="p-6 rounded-2xl relative overflow-hidden flex flex-col md:flex-row items-center gap-6 shadow-xl"
-            style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.04)',
-              backdropFilter: 'blur(24px)',
-            }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-[#FF6B00]/5 to-transparent pointer-events-none"></div>
-            <div
-              className="relative z-10 w-24 h-24 rounded-full border-2 border-[#FF6B00]/30 flex items-center justify-center text-3xl font-black text-[#FFD8B8] shadow-md shadow-[#FF6B00]/10"
-              style={{ background: `linear-gradient(135deg, ${colorPair[0]}, ${colorPair[1]})` }}
-            >
-              {initials}
+      <main className="page-content cc-prof-main">
+        <PageContainer>
+          {toast && (
+            <div className={`alert alert-${toast.type}`} style={{ display: 'block', marginBottom: '1rem' }}>
+              {toast.text}
             </div>
-            <div className="relative z-10 flex-1 text-center md:text-left space-y-1">
-              <h1 className="text-3xl font-black tracking-tight text-white">{displayLabel}</h1>
-              <p className="text-base font-medium text-gray-400 opacity-70">{profile?.email || '...'}</p>
-              <div className="flex flex-wrap justify-center md:justify-start gap-4 mt-3">
-                <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest">
-                  Pro Member
+          )}
+
+          {/* Profile Hero Banner */}
+          <section className="cc-prof-hero">
+            <div className="cc-prof-hero-left">
+              <div className="cc-prof-avatar">{initials}</div>
+              <div className="cc-prof-identity">
+                <h1 className="cc-prof-name">{displayLabel}</h1>
+                <div className="cc-prof-email">
+                  <span>✉️</span>
+                  <span>{profile?.email || '...'}</span>
                 </div>
-                {studentYear && (
-                  <div className="px-3 py-1 rounded-full bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest">
-                    {studentYear}
-                  </div>
-                )}
-                {profile?.section && (
-                  <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest">
-                    Section {profile.section}
-                  </div>
-                )}
-                {department && (
-                  <div className="px-3 py-1 rounded-full bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest">
-                    {department}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordError('');
-                    setPasswordModalOpen(true);
-                  }}
-                  className="px-3 py-1 rounded-full bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest hover:bg-[#FF6B00]/20 transition-all flex items-center gap-1.5"
-                >
-                  <span className="text-xs">🔑</span>
-                  Change Password
-                </button>
+
+                <div className="cc-prof-badges">
+                  <span className="cc-prof-badge cc-prof-badge-gold">👑 PRO MEMBER</span>
+                  <span className="cc-prof-badge cc-prof-badge-lvl">🔥 LVL {level}</span>
+                  {studentYear && <span className="cc-prof-badge cc-prof-badge-sub">{studentYear}</span>}
+                  {department && <span className="cc-prof-badge cc-prof-badge-sub">{department}</span>}
+                </div>
+
+                <div className="cc-prof-actions">
+                  <button
+                    type="button"
+                    className="cc-prof-btn-edit"
+                    onClick={() => {
+                      setEditDisplayName(profile?.displayName || profile?.username || '');
+                      setEditError('');
+                      setEditModalOpen(true);
+                    }}
+                  >
+                    ✏️ Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="cc-prof-btn-pass"
+                    onClick={() => {
+                      setPasswordError('');
+                      setPasswordModalOpen(true);
+                    }}
+                  >
+                    🔒 Change Password
+                  </button>
+                </div>
               </div>
+            </div>
+
+            <div className="cc-prof-hero-art" aria-hidden="true">
+              <div className="cc-prof-art-glow"></div>
+              <div className="cc-prof-art-laptop">
+                <span>&lt;/&gt;</span>
+              </div>
+              <div className="cc-prof-art-trophy">🏆</div>
             </div>
           </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 space-y-6">
-              <div
-                className="p-6 flex items-center justify-between group h-40 rounded-3xl"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                }}
-              >
-                <div className="space-y-1">
-                  <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest opacity-60">
-                    Total Balance
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <h3 className="text-5xl font-black text-white tracking-tighter">{profile?.coins ?? 0}</h3>
-                    <span className="text-[#FF6B00] font-bold text-base uppercase italic tracking-wider">Coins</span>
+          {/* Navigation Tabs */}
+          <div className="cc-prof-tabs" role="tablist" aria-label="Profile sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'overview'}
+              className={`cc-prof-tab ${activeTab === 'overview' ? 'active' : ''}`}
+              onClick={() => setActiveTab('overview')}
+            >
+              🏠 Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'stats'}
+              className={`cc-prof-tab ${activeTab === 'stats' ? 'active' : ''}`}
+              onClick={() => setActiveTab('stats')}
+            >
+              📊 Stats
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'activity'}
+              className={`cc-prof-tab ${activeTab === 'activity' ? 'active' : ''}`}
+              onClick={() => setActiveTab('activity')}
+            >
+              〰️ Activity
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'achievements'}
+              className={`cc-prof-tab ${activeTab === 'achievements' ? 'active' : ''}`}
+              onClick={() => setActiveTab('achievements')}
+            >
+              🏆 Achievements
+            </button>
+          </div>
+
+          {/* Tab Content */}
+          {activeTab === 'overview' && (
+            <div className="cc-prof-grid">
+              {/* Left Column */}
+              <div className="cc-prof-col-left">
+                {/* 4 Stat Cards */}
+                <div className="cc-prof-stats-grid">
+                  <div className="cc-prof-stat-card cc-prof-stat-orange">
+                    <div className="cc-prof-stat-icon">🪙</div>
+                    <div className="cc-prof-stat-val">{totalCoins}</div>
+                    <div className="cc-prof-stat-lbl">Coins</div>
+                  </div>
+                  <div className="cc-prof-stat-card cc-prof-stat-purple">
+                    <div className="cc-prof-stat-icon">⚔️</div>
+                    <div className="cc-prof-stat-val">{wins}</div>
+                    <div className="cc-prof-stat-lbl">Wins</div>
+                  </div>
+                  <div className="cc-prof-stat-card cc-prof-stat-blue">
+                    <div className="cc-prof-stat-icon">📚</div>
+                    <div className="cc-prof-stat-val">{totalBattles}</div>
+                    <div className="cc-prof-stat-lbl">Battles</div>
+                  </div>
+                  <div className="cc-prof-stat-card cc-prof-stat-green">
+                    <div className="cc-prof-stat-icon">⭐</div>
+                    <div className="cc-prof-stat-val">LVL {level}</div>
+                    <div className="cc-prof-stat-lbl">Player Level</div>
                   </div>
                 </div>
-                <div className="relative">
-                  <span className="text-6xl relative z-10">🪙</span>
-                </div>
-              </div>
 
-              <div
-                className="p-6 flex flex-col md:flex-row items-center justify-between group gap-6 relative overflow-hidden rounded-3xl"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
-                }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-[#FF6B00]/5 to-transparent pointer-events-none"></div>
-                <div className="relative z-10 space-y-1 text-center md:text-left">
-                  <h3 className="text-xl font-black text-white tracking-tight">Daily Check-in</h3>
-                  <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest opacity-60">
-                    Claim 30 Coins every 12 hours
-                  </p>
-                </div>
-                <div className="relative z-10 w-full md:w-auto text-center md:text-right">
-                  <button
-                    type="button"
-                    disabled={!canClaim}
-                    onClick={handleClaimCheckIn}
-                    className="w-full md:w-auto bg-[#FF6B00] hover:bg-[#FF8C32] text-black font-black py-3 px-8 rounded-xl transition-all active:scale-95 shadow-lg shadow-[#FF6B00]/10 text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-gray-500 disabled:shadow-none flex items-center justify-center gap-2"
-                  >
-                    <span>{remainingMs > 0 ? '✅' : '📅'}</span>
-                    <span>{claiming ? 'Claiming...' : remainingMs > 0 ? 'Claimed' : 'Claim Now'}</span>
-                  </button>
-                  {remainingMs > 0 && (
-                    <div className="mt-2">
-                      <p className="text-[10px] font-black text-[#FF6B00] uppercase tracking-widest">
-                        Next claim in: <span className="font-mono">{formatTimer(remainingMs)}</span>
-                      </p>
+                {/* Daily Check-in */}
+                <div className="cc-prof-checkin">
+                  <div className="cc-prof-checkin-left">
+                    <div className="cc-prof-checkin-icon">📅</div>
+                    <div>
+                      <h3 className="cc-prof-checkin-title">Daily Check-in</h3>
+                      <p className="cc-prof-checkin-sub">Claim 30 coins every 12 hours</p>
                     </div>
+                  </div>
+                  <div className="cc-prof-checkin-right">
+                    <button
+                      type="button"
+                      disabled={!canClaim}
+                      onClick={handleClaimCheckIn}
+                      className="cc-prof-claim-btn"
+                    >
+                      <span>{remainingMs > 0 ? '✅' : '🎁'}</span>
+                      <span>{claiming ? 'Claiming...' : remainingMs > 0 ? 'Claimed' : 'Claim Now'}</span>
+                    </button>
+                    {remainingMs > 0 && (
+                      <div className="cc-prof-checkin-timer">Next claim in {formatTimer(remainingMs)}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Recent Activity */}
+                <div className="cc-prof-card">
+                  <div className="cc-prof-card-head">
+                    <h3>⚡ Recent Activity</h3>
+                    <button
+                      type="button"
+                      className="cc-prof-see-all"
+                      onClick={() => setActiveTab('activity')}
+                    >
+                      See All →
+                    </button>
+                  </div>
+
+                  {historyLoading ? (
+                    <div className="loading-spinner"></div>
+                  ) : historyError ? (
+                    <div className="empty-gaming">
+                      <div className="empty-text">Failed to load recent activity</div>
+                    </div>
+                  ) : transactions.length === 0 ? (
+                    <div className="empty-gaming">
+                      <div className="empty-icon">⚡</div>
+                      <div className="empty-text">No recent activity yet</div>
+                    </div>
+                  ) : (
+                    <div className="cc-prof-activity-list">{transactions.slice(0, 3).map(renderActivityRow)}</div>
                   )}
                 </div>
               </div>
-            </div>
 
-            <div className="lg:col-span-4 space-y-4">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-widest opacity-60">
-                  Recent History
-                </h3>
-                {transactions.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setHistoryModalOpen(true)}
-                    className="text-[9px] font-black text-[#FF6B00] uppercase tracking-widest hover:underline"
-                  >
-                    See All
-                  </button>
-                )}
-              </div>
-              <div className="space-y-2">
-                {historyLoading ? (
-                  <div className="px-6 py-12 text-center text-gray-700">
-                    <div className="w-5 h-5 border-2 border-white/5 border-t-[#FF6B00] rounded-full animate-spin mx-auto mb-2"></div>
-                    <span className="text-[9px] font-bold uppercase tracking-widest">Loading Records...</span>
+              {/* Right Column */}
+              <div className="cc-prof-col-right">
+                {/* Player Progression */}
+                <div className="cc-prof-card">
+                  <div className="cc-prof-card-head">
+                    <h3>📊 Player Progression</h3>
+                    <span className="cc-prof-lvl-pill">LVL {level}</span>
                   </div>
-                ) : historyError ? (
-                  <div className="p-8 text-center text-red-500 bg-red-500/10 border border-red-500/20 rounded-3xl">
-                    <p className="font-bold">Failed to load recent history</p>
+                  <div className="cc-prof-xp-track">
+                    <div className="cc-prof-xp-fill" style={{ width: `${xpProgressPercent}%` }}></div>
                   </div>
-                ) : transactions.length === 0 ? (
-                  <div className="p-12 text-center text-gray-500 italic bg-white/5 rounded-3xl border border-white/5">
-                    No coin history found.
+                  <div className="cc-prof-xp-meta">
+                    <div className="cc-prof-xp-main">
+                      {currentLevelXp} XP / {nextLevelXp} XP
+                    </div>
+                    <div className="cc-prof-xp-sub">
+                      {xpToNext} XP to Level {level + 1}
+                    </div>
                   </div>
-                ) : (
-                  transactions.slice(0, 3).map(renderTransaction)
-                )}
+                </div>
+
+                {/* Achievements Preview */}
+                <div className="cc-prof-card">
+                  <div className="cc-prof-card-head">
+                    <h3>🏆 Achievements</h3>
+                    <button
+                      type="button"
+                      className="cc-prof-see-all"
+                      onClick={() => setActiveTab('achievements')}
+                    >
+                      See All →
+                    </button>
+                  </div>
+                  <div className="cc-prof-ach-preview-grid">
+                    {achievements.slice(0, 3).map((ach) => (
+                      <div
+                        key={ach.id}
+                        className={`cc-prof-ach-mini cc-prof-ach-${ach.color} ${
+                          ach.unlocked ? 'unlocked' : 'locked'
+                        }`}
+                      >
+                        <div className="cc-prof-ach-icon">{ach.icon}</div>
+                        <div className="cc-prof-ach-title">{ach.title}</div>
+                        <div className="cc-prof-ach-desc">{ach.desc}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {activeTab === 'stats' && (
+            <div className="cc-prof-card cc-prof-tab-panel">
+              <div className="cc-prof-card-head">
+                <h3>📊 Detailed Statistics</h3>
+                <span className="cc-prof-lvl-pill">Win Rate: {winRate}%</span>
+              </div>
+              <div className="cc-prof-full-stats-grid">
+                <div className="cc-prof-stat-card cc-prof-stat-orange">
+                  <div className="cc-prof-stat-icon">🪙</div>
+                  <div className="cc-prof-stat-val">{totalCoins}</div>
+                  <div className="cc-prof-stat-lbl">Total Coins</div>
+                </div>
+                <div className="cc-prof-stat-card cc-prof-stat-purple">
+                  <div className="cc-prof-stat-icon">⚡</div>
+                  <div className="cc-prof-stat-val">{dash?.totalXp ?? 0}</div>
+                  <div className="cc-prof-stat-lbl">Total XP</div>
+                </div>
+                <div className="cc-prof-stat-card cc-prof-stat-green">
+                  <div className="cc-prof-stat-icon">✅</div>
+                  <div className="cc-prof-stat-val">{problemsSolved}</div>
+                  <div className="cc-prof-stat-lbl">Problems Solved</div>
+                </div>
+                <div className="cc-prof-stat-card cc-prof-stat-blue">
+                  <div className="cc-prof-stat-icon">⚔️</div>
+                  <div className="cc-prof-stat-val">
+                    {wins}W / {losses}L
+                  </div>
+                  <div className="cc-prof-stat-lbl">Record ({totalBattles} Battles)</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'activity' && (
+            <div className="cc-prof-card cc-prof-tab-panel">
+              <div className="cc-prof-card-head">
+                <h3>〰️ All Activity</h3>
+                <span className="cc-prof-lvl-pill">{transactions.length} Records</span>
+              </div>
+              {historyLoading ? (
+                <div className="loading-spinner"></div>
+              ) : transactions.length === 0 ? (
+                <div className="empty-gaming">
+                  <div className="empty-icon">⚡</div>
+                  <div className="empty-text">No activity history yet</div>
+                </div>
+              ) : (
+                <div className="cc-prof-activity-list">{transactions.map(renderActivityRow)}</div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'achievements' && (
+            <div className="cc-prof-card cc-prof-tab-panel">
+              <div className="cc-prof-card-head">
+                <h3>🏆 Achievements</h3>
+                <span className="cc-prof-lvl-pill">
+                  {achievements.filter((a) => a.unlocked).length} / {achievements.length} Unlocked
+                </span>
+              </div>
+              <div className="cc-prof-ach-full-grid">
+                {achievements.map((ach) => (
+                  <div
+                    key={ach.id}
+                    className={`cc-prof-ach-mini cc-prof-ach-${ach.color} ${
+                      ach.unlocked ? 'unlocked' : 'locked'
+                    }`}
+                  >
+                    <div className="cc-prof-ach-icon">{ach.icon}</div>
+                    <div className="cc-prof-ach-title">{ach.title}</div>
+                    <div className="cc-prof-ach-desc">{ach.desc}</div>
+                    <span className={`cc-prof-ach-status ${ach.unlocked ? 'unlocked' : 'locked'}`}>
+                      {ach.unlocked ? '✓ Unlocked' : '🔒 Locked'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </PageContainer>
       </main>
 
-      {historyModalOpen && (
-        <div
-          className="fixed inset-0 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', zIndex: 1000 }}
-          onClick={() => setHistoryModalOpen(false)}
-        >
-          <div
-            className="flex flex-col w-full max-w-xl max-h-[80vh] rounded-3xl p-6"
-            style={{ background: 'rgba(10,10,12,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h3 className="text-xl font-black text-white tracking-tight">Transaction History</h3>
-              <button
-                type="button"
-                onClick={() => setHistoryModalOpen(false)}
-                className="p-2 hover:bg-white/5 rounded-full text-gray-500 hover:text-white"
-              >
+      {/* Edit Profile Modal */}
+      {editModalOpen && (
+        <div className="cc-prof-modal-backdrop" onClick={() => setEditModalOpen(false)}>
+          <div className="cc-prof-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cc-prof-modal-head">
+              <h3>Edit Profile</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditModalOpen(false)}>
                 ✕
               </button>
             </div>
-            <div className="space-y-3 pt-6 overflow-y-auto">{transactions.map(renderTransaction)}</div>
+            <form onSubmit={handleSaveProfile} className="cc-prof-modal-body">
+              <label className="cc-prof-field-lbl" htmlFor="editDisplayName">
+                Display Name
+              </label>
+              <input
+                id="editDisplayName"
+                type="text"
+                className="form-input"
+                value={editDisplayName}
+                onChange={(e) => setEditDisplayName(e.target.value)}
+                maxLength={60}
+                placeholder="Enter display name"
+              />
+              {editError && <div className="cc-prof-form-error">{editError}</div>}
+              <button type="submit" className="cc-prof-modal-submit" disabled={savingProfile}>
+                {savingProfile ? 'Saving...' : 'Save Changes'}
+              </button>
+            </form>
           </div>
         </div>
       )}
 
+      {/* Change Password Modal */}
       {passwordModalOpen && (
-        <div
-          className="fixed inset-0 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', zIndex: 1000 }}
-          onClick={() => setPasswordModalOpen(false)}
-        >
-          <div
-            className="flex flex-col w-full max-w-md rounded-3xl p-6"
-            style={{ background: 'rgba(10,10,12,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <h3 className="text-xl font-black text-white tracking-tight">Change Password</h3>
-              <button
-                type="button"
-                onClick={() => setPasswordModalOpen(false)}
-                className="p-2 hover:bg-white/5 rounded-full text-gray-500 hover:text-white"
-              >
+        <div className="cc-prof-modal-backdrop" onClick={() => setPasswordModalOpen(false)}>
+          <div className="cc-prof-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cc-prof-modal-head">
+              <h3>Change Password</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPasswordModalOpen(false)}>
                 ✕
               </button>
             </div>
-            <div className="pt-6 space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">
-                  Current Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FF6B00]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">
-                  New Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FF6B00]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">
-                  Confirm New Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FF6B00]"
-                />
-              </div>
+            <form onSubmit={handleChangePassword} className="cc-prof-modal-body">
+              <label className="cc-prof-field-lbl" htmlFor="currPass">
+                Current Password
+              </label>
+              <input
+                id="currPass"
+                type="password"
+                className="form-input"
+                placeholder="••••••••"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
 
-              {passwordError && (
-                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-[10px] font-bold uppercase tracking-wider text-center">
-                  {passwordError}
-                </div>
-              )}
+              <label className="cc-prof-field-lbl" htmlFor="newPass">
+                New Password
+              </label>
+              <input
+                id="newPass"
+                type="password"
+                className="form-input"
+                placeholder="••••••••"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
 
-              <button
-                type="button"
-                disabled={updatingPassword}
-                onClick={handleChangePassword}
-                className="w-full bg-[#FF6B00] hover:bg-[#FF8C32] text-black font-black py-3.5 rounded-xl transition-all text-[10px] uppercase tracking-widest mt-2"
-              >
+              <label className="cc-prof-field-lbl" htmlFor="confirmPass">
+                Confirm New Password
+              </label>
+              <input
+                id="confirmPass"
+                type="password"
+                className="form-input"
+                placeholder="••••••••"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+
+              {passwordError && <div className="cc-prof-form-error">{passwordError}</div>}
+              <button type="submit" className="cc-prof-modal-submit" disabled={updatingPassword}>
                 {updatingPassword ? 'Updating...' : 'Update Password'}
               </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
     </div>
   );
 }
-

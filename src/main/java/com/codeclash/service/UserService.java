@@ -40,6 +40,20 @@ public class UserService {
         userRepository.save(user);
     }
 
+    @Transactional
+    public User updateProfile(String username, String rawDisplayName) {
+        User user = getUserByUsername(username);
+        String displayName = rawDisplayName == null ? "" : rawDisplayName.trim();
+        if (displayName.isEmpty()) {
+            throw new IllegalArgumentException("Display name cannot be empty");
+        }
+        if (displayName.length() > 60) {
+            throw new IllegalArgumentException("Display name cannot exceed 60 characters");
+        }
+        user.setDisplayName(displayName);
+        return userRepository.save(user);
+    }
+
     public User getUserById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));

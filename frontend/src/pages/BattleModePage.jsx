@@ -11,8 +11,11 @@ export default function BattleModePage() {
       <main className="page-content">
         <PageContainer>
           <div className="page-header battle-mode-header">
-            <h1>⚔️ Choose Battle Mode</h1>
-            <p>Select your match type to continue</p>
+            <h1 className="cc-ref-title">
+              ⚔️ Choose <span>Battle Mode</span>
+            </h1>
+            <p className="cc-ref-subtitle">Select your match type to continue</p>
+            <div className="cc-ref-accent-bar"></div>
           </div>
 
           <div className="battle-mode-grid">

@@ -102,6 +102,12 @@ export const api = {
   getProfile() {
     return this.request('/users/me');
   },
+  updateProfile(displayName) {
+    return this.request('/users/profile', {
+      method: 'PUT',
+      body: JSON.stringify({ displayName }),
+    });
+  },
   getDashboard() {
     return this.request('/users/dashboard');
   },

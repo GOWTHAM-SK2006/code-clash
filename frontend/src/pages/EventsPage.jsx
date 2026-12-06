@@ -56,16 +56,20 @@ export default function EventsPage() {
       <main className="page-content">
         <PageContainer>
           <div className="page-header mb-8">
-            <h1>🔥 Weekly Events &amp; Tournaments</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>
+            <h1 className="cc-ref-title">
+              🔥 Weekly <span>Events &amp; Tournaments</span>
+            </h1>
+            <p className="cc-ref-subtitle">
               Bid coins to enter exclusive coding championships and win big rewards.
             </p>
+            <div className="cc-ref-accent-bar"></div>
           </div>
 
           {loading ? (
             <div className="loading-spinner"></div>
           ) : events.length === 0 ? (
             <div className="no-events text-center py-12">
+              <div className="cc-events-empty-icon" aria-hidden="true">🏆</div>
               <h2 style={{ fontSize: '1.5rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                 No events scheduled
               </h2>

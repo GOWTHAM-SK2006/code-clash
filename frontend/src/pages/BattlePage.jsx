@@ -187,10 +187,25 @@ export default function BattlePage() {
               <div className="absolute inset-0 bg-[#FF6B00]/20 blur-3xl rounded-full"></div>
               <span className="text-6xl relative z-10 block">{mode === 'error' ? '🐛' : '⚔️'}</span>
             </div>
-            <h1 className="text-4xl font-black tracking-tight text-white">{arenaTitle}</h1>
-            <p className="text-gray-400 font-medium max-w-lg mx-auto leading-relaxed">
+            <h1 className="cc-ref-title">
+              {mode === 'error' ? (
+                <>
+                  Error <span>Battle Arena</span>
+                </>
+              ) : mode === '2v2' ? (
+                <>
+                  2 vs 2 <span>Battle Arena</span>
+                </>
+              ) : (
+                <>
+                  1 vs 1 <span>Battle Arena</span>
+                </>
+              )}
+            </h1>
+            <p className="cc-ref-subtitle max-w-lg mx-auto">
               Enter the arena, outsmart your opponent, and claim your victory in a high-stakes coding duel.
             </p>
+            <div className="cc-ref-accent-bar mx-auto"></div>
           </div>
 
           <div className="max-w-xl mx-auto">
