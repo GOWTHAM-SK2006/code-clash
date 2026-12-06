@@ -1,5 +1,6 @@
 package com.codeclash.config;
 
+import jakarta.servlet.DispatcherType;
 import com.codeclash.security.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,8 +39,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers(
-                                "/", "/index.html", "/*.html", "/assets/**", "/favicon.ico", "/ws-codeclash/**",
+                                "/", "/index.html", "/error", "/*.html", "/assets/**", "/favicon.ico", "/ws-codeclash/**",
                                 "/login", "/register", "/dashboard", "/profile",
                                 "/battle-mode", "/battle", "/battle-room",
                                 "/events", "/bidding", "/contest", "/contest-problem",

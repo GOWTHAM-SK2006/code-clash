@@ -1,12 +1,20 @@
 package com.codeclash;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("dev")
 class CodeClashApplicationTests {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private MockMvc mockMvc;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.codeclash.service.FriendService friendService;
@@ -283,5 +291,26 @@ class CodeClashApplicationTests {
         org.junit.jupiter.api.Assertions.assertFalse(dash.getRecentBattles().isEmpty());
         org.junit.jupiter.api.Assertions.assertEquals("WON", dash.getRecentBattles().get(0).getResult());
         org.junit.jupiter.api.Assertions.assertEquals("Rival X", dash.getRecentBattles().get(0).getOpponentName());
+    }
+
+    @Test
+    void testSpaRoutesAndApiSecurity() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.forwardedUrl("/index.html"));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/dashboard"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.forwardedUrl("/index.html"));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/dashboard.html"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.forwardedUrl("/index.html"));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/index.html"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/users/dashboard"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 }

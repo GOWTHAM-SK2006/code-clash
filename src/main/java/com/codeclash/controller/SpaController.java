@@ -8,7 +8,6 @@ public class SpaController {
 
     @GetMapping({
             "/",
-            "/index.html",
             "/login", "/login.html",
             "/register", "/register.html",
             "/dashboard", "/dashboard.html",
