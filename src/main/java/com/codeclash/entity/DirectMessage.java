@@ -32,5 +32,9 @@ public class DirectMessage {
     @Column(nullable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "is_read")
+    @Builder.Default
+    private Boolean isRead = false;
 }
 

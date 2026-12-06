@@ -1,5 +1,6 @@
 package com.codeclash.service;
 
+import com.codeclash.dto.ConversationSummaryDto;
 import com.codeclash.dto.DirectMessageDto;
 import com.codeclash.entity.DirectMessage;
 import com.codeclash.entity.FriendRequest;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -26,14 +27,81 @@ public class DirectMessageService {
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional(readOnly = true)
+    public List<ConversationSummaryDto> getConversations(String username) {
+        User current = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Map<Long, User> friendMap = new LinkedHashMap<>();
+        for (FriendRequest fr : friendRequestRepository.findAllForUser(current)) {
+            if (FriendRequestStatus.ACCEPTED.equals(fr.getStatus())) {
+                User other = fr.getRequester().getId().equals(current.getId())
+                        ? fr.getReceiver()
+                        : fr.getRequester();
+                friendMap.put(other.getId(), other);
+            }
+        }
+
+        Map<Long, DirectMessage> latestByFriend = new HashMap<>();
+        Map<Long, Long> unreadByFriend = new HashMap<>();
+
+        for (DirectMessage msg : directMessageRepository.findAllForUser(current.getId())) {
+            boolean sentByCurrent = msg.getSender().getId().equals(current.getId());
+            Long otherId = sentByCurrent ? msg.getReceiver().getId() : msg.getSender().getId();
+            if (!friendMap.containsKey(otherId)) {
+                continue;
+            }
+            latestByFriend.putIfAbsent(otherId, msg);
+            if (!sentByCurrent && !Boolean.TRUE.equals(msg.getIsRead())) {
+                unreadByFriend.merge(otherId, 1L, Long::sum);
+            }
+        }
+
+        List<ConversationSummaryDto> summaries = new ArrayList<>();
+        for (Map.Entry<Long, User> entry : friendMap.entrySet()) {
+            Long friendId = entry.getKey();
+            User friend = entry.getValue();
+            DirectMessage latest = latestByFriend.get(friendId);
+            summaries.add(ConversationSummaryDto.builder()
+                    .friendId(friendId)
+                    .username(friend.getUsername())
+                    .displayName(friend.getDisplayName())
+                    .isOnline(isUserOnline(friend))
+                    .lastMessage(latest != null ? latest.getContent() : null)
+                    .lastMessageSenderId(latest != null ? latest.getSender().getId() : null)
+                    .lastMessageAt(latest != null ? latest.getCreatedAt() : null)
+                    .unreadCount(unreadByFriend.getOrDefault(friendId, 0L))
+                    .build());
+        }
+
+        summaries.sort(Comparator
+                .comparing(ConversationSummaryDto::getLastMessageAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(s -> {
+                    String name = s.getDisplayName() != null ? s.getDisplayName() : s.getUsername();
+                    return name != null ? name.toLowerCase() : "";
+                }));
+
+        return summaries;
+    }
+
+    @Transactional
     public List<DirectMessageDto> getConversation(String username, Long friendId) {
         User current = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         verifyFriendship(current.getId(), friendId);
 
+        directMessageRepository.markConversationAsRead(current.getId(), friendId);
+
         return directMessageRepository.findConversation(current.getId(), friendId).stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    @Transactional
+    public void markAsRead(String username, Long friendId) {
+        User current = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        verifyFriendship(current.getId(), friendId);
+        directMessageRepository.markConversationAsRead(current.getId(), friendId);
     }
 
     @Transactional
@@ -58,12 +126,14 @@ public class DirectMessageService {
                 .receiver(friend)
                 .content(content)
                 .createdAt(LocalDateTime.now())
+                .isRead(false)
                 .build());
 
         DirectMessageDto dto = toDto(saved);
         long minId = Math.min(current.getId(), friendId);
         long maxId = Math.max(current.getId(), friendId);
         messagingTemplate.convertAndSend("/topic/chat/" + minId + "-" + maxId, dto);
+        messagingTemplate.convertAndSend("/topic/user/" + friendId + "/messages", dto);
         return dto;
     }
 
@@ -78,6 +148,11 @@ public class DirectMessageService {
         }
     }
 
+    private boolean isUserOnline(User user) {
+        if (user == null || user.getLastActiveAt() == null) return false;
+        return user.getLastActiveAt().isAfter(LocalDateTime.now().minusMinutes(5));
+    }
+
     private DirectMessageDto toDto(DirectMessage msg) {
         return DirectMessageDto.builder()
                 .id(msg.getId())
@@ -90,4 +165,3 @@ public class DirectMessageService {
                 .build();
     }
 }
-

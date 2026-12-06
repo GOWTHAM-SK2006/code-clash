@@ -17,6 +17,16 @@ public class DirectMessageController {
 
     private final DirectMessageService directMessageService;
 
+    @GetMapping("/conversations")
+    public ResponseEntity<?> getConversations(Authentication auth) {
+        try {
+            User current = (User) auth.getPrincipal();
+            return ResponseEntity.ok(directMessageService.getConversations(current.getUsername()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @GetMapping("/{friendId}")
     public ResponseEntity<?> getConversation(Authentication auth, @PathVariable Long friendId) {
         try {
@@ -45,5 +55,17 @@ public class DirectMessageController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
-}
 
+    @PostMapping("/{friendId}/read")
+    public ResponseEntity<?> markAsRead(Authentication auth, @PathVariable Long friendId) {
+        try {
+            User current = (User) auth.getPrincipal();
+            directMessageService.markAsRead(current.getUsername(), friendId);
+            return ResponseEntity.ok(Map.of("ok", true));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", e.getMessage()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+}

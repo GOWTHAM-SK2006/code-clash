@@ -151,6 +151,9 @@ export const api = {
   },
 
   // Messages
+  getConversations() {
+    return this.request('/messages/conversations');
+  },
   getConversation(friendId) {
     return this.request(`/messages/${friendId}`);
   },
@@ -158,6 +161,11 @@ export const api = {
     return this.request(`/messages/${friendId}`, {
       method: 'POST',
       body: JSON.stringify({ content }),
+    });
+  },
+  markMessagesRead(friendId) {
+    return this.request(`/messages/${friendId}/read`, {
+      method: 'POST',
     });
   },
 

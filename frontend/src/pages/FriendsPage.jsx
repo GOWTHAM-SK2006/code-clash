@@ -14,6 +14,20 @@ function formatMsgTime(iso) {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatConvTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
 export default function FriendsPage() {
   const { user } = useAuth();
   const [overview, setOverview] = useState({
@@ -30,14 +44,22 @@ export default function FriendsPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [busyKey, setBusyKey] = useState('');
 
-  // 1-to-1 Friend Chat State
+  // 1-to-1 Friend Chat & Messages Tab State
+  const [conversations, setConversations] = useState([]);
+  const [convLoading, setConvLoading] = useState(true);
+  const [convSearch, setConvSearch] = useState('');
   const [activeChatFriend, setActiveChatFriend] = useState(null);
+  const activeChatFriendRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState('');
   const [messageInput, setMessageInput] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    activeChatFriendRef.current = activeChatFriend;
+  }, [activeChatFriend]);
 
   const showMessage = (text, type = 'success') => {
     setAlertMsg({ text, type });
@@ -66,12 +88,81 @@ export default function FriendsPage() {
     }
   }, []);
 
+  const loadConversations = useCallback(async () => {
+    try {
+      const list = await api.getConversations();
+      setConversations(Array.isArray(list) ? list : []);
+    } catch {
+      // Keep existing conversations if transient error occurs
+    } finally {
+      setConvLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadOverview();
-    const onUpdated = () => loadOverview();
+    loadConversations();
+    const onUpdated = () => {
+      loadOverview();
+      loadConversations();
+    };
     window.addEventListener('cc:friendsUpdated', onUpdated);
     return () => window.removeEventListener('cc:friendsUpdated', onUpdated);
-  }, [loadOverview]);
+  }, [loadOverview, loadConversations]);
+
+  // Global per-user WebSocket subscription for live conversation list & unread badges
+  useEffect(() => {
+    if (!user?.userId) return;
+
+    const topic = `/topic/user/${user.userId}/messages`;
+    const client = new Client({
+      webSocketFactory: () => new SockJS(WS_BASE),
+      reconnectDelay: 5000,
+      debug: () => {},
+      onConnect: () => {
+        client.subscribe(topic, (frame) => {
+          try {
+            const incoming = JSON.parse(frame.body);
+            const isCurrentlyOpen = activeChatFriendRef.current?.userId === incoming.senderId;
+            if (isCurrentlyOpen) {
+              api.markMessagesRead(incoming.senderId).catch(() => {});
+            }
+            setConversations((prev) => {
+              const exists = prev.some((c) => c.friendId === incoming.senderId);
+              if (!exists) {
+                loadConversations();
+                return prev;
+              }
+              const updated = prev.map((c) =>
+                c.friendId === incoming.senderId
+                  ? {
+                      ...c,
+                      lastMessage: incoming.content,
+                      lastMessageSenderId: incoming.senderId,
+                      lastMessageAt: incoming.createdAt,
+                      unreadCount: isCurrentlyOpen ? 0 : (c.unreadCount || 0) + 1,
+                    }
+                  : c
+              );
+              return updated.sort((a, b) => {
+                if (!a.lastMessageAt && !b.lastMessageAt) return 0;
+                if (!a.lastMessageAt) return 1;
+                if (!b.lastMessageAt) return -1;
+                return new Date(b.lastMessageAt) - new Date(a.lastMessageAt);
+              });
+            });
+          } catch {}
+        });
+      },
+    });
+
+    client.activate();
+    return () => {
+      try {
+        client.deactivate();
+      } catch {}
+    };
+  }, [user?.userId, loadConversations]);
 
   // Load conversation when a friend chat is opened
   useEffect(() => {
@@ -90,6 +181,9 @@ export default function FriendsPage() {
       .then((list) => {
         if (!cancelled) {
           setMessages(Array.isArray(list) ? list : []);
+          setConversations((prev) =>
+            prev.map((c) => (c.friendId === activeChatFriend.userId ? { ...c, unreadCount: 0 } : c))
+          );
         }
       })
       .catch((err) => {
@@ -157,6 +251,25 @@ export default function FriendsPage() {
         if (prev.some((m) => m.id === saved.id)) return prev;
         return [...prev, saved];
       });
+      setConversations((prev) => {
+        const updated = prev.map((c) =>
+          c.friendId === activeChatFriend.userId
+            ? {
+                ...c,
+                lastMessage: saved.content,
+                lastMessageSenderId: saved.senderId,
+                lastMessageAt: saved.createdAt,
+                unreadCount: 0,
+              }
+            : c
+        );
+        return updated.sort((a, b) => {
+          if (!a.lastMessageAt && !b.lastMessageAt) return 0;
+          if (!a.lastMessageAt) return 1;
+          if (!b.lastMessageAt) return -1;
+          return new Date(b.lastMessageAt) - new Date(a.lastMessageAt);
+        });
+      });
       setMessageInput('');
     } catch (err) {
       setChatError(err.message || 'Failed to send message');
@@ -196,6 +309,16 @@ export default function FriendsPage() {
   });
 
   const getInitial = (u) => (u.displayName || u.username || 'U').trim().charAt(0).toUpperCase();
+
+  const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+  const filteredConversations = conversations.filter((c) => {
+    const q = convSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(c.username || '').toLowerCase().includes(q) ||
+      String(c.displayName || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="cc-fr-page">
@@ -402,6 +525,14 @@ export default function FriendsPage() {
             >
               ✈️ Sent ({sent.length})
             </button>
+            <button
+              type="button"
+              className={`cc-fr-tab ${activeTab === 'messages' ? 'active' : ''}`}
+              onClick={() => setActiveTab('messages')}
+            >
+              💬 Messages
+              {totalUnread > 0 && <span className="cc-msg-tab-badge">{totalUnread}</span>}
+            </button>
           </div>
 
           {/* Main Content + Optional Active Chat Split */}
@@ -483,6 +614,96 @@ export default function FriendsPage() {
                               </button>
                             </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : activeTab === 'messages' ? (
+                <>
+                  <div className="cc-fr-panel-head">
+                    <h2>💬 Messages</h2>
+                    <span className="cc-fr-count-pill">{conversations.length} Conversations</span>
+                  </div>
+
+                  <div className="cc-msg-search-wrap">
+                    <input
+                      type="text"
+                      className="cc-msg-search"
+                      placeholder="Search conversations by username..."
+                      value={convSearch}
+                      onChange={(e) => setConvSearch(e.target.value)}
+                    />
+                  </div>
+
+                  {convLoading ? (
+                    <div className="loading-spinner"></div>
+                  ) : conversations.length === 0 ? (
+                    <div className="empty-gaming">
+                      <div className="empty-icon">💬</div>
+                      <div className="empty-text">No conversations yet</div>
+                      <div className="empty-hint">Add squad friends to start chatting in real time</div>
+                    </div>
+                  ) : filteredConversations.length === 0 ? (
+                    <div className="empty-gaming">
+                      <div className="empty-icon">🔎</div>
+                      <div className="empty-text">No matching conversations</div>
+                    </div>
+                  ) : (
+                    <div className="cc-msg-list">
+                      {filteredConversations.map((conv) => {
+                        const isChatting = activeChatFriend?.userId === conv.friendId;
+                        const isSentByMe = conv.lastMessageSenderId === user?.userId;
+                        const previewText = conv.lastMessage
+                          ? `${isSentByMe ? 'You: ' : ''}${conv.lastMessage}`
+                          : 'No messages yet — say hello!';
+                        return (
+                          <button
+                            key={conv.friendId}
+                            type="button"
+                            className={`cc-msg-row ${isChatting ? 'active-chat' : ''} ${
+                              conv.unreadCount > 0 ? 'has-unread' : ''
+                            }`}
+                            onClick={() =>
+                              setActiveChatFriend({
+                                userId: conv.friendId,
+                                username: conv.username,
+                                displayName: conv.displayName,
+                                isOnline: conv.isOnline,
+                              })
+                            }
+                          >
+                            <div className="cc-msg-row-left">
+                              <div className="cc-fr-avatar-wrap">
+                                <span className="cc-fr-avatar">{getInitial(conv)}</span>
+                                <span
+                                  className={`cc-fr-status-dot ${conv.isOnline ? 'online' : 'offline'}`}
+                                  title={conv.isOnline ? 'Online' : 'Offline'}
+                                ></span>
+                              </div>
+                              <div className="cc-msg-info">
+                                <div className="cc-msg-name-line">
+                                  <span className="cc-fr-member-name">
+                                    {conv.displayName || conv.username}
+                                  </span>
+                                  <span className="cc-msg-handle">@{conv.username}</span>
+                                  <span className={`cc-msg-online-pill ${conv.isOnline ? 'online' : 'offline'}`}>
+                                    {conv.isOnline ? 'Online' : 'Offline'}
+                                  </span>
+                                </div>
+                                <div className="cc-msg-preview">{previewText}</div>
+                              </div>
+                            </div>
+
+                            <div className="cc-msg-meta">
+                              {conv.lastMessageAt && (
+                                <span className="cc-msg-time">{formatConvTime(conv.lastMessageAt)}</span>
+                              )}
+                              {conv.unreadCount > 0 && (
+                                <span className="cc-msg-unread-badge">{conv.unreadCount}</span>
+                              )}
+                            </div>
+                          </button>
                         );
                       })}
                     </div>

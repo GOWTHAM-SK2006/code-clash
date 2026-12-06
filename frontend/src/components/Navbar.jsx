@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 function timeAgo(isoTime) {
   if (!isoTime) return 'just now';
@@ -33,14 +34,17 @@ function getNotifIcon(type) {
 
 export default function Navbar({ activePage }) {
   const { user, isLoggedIn, logout, platformSettings } = useAuth();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('alerts');
   const [friendNotifs, setFriendNotifs] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [alertCount, setAlertCount] = useState(0);
   const [acceptingId, setAcceptingId] = useState(null);
   const wrapRef = useRef(null);
+  const themeWrapRef = useRef(null);
 
   const fullName = (user?.displayName || user?.username || 'User').trim();
   const initials =
@@ -82,9 +86,22 @@ export default function Navbar({ activePage }) {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) {
         setDropdownOpen(false);
       }
+      if (themeWrapRef.current && !themeWrapRef.current.contains(e.target)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        setThemeMenuOpen(false);
+      }
     };
     document.addEventListener('click', handleOutside);
-    return () => document.removeEventListener('click', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('click', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleMarkAllRead = async () => {
@@ -205,6 +222,55 @@ export default function Navbar({ activePage }) {
       </ul>
 
       <div className="nav-auth">
+        <div className={`cc-theme-wrap ${themeMenuOpen ? 'open' : ''}`} ref={themeWrapRef}>
+          <button
+            type="button"
+            className="cc-theme-btn"
+            aria-label="Theme"
+            aria-haspopup="menu"
+            aria-expanded={themeMenuOpen}
+            title="Switch theme"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDropdownOpen(false);
+              setThemeMenuOpen((o) => !o);
+            }}
+          >
+            {theme === 'light' ? '☀️' : '🌙'}
+          </button>
+
+          {themeMenuOpen && (
+            <div className="cc-theme-dropdown" role="menu" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={theme === 'light'}
+                className={`cc-theme-option ${theme === 'light' ? 'active' : ''}`}
+                onClick={() => {
+                  setTheme('light');
+                  setThemeMenuOpen(false);
+                }}
+              >
+                <span>☀️ Light Mode</span>
+                {theme === 'light' && <span className="cc-theme-check">✓</span>}
+              </button>
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={theme === 'dark'}
+                className={`cc-theme-option ${theme === 'dark' ? 'active' : ''}`}
+                onClick={() => {
+                  setTheme('dark');
+                  setThemeMenuOpen(false);
+                }}
+              >
+                <span>🌙 Dark Mode</span>
+                {theme === 'dark' && <span className="cc-theme-check">✓</span>}
+              </button>
+            </div>
+          )}
+        </div>
+
         {isLoggedIn ? (
           <>
             <div className={`notification-wrap ${dropdownOpen ? 'open' : ''}`} id="friendNotificationWrap" ref={wrapRef}>

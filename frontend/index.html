@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CodeClash — Compete, Learn, Conquer</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('cc_theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', t);
+          document.documentElement.style.colorScheme = t;
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
   </head>
   <body>

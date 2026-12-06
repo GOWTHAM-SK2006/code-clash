@@ -367,4 +367,58 @@ class CodeClashApplicationTests {
         org.junit.jupiter.api.Assertions.assertThrows(SecurityException.class, () ->
                 directMessageService.sendMessage("chat_stranger", alice.getId(), "Blocked"));
     }
+
+    @Test
+    void testConversationSummariesUnreadCountAndSorting() {
+        com.codeclash.entity.User me = userRepository.save(com.codeclash.entity.User.builder()
+                .username("conv_me")
+                .email("conv_me@test.com")
+                .password("pass123")
+                .displayName("Me")
+                .coins(0)
+                .build());
+        com.codeclash.entity.User friend1 = userRepository.save(com.codeclash.entity.User.builder()
+                .username("conv_f1")
+                .email("conv_f1@test.com")
+                .password("pass123")
+                .displayName("Friend One")
+                .coins(0)
+                .build());
+        com.codeclash.entity.User friend2 = userRepository.save(com.codeclash.entity.User.builder()
+                .username("conv_f2")
+                .email("conv_f2@test.com")
+                .password("pass123")
+                .displayName("Friend Two")
+                .coins(0)
+                .build());
+
+        friendRequestRepository.save(com.codeclash.entity.FriendRequest.builder()
+                .requester(me)
+                .receiver(friend1)
+                .status(com.codeclash.entity.FriendRequestStatus.ACCEPTED)
+                .build());
+        friendRequestRepository.save(com.codeclash.entity.FriendRequest.builder()
+                .requester(friend2)
+                .receiver(me)
+                .status(com.codeclash.entity.FriendRequestStatus.ACCEPTED)
+                .build());
+
+        directMessageService.sendMessage("conv_f1", me.getId(), "First message");
+        directMessageService.sendMessage("conv_f2", me.getId(), "Latest message");
+        directMessageService.sendMessage("conv_f2", me.getId(), "Second from f2");
+
+        java.util.List<com.codeclash.dto.ConversationSummaryDto> summaries = directMessageService.getConversations("conv_me");
+        org.junit.jupiter.api.Assertions.assertEquals(2, summaries.size());
+        // Most recent message first (friend2)
+        org.junit.jupiter.api.Assertions.assertEquals(friend2.getId(), summaries.get(0).getFriendId());
+        org.junit.jupiter.api.Assertions.assertEquals(2L, summaries.get(0).getUnreadCount());
+        org.junit.jupiter.api.Assertions.assertEquals("Second from f2", summaries.get(0).getLastMessage());
+        org.junit.jupiter.api.Assertions.assertEquals(1L, summaries.get(1).getUnreadCount());
+
+        // Reading friend2 conversation clears unread count
+        directMessageService.getConversation("conv_me", friend2.getId());
+        java.util.List<com.codeclash.dto.ConversationSummaryDto> afterRead = directMessageService.getConversations("conv_me");
+        org.junit.jupiter.api.Assertions.assertEquals(0L, afterRead.get(0).getUnreadCount());
+        org.junit.jupiter.api.Assertions.assertEquals(1L, afterRead.get(1).getUnreadCount());
+    }
 }
