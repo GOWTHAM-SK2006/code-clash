@@ -283,9 +283,15 @@ async function refreshAllNotifications() {
     let friendCount = 0;
     let alertCount = 0;
 
-    // Fetch friend requests
-    try {
-        const friendNotifs = await api.getFriendNotifications();
+    // Fetch friend requests and system notifications in parallel
+    const [friendRes, countRes, notifsRes] = await Promise.allSettled([
+        api.getFriendNotifications(),
+        api.getNotificationCount(),
+        api.getNotifications()
+    ]);
+
+    if (friendRes.status === 'fulfilled') {
+        const friendNotifs = friendRes.value || [];
         friendCount = friendNotifs.length;
 
         if (friendCount === 0) {
@@ -310,16 +316,15 @@ async function refreshAllNotifications() {
                 `;
             }).join('');
         }
-    } catch (e) {
+    } else {
         friendsList.innerHTML = '<div class="notification-empty">Could not load requests</div>';
     }
 
-    // Fetch system notifications
-    try {
-        const countData = await api.getNotificationCount();
+    if (countRes.status === 'fulfilled' && notifsRes.status === 'fulfilled') {
+        const countData = countRes.value;
         alertCount = countData.count || 0;
 
-        const notifications = await api.getNotifications();
+        const notifications = notifsRes.value;
         if (!notifications || notifications.length === 0) {
             alertsList.innerHTML = `<div class="notification-empty">
                 <div class="notification-empty-icon">🔔</div>
@@ -347,7 +352,7 @@ async function refreshAllNotifications() {
         if (markReadWrap) {
             markReadWrap.style.display = alertCount > 0 ? '' : 'none';
         }
-    } catch (e) {
+    } else {
         alertsList.innerHTML = '<div class="notification-empty">Could not load notifications</div>';
     }
 

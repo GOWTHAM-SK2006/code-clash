@@ -38,7 +38,7 @@ const api = {
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
         try {
-            const res = await fetch(url, { ...options, headers });
+            const res = await fetch(url, { cache: 'no-store', ...options, headers });
             const contentType = res.headers.get('content-type');
             let data;
 

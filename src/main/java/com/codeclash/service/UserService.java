@@ -53,18 +53,15 @@ public class UserService {
     @Transactional(readOnly = true)
     public DashboardDto getDashboard(String username) {
         User user = getUserByUsername(username);
-        List<User> ranked = userRepository.findAllByRoleNotOrderByCoinsDesc("ADMIN");
-        long rank = 1;
-        for (User u : ranked) {
-            if (u.getId().equals(user.getId()))
-                break;
-            rank++;
-        }
-
         int solvedCount = user.getProblemsSolved() != null ? user.getProblemsSolved() : 0;
         int coins = user.getCoins() != null ? user.getCoins() : 0;
 
-        List<com.codeclash.entity.BattleParticipant> participations = battleParticipantRepository.findByUserId(user.getId());
+        long totalUsers = userRepository.countByRoleNot("ADMIN");
+        long rank = "ADMIN".equals(user.getRole())
+                ? totalUsers + 1
+                : userRepository.countUsersAhead("ADMIN", coins, user.getId()) + 1;
+
+        List<com.codeclash.entity.BattleParticipant> participations = battleParticipantRepository.findByUserIdWithBattle(user.getId());
         long totalBattles = participations.size();
         long wins = 0;
         long losses = 0;
@@ -100,12 +97,10 @@ public class UserService {
 
         int friendsCount = 0;
         try {
-            friendsCount = (int) friendRequestRepository.findAllForUser(user).stream()
-                    .filter(r -> com.codeclash.entity.FriendRequestStatus.ACCEPTED.equals(r.getStatus()))
-                    .count();
+            friendsCount = (int) friendRequestRepository.countByUserAndStatus(user, com.codeclash.entity.FriendRequestStatus.ACCEPTED);
         } catch (Exception ignored) {}
 
-        List<RecentBattleDto> recentBattles = participations.stream()
+        List<com.codeclash.entity.BattleParticipant> recentParticipations = participations.stream()
                 .filter(bp -> bp.getBattle() != null)
                 .sorted((p1, p2) -> {
                     LocalDateTime d1 = p1.getBattle().getStartedAt() != null ? p1.getBattle().getStartedAt() : LocalDateTime.MIN;
@@ -113,7 +108,21 @@ public class UserService {
                     return d2.compareTo(d1);
                 })
                 .limit(5)
-                .map(bp -> buildRecentBattleDto(user, bp))
+                .toList();
+
+        java.util.Map<Long, List<com.codeclash.entity.BattleParticipant>> participantsByBattle = java.util.Collections.emptyMap();
+        if (!recentParticipations.isEmpty()) {
+            List<Long> recentBattleIds = recentParticipations.stream()
+                    .map(bp -> bp.getBattle().getId())
+                    .distinct()
+                    .toList();
+            participantsByBattle = battleParticipantRepository.findByBattleIdInWithUser(recentBattleIds).stream()
+                    .collect(java.util.stream.Collectors.groupingBy(bp -> bp.getBattle().getId()));
+        }
+
+        final java.util.Map<Long, List<com.codeclash.entity.BattleParticipant>> battleParticipantsMap = participantsByBattle;
+        List<RecentBattleDto> recentBattles = recentParticipations.stream()
+                .map(bp -> buildRecentBattleDto(user, bp, battleParticipantsMap.getOrDefault(bp.getBattle().getId(), List.of())))
                 .collect(java.util.stream.Collectors.toList());
 
         return DashboardDto.builder()
@@ -122,7 +131,7 @@ public class UserService {
                 .totalCoins(coins)
                 .problemsSolved(solvedCount)
                 .userRank(rank)
-                .totalUsers((long) ranked.size())
+                .totalUsers(totalUsers)
                 .checkInTimer(calculateCheckInTimer(user))
                 .totalBattles(totalBattles)
                 .wins(wins)
@@ -138,7 +147,8 @@ public class UserService {
                 .build();
     }
 
-    private RecentBattleDto buildRecentBattleDto(User currentUser, com.codeclash.entity.BattleParticipant bp) {
+    private RecentBattleDto buildRecentBattleDto(User currentUser, com.codeclash.entity.BattleParticipant bp,
+                                                 List<com.codeclash.entity.BattleParticipant> allInBattle) {
         com.codeclash.entity.Battle b = bp.getBattle();
         boolean isWinner = currentUser.getId().equals(b.getWinnerId()) ||
                 (bp.getTeamId() != null && bp.getTeamId().equals(b.getWinningTeamId()));
@@ -159,7 +169,6 @@ public class UserService {
 
         String opponentName = "Awaiting Match";
         try {
-            List<com.codeclash.entity.BattleParticipant> allInBattle = battleParticipantRepository.findByBattleId(b.getId());
             String opponents = allInBattle.stream()
                     .filter(p -> p.getUser() != null && !p.getUser().getId().equals(currentUser.getId()))
                     .map(p -> (p.getUser().getDisplayName() != null && !p.getUser().getDisplayName().isBlank())

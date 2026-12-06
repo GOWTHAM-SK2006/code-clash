@@ -4,6 +4,7 @@ import com.codeclash.dto.ChangePasswordRequest;
 import com.codeclash.entity.User;
 import com.codeclash.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,13 +21,17 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(Authentication auth) {
         User user = (User) auth.getPrincipal();
-        return ResponseEntity.ok(userService.getUserByUsername(user.getUsername()));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(userService.getUserByUsername(user.getUsername()));
     }
 
     @GetMapping("/dashboard")
     public ResponseEntity<?> getDashboard(Authentication auth) {
         User user = (User) auth.getPrincipal();
-        return ResponseEntity.ok(userService.getDashboard(user.getUsername()));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(userService.getDashboard(user.getUsername()));
     }
 
     @PostMapping("/change-password")

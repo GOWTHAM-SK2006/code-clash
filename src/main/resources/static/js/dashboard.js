@@ -31,27 +31,43 @@
             .replace(/'/g, '&#039;');
     }
 
+    const cachedUser = api.getUser();
+    const userNameEl = document.getElementById('userName');
+    if (userNameEl && cachedUser) {
+        userNameEl.textContent = cachedUser.displayName || cachedUser.username || '';
+    }
+
+    // Fetch events in parallel with dashboard data instead of waiting serially
+    const eventsPromise = fetchAndEnhanceEvents();
+
     try {
         const dash = await api.getDashboard();
-        document.getElementById('userName').textContent = dash.displayName || dash.username;
-        
-        // Trigger count-up/down animations for all statistics
-        setTimeout(() => {
-            animateValue('totalCoins', 0, dash.totalCoins || 0, 1500);
-            animateValue('userRank', Math.max(dash.userRank, dash.totalUsers) || 100, dash.userRank || 1, 2000, '#');
-            animateValue('totalUsers', 0, dash.totalUsers || 0, 1000);
+        if (userNameEl) {
+            userNameEl.textContent = dash.displayName || dash.username || '';
+        }
 
-            // Enhanced Player Statistics
-            animateValue('playerLevel', 0, dash.level || 1, 1000);
-            animateValue('totalXp', 0, dash.totalXp || 0, 1500);
-            animateValue('totalBattles', 0, dash.totalBattles || 0, 1000);
-            animateValue('winRateVal', 0, dash.winRate || 0, 1500, '', '%');
+        if (cachedUser && (dash.displayName || dash.username)) {
+            localStorage.setItem('cc_user', JSON.stringify({
+                ...cachedUser,
+                username: dash.username || cachedUser.username,
+                displayName: dash.displayName || cachedUser.displayName
+            }));
+        }
 
-            const winsEl = document.getElementById('winsVal');
-            const lossesEl = document.getElementById('lossesVal');
-            if (winsEl) winsEl.textContent = dash.wins || 0;
-            if (lossesEl) lossesEl.textContent = dash.losses || 0;
-        }, 300);
+        const setStatText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+
+        setStatText('totalCoins', (dash.totalCoins ?? 0).toLocaleString());
+        setStatText('userRank', `#${(dash.userRank ?? 1).toLocaleString()}`);
+        setStatText('totalUsers', (dash.totalUsers ?? 0).toLocaleString());
+        setStatText('playerLevel', (dash.level ?? 1).toLocaleString());
+        setStatText('totalXp', (dash.totalXp ?? 0).toLocaleString());
+        setStatText('totalBattles', (dash.totalBattles ?? 0).toLocaleString());
+        setStatText('winRateVal', `${dash.winRate ?? 0}%`);
+        setStatText('winsVal', dash.wins ?? 0);
+        setStatText('lossesVal', dash.losses ?? 0);
 
         // Render XP & Level Progression
         renderProgression(dash);
@@ -62,15 +78,16 @@
         // Render Daily Missions
         renderMissions(dash);
 
-        // Enhance Weekly Events with live API data
-        fetchAndEnhanceEvents();
-
         // Initialize Daily Check-in
         initCheckIn(dash.checkInTimer);
 
+        await eventsPromise;
+
     } catch (err) {
         console.error('Dashboard Error:', err);
-        document.getElementById('userName').textContent = api.getUser()?.displayName || '';
+        if (userNameEl) {
+            userNameEl.textContent = api.getUser()?.displayName || api.getUser()?.username || '';
+        }
     }
 
     function renderProgression(dash) {
@@ -94,9 +111,7 @@
 
         const fillEl = document.getElementById('progressionBarFill');
         if (fillEl) {
-            setTimeout(() => {
-                fillEl.style.width = `${percent}%`;
-            }, 400);
+            fillEl.style.width = `${percent}%`;
         }
     }
 

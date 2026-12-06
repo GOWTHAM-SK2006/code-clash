@@ -2,10 +2,18 @@ package com.codeclash.repository;
 
 import com.codeclash.entity.BattleParticipant;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface BattleParticipantRepository extends JpaRepository<BattleParticipant, Long> {
     List<BattleParticipant> findByBattleId(Long battleId);
+
+    @Query("SELECT bp FROM BattleParticipant bp JOIN FETCH bp.battle b LEFT JOIN FETCH b.problem WHERE bp.user.id = :userId")
+    List<BattleParticipant> findByUserIdWithBattle(@Param("userId") Long userId);
+
+    @Query("SELECT bp FROM BattleParticipant bp JOIN FETCH bp.user WHERE bp.battle.id IN :battleIds")
+    List<BattleParticipant> findByBattleIdInWithUser(@Param("battleIds") List<Long> battleIds);
 
     long countByBattleId(Long battleId);
 

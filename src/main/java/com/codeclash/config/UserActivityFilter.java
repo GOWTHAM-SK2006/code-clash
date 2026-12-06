@@ -28,16 +28,21 @@ public class UserActivityFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            String username = auth.getName();
-            // Update last active time periodically (not every single request to save DB load)
-            // But for this simple implementation, once per request is fine or we can add a check
-            userRepository.findByUsername(username).ifPresent(user -> {
-                LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = LocalDateTime.now();
+            if (auth.getPrincipal() instanceof User user) {
                 if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(30))) {
                     user.setLastActiveAt(now);
                     userRepository.save(user);
                 }
-            });
+            } else {
+                String username = auth.getName();
+                userRepository.findByUsername(username).ifPresent(user -> {
+                    if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(30))) {
+                        user.setLastActiveAt(now);
+                        userRepository.save(user);
+                    }
+                });
+            }
         }
 
         filterChain.doFilter(request, response);
