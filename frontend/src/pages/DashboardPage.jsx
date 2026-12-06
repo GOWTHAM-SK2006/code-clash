@@ -355,10 +355,22 @@ export default function DashboardPage() {
                         })
                       : 'Recently';
 
+                    const itemTheme = isWin
+                      ? 'cc-battle-won'
+                      : isDraw
+                      ? 'cc-battle-draw'
+                      : isCancel
+                      ? 'cc-battle-cancel'
+                      : 'cc-battle-lost';
+
                     return (
-                      <div key={b.id || idx} className="cc-battle-item">
+                      <div
+                        key={b.id || idx}
+                        className={`cc-battle-item ${itemTheme}`}
+                        style={{ animationDelay: `${idx * 70}ms` }}
+                      >
                         <div className="cc-battle-left">
-                          <span className="cc-battle-mode">{(b.mode || '1v1').toLowerCase()}</span>
+                          <span className="cc-battle-mode">{(b.mode || '1v1').toUpperCase()}</span>
                           <div className="cc-battle-meta">
                             <div className="cc-battle-opp">vs. {b.opponentName || 'Opponent'}</div>
                             <div className="cc-battle-date">{dateStr}</div>
@@ -381,7 +393,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="cc-combo-top">
-                <div className="cc-checkin-box">
+                <div className={`cc-checkin-box ${isCheckInReady ? 'cc-checkin-ready' : ''}`}>
                   <div className="cc-checkin-head">
                     <span className="cc-combo-icon">📅</span>
                     <div className="cc-checkin-copy">
@@ -449,7 +461,7 @@ export default function DashboardPage() {
 
               <div className="cc-missions-list">
                 {missions.map((m) => (
-                  <div key={m.id} className="cc-mission-row">
+                  <div key={m.id} className={`cc-mission-row ${m.done ? 'cc-mission-done' : ''}`}>
                     <div className="cc-mission-info">
                       <span className="cc-mission-icon">{m.icon}</span>
                       <span className="cc-mission-name">{m.name}</span>
