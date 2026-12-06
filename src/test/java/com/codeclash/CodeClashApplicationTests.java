@@ -28,6 +28,9 @@ class CodeClashApplicationTests {
     @org.springframework.beans.factory.annotation.Autowired
     private com.codeclash.service.CoinService coinService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.codeclash.service.DirectMessageService directMessageService;
+
     @Test
     void contextLoads() {
         // Verifies complete Spring Boot context, JPA repositories, and beans initialize successfully
@@ -312,5 +315,56 @@ class CodeClashApplicationTests {
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/users/dashboard"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Test
+    void testDirectMessagesBetweenFriendsAndAuthorization() {
+        com.codeclash.entity.User alice = userRepository.save(com.codeclash.entity.User.builder()
+                .username("chat_alice")
+                .email("chat_alice@test.com")
+                .password("pass123")
+                .displayName("Alice")
+                .coins(0)
+                .build());
+        com.codeclash.entity.User bob = userRepository.save(com.codeclash.entity.User.builder()
+                .username("chat_bob")
+                .email("chat_bob@test.com")
+                .password("pass123")
+                .displayName("Bob")
+                .coins(0)
+                .build());
+        com.codeclash.entity.User stranger = userRepository.save(com.codeclash.entity.User.builder()
+                .username("chat_stranger")
+                .email("chat_stranger@test.com")
+                .password("pass123")
+                .displayName("Stranger")
+                .coins(0)
+                .build());
+
+        friendRequestRepository.save(com.codeclash.entity.FriendRequest.builder()
+                .requester(alice)
+                .receiver(bob)
+                .status(com.codeclash.entity.FriendRequestStatus.ACCEPTED)
+                .build());
+
+        com.codeclash.dto.DirectMessageDto sent = directMessageService.sendMessage("chat_alice", bob.getId(), "Hey Bob, ready for 2v2?");
+        org.junit.jupiter.api.Assertions.assertNotNull(sent.getId());
+        org.junit.jupiter.api.Assertions.assertEquals("Hey Bob, ready for 2v2?", sent.getContent());
+        org.junit.jupiter.api.Assertions.assertEquals(alice.getId(), sent.getSenderId());
+        org.junit.jupiter.api.Assertions.assertEquals(bob.getId(), sent.getReceiverId());
+
+        directMessageService.sendMessage("chat_bob", alice.getId(), "Let's go!");
+
+        java.util.List<com.codeclash.dto.DirectMessageDto> aliceView = directMessageService.getConversation("chat_alice", bob.getId());
+        java.util.List<com.codeclash.dto.DirectMessageDto> bobView = directMessageService.getConversation("chat_bob", alice.getId());
+        org.junit.jupiter.api.Assertions.assertEquals(2, aliceView.size());
+        org.junit.jupiter.api.Assertions.assertEquals(2, bobView.size());
+        org.junit.jupiter.api.Assertions.assertEquals("Hey Bob, ready for 2v2?", bobView.get(0).getContent());
+        org.junit.jupiter.api.Assertions.assertEquals("Let's go!", aliceView.get(1).getContent());
+
+        org.junit.jupiter.api.Assertions.assertThrows(SecurityException.class, () ->
+                directMessageService.getConversation("chat_stranger", alice.getId()));
+        org.junit.jupiter.api.Assertions.assertThrows(SecurityException.class, () ->
+                directMessageService.sendMessage("chat_stranger", alice.getId(), "Blocked"));
     }
 }
