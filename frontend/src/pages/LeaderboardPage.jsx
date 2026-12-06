@@ -1,7 +1,46 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
+
+function computeLevel(u) {
+  const solved = u.problemsSolved || 0;
+  const wins = u.battleWins || 0;
+  const attended = u.battlesAttended || 0;
+  const losses = Math.max(0, attended - wins);
+  const totalXp = solved * 100 + wins * 50 + losses * 10;
+  return Math.max(1, Math.floor(totalXp / 250) + 1);
+}
+
+function RankBadge({ rank }) {
+  if (rank <= 3) {
+    const cls = rank === 1 ? 'cc-lb-medal-gold' : rank === 2 ? 'cc-lb-medal-silver' : 'cc-lb-medal-bronze';
+    return (
+      <span className={`cc-lb-medal ${cls}`} aria-label={`Rank ${rank}`}>
+        <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path
+            d="M8 28C5.5 23.5 5 17.5 7 12.5M32 28C34.5 23.5 35 17.5 33 12.5"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M11 26L13 14L20 19L27 14L29 26H11Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <text x="20" y="24.5" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
+            {rank}
+          </text>
+        </svg>
+      </span>
+    );
+  }
+  return <span className="cc-lb-rank-num">#{rank}</span>;
+}
 
 export default function LeaderboardPage() {
   const [ranked, setRanked] = useState([]);
@@ -10,23 +49,31 @@ export default function LeaderboardPage() {
   const [error, setError] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
-  useEffect(() => {
-    api
-      .getLeaderboard()
-      .then((list) => {
-        const sorted = (list || [])
-          .map((u) => ({
-            ...u,
-            score: (u.totalCoins || 0) * 2 + (u.battleWins || 0) * 2 + (u.battlesAttended || 0),
-            department: u.department || api.getDepartment(u.username),
-          }))
-          .sort((a, b) => b.score - a.score)
-          .map((u, i) => ({ ...u, rank: i + 1 }));
-        setRanked(sorted);
-      })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+  const loadLeaderboard = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const list = await api.getLeaderboard();
+      const sorted = (list || [])
+        .map((u) => ({
+          ...u,
+          score: (u.totalCoins || 0) * 2 + (u.battleWins || 0) * 2 + (u.battlesAttended || 0),
+          level: computeLevel(u),
+          department: u.department || api.getDepartment(u.username),
+        }))
+        .sort((a, b) => b.score - a.score)
+        .map((u, i) => ({ ...u, rank: i + 1 }));
+      setRanked(sorted);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadLeaderboard();
+  }, [loadLeaderboard]);
 
   const q = searchQuery.toLowerCase().trim();
   const filtered = (
@@ -37,127 +84,200 @@ export default function LeaderboardPage() {
             (u.displayName && u.displayName.toLowerCase().includes(q))
         )
       : ranked
-  ).map((u, i) => ({ ...u, rank: i + 1 }));
-
-  const isSearching = q.length > 0;
-  const top3 = isSearching ? [] : filtered.slice(0, 3);
-  const others = isSearching ? filtered : filtered.slice(3);
-  const [p1, p2, p3] = [top3[0], top3[1], top3[2]];
+  ).map((u, i) => ({ ...u, displayRank: q ? i + 1 : u.rank }));
 
   const modalPlayed = selectedUser?.battlesAttended || 0;
   const modalWon = selectedUser?.battleWins || 0;
   const modalWinRate = modalPlayed > 0 ? Math.round((modalWon / modalPlayed) * 100) : 0;
 
   return (
-    <div>
+    <div className="cc-lb-page">
       <Navbar activePage="leaderboard" />
 
-      <main className="page-content">
+      <main className="page-content cc-lb-main">
         <PageContainer>
-          <div className="page-header flex items-center justify-between flex-wrap gap-4 mb-8">
-            <div>
-              <h1>🏆 Global Leaderboard</h1>
-              <p style={{ color: 'var(--text-secondary)' }}>Top coders ranked by coins, wins, and battles</p>
+          {/* Hero Heading + Trophy Showcase */}
+          <header className="cc-lb-hero">
+            <div className="cc-lb-hero-left">
+              <div className="cc-lb-title-row">
+                <span className="cc-lb-hero-trophy" aria-hidden="true">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="url(#ccGoldGrad)">
+                    <defs>
+                      <linearGradient id="ccGoldGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FFE066" />
+                        <stop offset="100%" stopColor="#FF7A00" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M18 4h2a1 1 0 0 1 1 1v2a4 4 0 0 1-3.3 3.94A6 6 0 0 1 13 15.92V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-3.08A6 6 0 0 1 6.3 10.94 4 4 0 0 1 3 7V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1zM5 6v1a2 2 0 0 0 1.4 1.9A6 6 0 0 1 6 7V6H5zm14 0h-1v1a6 6 0 0 1-.4 1.9A2 2 0 0 0 19 7V6z" />
+                  </svg>
+                </span>
+                <div>
+                  <h1 className="cc-lb-title">
+                    Global <span>Leaderboard</span>
+                  </h1>
+                  <p className="cc-lb-subtitle">Top coders ranked by coins, wins, and battles</p>
+                  <div className="cc-lb-accent-bar"></div>
+                </div>
+              </div>
             </div>
+
+            <div className="cc-lb-trophy-showcase" aria-hidden="true">
+              <div className="cc-lb-showcase-glow"></div>
+              <svg width="110" height="96" viewBox="0 0 120 104" fill="none">
+                <path
+                  d="M28 74C16 62 15 41 25 26M92 74C104 62 105 41 95 26"
+                  stroke="#FFA726"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  opacity="0.85"
+                />
+                <path
+                  d="M36 78C26 68 25 50 32 37M84 78C94 68 95 50 88 37"
+                  stroke="#FF7043"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  opacity="0.65"
+                />
+                <path
+                  d="M38 22H82V46C82 58.15 72.15 68 60 68C47.85 68 38 58.15 38 46V22Z"
+                  fill="url(#cupGrad)"
+                  stroke="#FFD54F"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M38 28H29C25 28 24 33 25 39C26 45 31 48 38 48M82 28H91C95 28 96 33 95 39C94 45 89 48 82 48"
+                  stroke="#FFB300"
+                  strokeWidth="2.5"
+                />
+                <rect x="55" y="68" width="10" height="14" fill="#FFB300" />
+                <rect x="42" y="82" width="36" height="8" rx="4" fill="#FF8F00" />
+                <text x="60" y="49" textAnchor="middle" fill="#1B0F05" fontSize="15" fontWeight="900" fontFamily="monospace">
+                  &lt;/&gt;
+                </text>
+                <defs>
+                  <linearGradient id="cupGrad" x1="38" y1="22" x2="82" y2="68" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#FFE082" />
+                    <stop offset="0.55" stopColor="#FF9800" />
+                    <stop offset="1" stopColor="#E65100" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </header>
+
+          {/* Search Input */}
+          <div className="cc-lb-search-wrap">
+            <span className="cc-lb-search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </span>
             <input
               type="text"
-              className="form-input"
-              style={{ maxWidth: '280px' }}
+              className="cc-lb-search-input"
               placeholder="Search coder..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search coder"
             />
           </div>
 
-          {loading ? (
-            <div className="loading-spinner"></div>
-          ) : error ? (
-            <div className="empty-state">
-              <p>Could not load leaderboard.</p>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="empty-state">
-              <span className="icon">🔍</span>
-              <p>No matching coders found.</p>
-            </div>
-          ) : (
-            <>
-              {top3.length > 0 && (
-                <div className="podium-container">
-                  {p2 && (
-                    <div className="podium-item second animate-up special-glow" onClick={() => setSelectedUser(p2)}>
-                      <div className="rank-badge">2</div>
-                      <div className="card-user">
-                        <span className="name">{p2.displayName || p2.username}</span>
-                        <span className="handle">@{p2.username}</span>
-                      </div>
-                      <div className="score-display">{p2.score}</div>
-                      <div className="podium-stats">
-                        <span className="stat-badge">⚔️ {p2.battleWins || 0}</span>
-                        {p2.department && <span className="stat-badge">{p2.department}</span>}
-                      </div>
-                    </div>
-                  )}
-
-                  {p1 && (
-                    <div className="podium-item first animate-up special-glow" onClick={() => setSelectedUser(p1)}>
-                      <div className="rank-badge">1</div>
-                      <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>👑</div>
-                      <div className="card-user">
-                        <span className="name" style={{ fontSize: '1.3rem' }}>
-                          {p1.displayName || p1.username}
-                        </span>
-                        <span className="handle">@{p1.username}</span>
-                      </div>
-                      <div className="score-display">{p1.score}</div>
-                      <div className="podium-stats">
-                        <span className="stat-badge">⚔️ {p1.battleWins || 0}</span>
-                        {p1.department && <span className="stat-badge">{p1.department}</span>}
-                      </div>
-                    </div>
-                  )}
-
-                  {p3 && (
-                    <div className="podium-item third animate-up special-glow" onClick={() => setSelectedUser(p3)}>
-                      <div className="rank-badge">3</div>
-                      <div className="card-user">
-                        <span className="name">{p3.displayName || p3.username}</span>
-                        <span className="handle">@{p3.username}</span>
-                      </div>
-                      <div className="score-display">{p3.score}</div>
-                      <div className="podium-stats">
-                        <span className="stat-badge">⚔️ {p3.battleWins || 0}</span>
-                        {p3.department && <span className="stat-badge">{p3.department}</span>}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="leaderboard-list animate-up">
-                {others.map((u) => (
-                  <div key={u.username} className="leaderboard-card" onClick={() => setSelectedUser(u)}>
-                    <div className="card-rank">#{u.rank}</div>
-                    <div className="card-user">
-                      <span className="name">{u.displayName || u.username}</span>
-                      <span className="handle">@{u.username}</span>
-                    </div>
-                    <div className="card-stats">
-                      {u.department && (
-                        <span className="stat-badge" style={{ fontSize: '8px' }}>
-                          {u.department}
-                        </span>
-                      )}
-                      <span>
-                        <b>{u.battleWins || 0}</b> wins
-                      </span>
-                    </div>
-                    <div className="card-score">{u.score}</div>
-                  </div>
-                ))}
+          {/* Leaderboard Table Card */}
+          <section className="cc-lb-table-card" aria-label="Leaderboard rankings">
+            {loading ? (
+              <div className="cc-lb-state">
+                <div className="loading-spinner"></div>
+                <p>Loading rankings...</p>
               </div>
-            </>
-          )}
+            ) : error ? (
+              <div className="cc-lb-state">
+                <p>Could not load leaderboard.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={loadLeaderboard}>
+                  Retry
+                </button>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="cc-lb-state">
+                <span style={{ fontSize: '1.8rem' }}>🔍</span>
+                <p>No matching coders found.</p>
+              </div>
+            ) : (
+              <div className="cc-lb-table-scroll">
+                <table className="cc-lb-table">
+                  <thead>
+                    <tr>
+                      <th className="col-rank">#</th>
+                      <th className="col-coder">👤 Coder</th>
+                      <th className="col-stat">🪙 Coins</th>
+                      <th className="col-stat">⚔️ Wins</th>
+                      <th className="col-stat">📚 Battles</th>
+                      <th className="col-level">⭐ Level</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((u, idx) => {
+                      const rank = u.displayRank;
+                      const tierClass =
+                        rank === 1
+                          ? 'cc-lb-row-gold'
+                          : rank === 2
+                          ? 'cc-lb-row-silver'
+                          : rank === 3
+                          ? 'cc-lb-row-bronze'
+                          : '';
+                      const lvlClass =
+                        rank === 1
+                          ? 'cc-lvl-gold'
+                          : rank === 2
+                          ? 'cc-lvl-silver'
+                          : rank === 3
+                          ? 'cc-lvl-bronze'
+                          : 'cc-lvl-default';
+                      const initial = (u.displayName || u.username || 'U').trim().charAt(0).toUpperCase();
+
+                      return (
+                        <tr
+                          key={u.username}
+                          className={`cc-lb-row ${tierClass}`}
+                          style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+                          onClick={() => setSelectedUser(u)}
+                        >
+                          <td className="col-rank">
+                            <RankBadge rank={rank} />
+                          </td>
+                          <td className="col-coder">
+                            <div className="cc-lb-coder-cell">
+                              <span className="cc-lb-avatar">{initial}</span>
+                              <div className="cc-lb-coder-info">
+                                <span className="cc-lb-coder-name">{u.displayName || u.username}</span>
+                                <span className="cc-lb-coder-handle">@{u.username}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="col-stat">
+                            <span className="cc-lb-metric">
+                              <span className="cc-lb-coin-dot">🪙</span>
+                              {(u.totalCoins || 0).toLocaleString()}
+                            </span>
+                          </td>
+                          <td className="col-stat">
+                            <span className="cc-lb-metric">⚔️ {u.battleWins || 0}</span>
+                          </td>
+                          <td className="col-stat">
+                            <span className="cc-lb-metric">📚 {u.battlesAttended || 0}</span>
+                          </td>
+                          <td className="col-level">
+                            <span className={`cc-lb-lvl-pill ${lvlClass}`}>LVL {u.level}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </PageContainer>
       </main>
 
@@ -218,4 +338,3 @@ export default function LeaderboardPage() {
     </div>
   );
 }
-
