@@ -26,7 +26,7 @@ function formatTimer(ms) {
 }
 
 export default function ProfilePage() {
-  const { refreshProfile } = useAuth();
+  const { updateUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [dash, setDash] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -37,7 +37,10 @@ export default function ProfilePage() {
 
   // Edit Profile Modal
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editMobileNumber, setEditMobileNumber] = useState('');
+  const [editAvatarUrl, setEditAvatarUrl] = useState('');
   const [editError, setEditError] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -120,19 +123,71 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
-    const trimmed = editDisplayName.trim();
-    if (!trimmed) {
-      setEditError('Display name cannot be empty');
+  const openEditModal = () => {
+    setEditUsername(profile?.username || '');
+    setEditEmail(profile?.email || '');
+    setEditMobileNumber(profile?.mobileNumber || '');
+    setEditAvatarUrl(profile?.avatarUrl || '');
+    setEditError('');
+    setEditModalOpen(true);
+  };
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+    if (!allowed.includes(file.type)) {
+      setEditError('Please choose a PNG, JPG, WEBP, or GIF image');
       return;
     }
+    if (file.size > 500 * 1024) {
+      setEditError('Profile picture must be under 500KB');
+      return;
+    }
+    setEditError('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setEditAvatarUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const nextUsername = editUsername.trim();
+    const nextEmail = editEmail.trim();
+    const cleanedMobile = editMobileNumber.trim().replace(/[\s()-]/g, '');
+
+    if (nextUsername.length < 3 || nextUsername.length > 50 || !/^[a-zA-Z0-9_@.-]+$/.test(nextUsername)) {
+      setEditError('Username must be 3-50 characters (letters, numbers, _, @, ., -)');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      setEditError('Please enter a valid email address');
+      return;
+    }
+    if (cleanedMobile && !/^\+?[0-9]{10,15}$/.test(cleanedMobile)) {
+      setEditError('Please enter a valid 10 to 15 digit mobile number');
+      return;
+    }
+
     setSavingProfile(true);
     setEditError('');
     try {
-      await api.updateProfile(trimmed);
+      const res = await api.updateProfile({
+        username: nextUsername,
+        email: nextEmail,
+        mobileNumber: cleanedMobile,
+        avatarUrl: editAvatarUrl,
+      });
+      updateUser({
+        username: res.username || nextUsername,
+        displayName: res.displayName || profile?.displayName || nextUsername,
+        avatarUrl: res.avatarUrl || null,
+      });
       await loadProfileData();
-      if (refreshProfile) refreshProfile();
       setEditModalOpen(false);
       showToast('Profile updated successfully!');
     } catch (err) {
@@ -278,12 +333,29 @@ export default function ProfilePage() {
           {/* Profile Hero Banner */}
           <section className="cc-prof-hero">
             <div className="cc-prof-hero-left">
-              <div className="cc-prof-avatar">{initials}</div>
+              <div className="cc-prof-avatar">
+                {profile?.avatarUrl ? (
+                  <img src={profile.avatarUrl} alt={displayLabel} className="cc-avatar-img" />
+                ) : (
+                  initials
+                )}
+              </div>
               <div className="cc-prof-identity">
                 <h1 className="cc-prof-name">{displayLabel}</h1>
                 <div className="cc-prof-email">
                   <span>✉️</span>
                   <span>{profile?.email || '...'}</span>
+                  {profile?.username && <span className="cc-prof-handle-sep">• @{profile.username}</span>}
+                </div>
+                <div className="cc-prof-email">
+                  <span>📱</span>
+                  {profile?.mobileNumber ? (
+                    <span>{profile.mobileNumber}</span>
+                  ) : (
+                    <button type="button" className="cc-prof-add-mobile-link" onClick={openEditModal}>
+                      Add mobile number
+                    </button>
+                  )}
                 </div>
 
                 <div className="cc-prof-badges">
@@ -294,15 +366,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="cc-prof-actions">
-                  <button
-                    type="button"
-                    className="cc-prof-btn-edit"
-                    onClick={() => {
-                      setEditDisplayName(profile?.displayName || profile?.username || '');
-                      setEditError('');
-                      setEditModalOpen(true);
-                    }}
-                  >
+                  <button type="button" className="cc-prof-btn-edit" onClick={openEditModal}>
                     ✏️ Edit Profile
                   </button>
                   <button
@@ -597,22 +661,91 @@ export default function ProfilePage() {
               </button>
             </div>
             <form onSubmit={handleSaveProfile} className="cc-prof-modal-body">
-              <label className="cc-prof-field-lbl" htmlFor="editDisplayName">
-                Display Name
+              <div className="cc-prof-avatar-upload-row">
+                <div className="cc-prof-avatar cc-prof-avatar-preview">
+                  {editAvatarUrl ? (
+                    <img src={editAvatarUrl} alt="Preview" className="cc-avatar-img" />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <div className="cc-prof-avatar-upload-actions">
+                  <label className="cc-prof-upload-btn">
+                    📷 {editAvatarUrl ? 'Change Photo' : 'Upload Photo'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleAvatarFileChange}
+                      hidden
+                    />
+                  </label>
+                  {editAvatarUrl && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setEditAvatarUrl('')}
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <span className="cc-prof-upload-hint">PNG, JPG, WEBP or GIF (max 500KB)</span>
+                </div>
+              </div>
+
+              <label className="cc-prof-field-lbl" htmlFor="editUsername">
+                Username
               </label>
               <input
-                id="editDisplayName"
+                id="editUsername"
                 type="text"
                 className="form-input"
-                value={editDisplayName}
-                onChange={(e) => setEditDisplayName(e.target.value)}
-                maxLength={60}
-                placeholder="Enter display name"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value)}
+                maxLength={50}
+                placeholder="Enter username"
+                required
               />
+
+              <label className="cc-prof-field-lbl" htmlFor="editEmail">
+                Email Address
+              </label>
+              <input
+                id="editEmail"
+                type="email"
+                className="form-input"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                placeholder="your@email.com"
+                required
+              />
+
+              <label className="cc-prof-field-lbl" htmlFor="editMobileNumber">
+                Mobile Number
+              </label>
+              <input
+                id="editMobileNumber"
+                type="tel"
+                className="form-input"
+                value={editMobileNumber}
+                onChange={(e) => setEditMobileNumber(e.target.value)}
+                placeholder="Add mobile number (e.g. +91 9876543210)"
+              />
+
               {editError && <div className="cc-prof-form-error">{editError}</div>}
-              <button type="submit" className="cc-prof-modal-submit" disabled={savingProfile}>
-                {savingProfile ? 'Saving...' : 'Save Changes'}
-              </button>
+
+              <div className="cc-prof-modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setEditModalOpen(false)}
+                  disabled={savingProfile}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="cc-prof-modal-submit" disabled={savingProfile}>
+                  {savingProfile ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
             </form>
           </div>
         </div>

@@ -25,11 +25,20 @@ public class AuthService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("Email already registered");
         }
+        String normalizedMobile = normalizeMobileNumber(request.getMobileNumber());
+        if (normalizedMobile == null || !normalizedMobile.matches("^\\+?[0-9]{10,15}$")) {
+            throw new RuntimeException("Please enter a valid 10 to 15 digit mobile number");
+        }
+        if (userRepository.existsByMobileNumber(normalizedMobile)) {
+            throw new RuntimeException("Mobile number already registered");
+        }
+
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .displayName(request.getDisplayName() != null ? request.getDisplayName() : request.getUsername())
+                .mobileNumber(normalizedMobile)
                 .section(request.getSection() != null ? request.getSection().toUpperCase() : null)
                 .build();
 
@@ -42,7 +51,14 @@ public class AuthService {
                 .username(user.getUsername())
                 .displayName(user.getDisplayName())
                 .userId(user.getId())
+                .avatarUrl(user.getAvatarUrl())
                 .build();
+    }
+
+    private String normalizeMobileNumber(String raw) {
+        if (raw == null) return null;
+        String cleaned = raw.trim().replaceAll("[\\s()-]", "");
+        return cleaned.isEmpty() ? null : cleaned;
     }
 
     public AuthResponse login(AuthRequest request) {
@@ -60,6 +76,7 @@ public class AuthService {
                 .username(user.getUsername())
                 .displayName(user.getDisplayName())
                 .userId(user.getId())
+                .avatarUrl(user.getAvatarUrl())
                 .build();
     }
 }

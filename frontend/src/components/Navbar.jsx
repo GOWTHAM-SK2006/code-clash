@@ -460,7 +460,13 @@ export default function Navbar({ activePage }) {
             </div>
 
             <Link to="/profile" className="profile-chip">
-              <span className="profile-avatar">{initials}</span>
+              <span className="profile-avatar">
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={fullName} className="cc-avatar-img" />
+                ) : (
+                  initials
+                )}
+              </span>
               <span>Profile</span>
             </Link>
 

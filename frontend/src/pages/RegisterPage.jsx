@@ -10,7 +10,9 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [regAllowed, setRegAllowed] = useState(true);
   const [error, setError] = useState('');
@@ -35,9 +37,20 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!regAllowed) return;
     setError('');
+
+    const cleanedMobile = mobileNumber.trim().replace(/[\s()-]/g, '');
+    if (!/^\+?[0-9]{10,15}$/.test(cleanedMobile)) {
+      setError('Please enter a valid 10 to 15 digit mobile number');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const data = await api.register(username, email, password, displayName);
+      const data = await api.register(username.trim(), email.trim(), password, displayName.trim(), cleanedMobile);
       login(data);
       navigate('/dashboard');
     } catch (err) {
@@ -178,7 +191,20 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="block text-sm font-semibold text-gray-400 mb-2">Secure Password</label>
+              <label className="block text-sm font-semibold text-gray-400 mb-2">Mobile Number</label>
+              <input
+                type="tel"
+                className="form-input"
+                placeholder="+91 9876543210"
+                value={mobileNumber}
+                onChange={(e) => setMobileNumber(e.target.value)}
+                disabled={!regAllowed}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="block text-sm font-semibold text-gray-400 mb-2">Password</label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -198,6 +224,20 @@ export default function RegisterPage() {
                   {showPassword ? '🙈' : '👁️'}
                 </button>
               </div>
+            </div>
+
+            <div className="form-group">
+              <label className="block text-sm font-semibold text-gray-400 mb-2">Confirm Password</label>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                className="form-input"
+                placeholder="Re-enter your password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={!regAllowed}
+                required
+                minLength={6}
+              />
             </div>
 
             <button

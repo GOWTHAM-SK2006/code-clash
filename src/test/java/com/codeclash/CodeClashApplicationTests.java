@@ -31,6 +31,12 @@ class CodeClashApplicationTests {
     @org.springframework.beans.factory.annotation.Autowired
     private com.codeclash.service.DirectMessageService directMessageService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.codeclash.service.AuthService authService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.codeclash.service.UserService userServiceForProfile;
+
     @Test
     void contextLoads() {
         // Verifies complete Spring Boot context, JPA repositories, and beans initialize successfully
@@ -444,5 +450,60 @@ class CodeClashApplicationTests {
         java.util.List<com.codeclash.dto.ConversationSummaryDto> afterRead = directMessageService.getConversations("conv_me");
         org.junit.jupiter.api.Assertions.assertEquals(0L, afterRead.get(0).getUnreadCount());
         org.junit.jupiter.api.Assertions.assertEquals(1L, afterRead.get(1).getUnreadCount());
+    }
+
+    @Test
+    void testRegistrationMobileAndEditProfileWithAvatar() {
+        // 1. Registration requires valid mobile number
+        com.codeclash.dto.RegisterRequest invalidReg = new com.codeclash.dto.RegisterRequest(
+                "new_coder1", "new_coder1@test.com", "secret123", "New Coder", "abc", null);
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () ->
+                authService.register(invalidReg));
+
+        com.codeclash.dto.RegisterRequest validReg = new com.codeclash.dto.RegisterRequest(
+                "new_coder1", "new_coder1@test.com", "secret123", "New Coder", "+91 9876543210", null);
+        com.codeclash.dto.AuthResponse regRes = authService.register(validReg);
+        org.junit.jupiter.api.Assertions.assertEquals("new_coder1", regRes.getUsername());
+
+        // Duplicate mobile number rejected
+        com.codeclash.dto.RegisterRequest dupMobile = new com.codeclash.dto.RegisterRequest(
+                "new_coder2", "new_coder2@test.com", "secret123", "New Coder 2", "9876543210", null);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> authService.register(dupMobile));
+        com.codeclash.dto.RegisterRequest exactDup = new com.codeclash.dto.RegisterRequest(
+                "new_coder3", "new_coder3@test.com", "secret123", "New Coder 3", "+919876543210", null);
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () ->
+                authService.register(exactDup));
+
+        // 2. Existing user without mobile number can add it + update username, email, avatar
+        com.codeclash.entity.User legacyUser = userRepository.save(com.codeclash.entity.User.builder()
+                .username("legacy_user")
+                .email("legacy@test.com")
+                .password(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("pass123"))
+                .displayName("Legacy User")
+                .coins(50)
+                .build());
+        org.junit.jupiter.api.Assertions.assertNull(legacyUser.getMobileNumber());
+
+        String samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+        com.codeclash.dto.UpdateProfileRequest updateReq = new com.codeclash.dto.UpdateProfileRequest(
+                "legacy_updated", "legacy_new@test.com", null, "9123456789", samplePng);
+        com.codeclash.entity.User updated = userServiceForProfile.updateProfile("legacy_user", updateReq);
+
+        org.junit.jupiter.api.Assertions.assertEquals("legacy_updated", updated.getUsername());
+        org.junit.jupiter.api.Assertions.assertEquals("legacy_new@test.com", updated.getEmail());
+        org.junit.jupiter.api.Assertions.assertEquals("9123456789", updated.getMobileNumber());
+        org.junit.jupiter.api.Assertions.assertEquals(samplePng, updated.getAvatarUrl());
+
+        // Reject unsafe SVG/non-image avatar data URLs
+        com.codeclash.dto.UpdateProfileRequest badAvatar = new com.codeclash.dto.UpdateProfileRequest(
+                null, null, null, null, "data:image/svg+xml;base64,PHN2Zz4=");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->
+                userServiceForProfile.updateProfile("legacy_updated", badAvatar));
+
+        // 3. Login with updated username works and returns persisted avatarUrl
+        com.codeclash.dto.AuthResponse loginRes = authService.login(
+                new com.codeclash.dto.AuthRequest("legacy_updated", "pass123"));
+        org.junit.jupiter.api.Assertions.assertEquals("legacy_updated", loginRes.getUsername());
+        org.junit.jupiter.api.Assertions.assertEquals(samplePng, loginRes.getAvatarUrl());
     }
 }

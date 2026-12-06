@@ -38,6 +38,12 @@ public class User implements UserDetails {
     @Column(length = 100)
     private String displayName;
 
+    @Column(name = "mobile_number", unique = true, length = 20)
+    private String mobileNumber;
+
+    @Column(name = "avatar_url", columnDefinition = "TEXT")
+    private String avatarUrl;
+
 
     @Column(nullable = false)
     @Builder.Default

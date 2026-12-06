@@ -11,6 +11,7 @@ public class LeaderboardDto {
     private Long rank;
     private String username;
     private String displayName;
+    private String avatarUrl;
     private Integer totalCoins;
     private Integer problemsSolved;
     @Builder.Default

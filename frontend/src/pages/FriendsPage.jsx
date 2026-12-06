@@ -572,7 +572,13 @@ export default function FriendsPage() {
                           >
                             <div className="cc-fr-member-left">
                               <div className="cc-fr-avatar-wrap">
-                                <span className="cc-fr-avatar">{getInitial(friend)}</span>
+                                <span className="cc-fr-avatar">
+                                  {friend.avatarUrl ? (
+                                    <img src={friend.avatarUrl} alt={friend.displayName || friend.username} className="cc-avatar-img" />
+                                  ) : (
+                                    getInitial(friend)
+                                  )}
+                                </span>
                                 <span
                                   className={`cc-fr-status-dot ${friend.isOnline ? 'online' : 'offline'}`}
                                   title={friend.isOnline ? 'Online' : 'Offline'}
@@ -675,7 +681,13 @@ export default function FriendsPage() {
                           >
                             <div className="cc-msg-row-left">
                               <div className="cc-fr-avatar-wrap">
-                                <span className="cc-fr-avatar">{getInitial(conv)}</span>
+                                <span className="cc-fr-avatar">
+                                  {conv.avatarUrl ? (
+                                    <img src={conv.avatarUrl} alt={conv.displayName || conv.username} className="cc-avatar-img" />
+                                  ) : (
+                                    getInitial(conv)
+                                  )}
+                                </span>
                                 <span
                                   className={`cc-fr-status-dot ${conv.isOnline ? 'online' : 'offline'}`}
                                   title={conv.isOnline ? 'Online' : 'Offline'}
@@ -805,7 +817,13 @@ export default function FriendsPage() {
                 <header className="cc-chat-header">
                   <div className="cc-chat-peer">
                     <div className="cc-fr-avatar-wrap">
-                      <span className="cc-fr-avatar cc-fr-avatar-sm">{getInitial(activeChatFriend)}</span>
+                      <span className="cc-fr-avatar cc-fr-avatar-sm">
+                        {activeChatFriend.avatarUrl ? (
+                          <img src={activeChatFriend.avatarUrl} alt={activeChatFriend.displayName || activeChatFriend.username} className="cc-avatar-img" />
+                        ) : (
+                          getInitial(activeChatFriend)
+                        )}
+                      </span>
                       <span
                         className={`cc-fr-status-dot ${activeChatFriend.isOnline ? 'online' : 'offline'}`}
                       ></span>

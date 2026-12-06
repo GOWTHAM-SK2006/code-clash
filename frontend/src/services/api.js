@@ -21,6 +21,7 @@ export const api = {
         username: data.username,
         displayName: data.displayName,
         userId: data.userId,
+        avatarUrl: data.avatarUrl || null,
       })
     );
   },
@@ -90,10 +91,10 @@ export const api = {
     });
   },
 
-  register(username, email, password, displayName) {
+  register(username, email, password, displayName, mobileNumber) {
     return this.request('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username, email, password, displayName }),
+      body: JSON.stringify({ username, email, password, displayName, mobileNumber }),
       skipAuthRedirect: true,
     });
   },
@@ -102,11 +103,15 @@ export const api = {
   getProfile() {
     return this.request('/users/me');
   },
-  updateProfile(displayName) {
-    return this.request('/users/profile', {
+  async updateProfile(payload) {
+    const res = await this.request('/users/profile', {
       method: 'PUT',
-      body: JSON.stringify({ displayName }),
+      body: JSON.stringify(payload),
     });
+    if (res && res.token) {
+      localStorage.setItem('cc_token', res.token);
+    }
+    return res;
   },
   getDashboard() {
     return this.request('/users/dashboard');

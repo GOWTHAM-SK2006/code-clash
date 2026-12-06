@@ -1,7 +1,9 @@
 package com.codeclash.controller;
 
 import com.codeclash.dto.ChangePasswordRequest;
+import com.codeclash.dto.UpdateProfileRequest;
 import com.codeclash.entity.User;
+import com.codeclash.security.JwtUtil;
 import com.codeclash.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -17,6 +19,7 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final JwtUtil jwtUtil;
 
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(Authentication auth) {
@@ -35,11 +38,20 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<?> updateProfile(Authentication auth, @RequestBody Map<String, String> body) {
+    public ResponseEntity<?> updateProfile(Authentication auth, @RequestBody UpdateProfileRequest request) {
         try {
             User user = (User) auth.getPrincipal();
-            String displayName = body != null ? body.get("displayName") : null;
-            return ResponseEntity.ok(userService.updateProfile(user.getUsername(), displayName));
+            User updated = userService.updateProfile(user.getUsername(), request);
+            String freshToken = jwtUtil.generateToken(updated.getUsername());
+            return ResponseEntity.ok(Map.of(
+                    "user", updated,
+                    "token", freshToken,
+                    "username", updated.getUsername(),
+                    "displayName", updated.getDisplayName() != null ? updated.getDisplayName() : updated.getUsername(),
+                    "email", updated.getEmail(),
+                    "mobileNumber", updated.getMobileNumber() != null ? updated.getMobileNumber() : "",
+                    "avatarUrl", updated.getAvatarUrl() != null ? updated.getAvatarUrl() : ""
+            ));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

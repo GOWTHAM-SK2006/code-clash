@@ -12,4 +12,5 @@ public class AuthResponse {
     private String username;
     private String displayName;
     private Long userId;
+    private String avatarUrl;
 }

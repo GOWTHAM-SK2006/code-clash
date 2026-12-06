@@ -248,7 +248,13 @@ export default function LeaderboardPage() {
                           </td>
                           <td className="col-coder">
                             <div className="cc-lb-coder-cell">
-                              <span className="cc-lb-avatar">{initial}</span>
+                              <span className="cc-lb-avatar">
+                                {u.avatarUrl ? (
+                                  <img src={u.avatarUrl} alt={u.displayName || u.username} className="cc-avatar-img" />
+                                ) : (
+                                  initial
+                                )}
+                              </span>
                               <div className="cc-lb-coder-info">
                                 <span className="cc-lb-coder-name">{u.displayName || u.username}</span>
                                 <span className="cc-lb-coder-handle">@{u.username}</span>

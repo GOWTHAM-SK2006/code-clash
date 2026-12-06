@@ -208,7 +208,11 @@ export default function DashboardPage() {
           <section className="cc-dash-section cc-top-hero-row" aria-label="Player Overview">
             <div className="cc-player-identity">
               <div className="cc-player-avatar-ring">
-                <span>{avatarInitial}</span>
+                {(dash?.avatarUrl || user?.avatarUrl) ? (
+                  <img src={dash?.avatarUrl || user?.avatarUrl} alt={displayName} className="cc-avatar-img" />
+                ) : (
+                  <span>{avatarInitial}</span>
+                )}
               </div>
               <div className="cc-player-meta">
                 <span className="cc-welcome-label">Welcome back,</span>

@@ -27,6 +27,7 @@ public class LeaderboardService {
             leaderboard.add(LeaderboardDto.builder()
                     .username(user.getUsername())
                     .displayName(user.getDisplayName())
+                    .avatarUrl(user.getAvatarUrl())
                     .totalCoins(user.getCoins())
                     .problemsSolved(user.getProblemsSolved())
                     .battleWins(battleRepository.countByWinnerId(user.getId()))

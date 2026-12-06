@@ -2,6 +2,7 @@ package com.codeclash.service;
 
 import com.codeclash.dto.ChangePasswordRequest;
 import com.codeclash.dto.DashboardDto;
+import com.codeclash.dto.UpdateProfileRequest;
 import com.codeclash.entity.User;
 import com.codeclash.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,16 +42,81 @@ public class UserService {
     }
 
     @Transactional
-    public User updateProfile(String username, String rawDisplayName) {
-        User user = getUserByUsername(username);
-        String displayName = rawDisplayName == null ? "" : rawDisplayName.trim();
-        if (displayName.isEmpty()) {
-            throw new IllegalArgumentException("Display name cannot be empty");
+    public User updateProfile(String currentUsername, UpdateProfileRequest request) {
+        User user = getUserByUsername(currentUsername);
+        if (request == null) {
+            throw new IllegalArgumentException("Profile update request cannot be empty");
         }
-        if (displayName.length() > 60) {
-            throw new IllegalArgumentException("Display name cannot exceed 60 characters");
+
+        if (request.getUsername() != null) {
+            String nextUsername = request.getUsername().trim();
+            if (nextUsername.length() < 3 || nextUsername.length() > 50 || !nextUsername.matches("^[a-zA-Z0-9_@.-]+$")) {
+                throw new IllegalArgumentException("Username must be 3-50 characters (letters, numbers, _, @, ., -)");
+            }
+            if (!nextUsername.equals(user.getUsername()) && userRepository.existsByUsername(nextUsername)) {
+                throw new IllegalArgumentException("Username already taken");
+            }
+            user.setUsername(nextUsername);
         }
-        user.setDisplayName(displayName);
+
+        if (request.getEmail() != null) {
+            String nextEmail = request.getEmail().trim();
+            if (!nextEmail.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                throw new IllegalArgumentException("Please enter a valid email address");
+            }
+            if (!nextEmail.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(nextEmail)) {
+                throw new IllegalArgumentException("Email already registered");
+            }
+            user.setEmail(nextEmail);
+        }
+
+        if (request.getDisplayName() != null) {
+            String displayName = request.getDisplayName().trim();
+            if (displayName.isEmpty()) {
+                throw new IllegalArgumentException("Display name cannot be empty");
+            }
+            if (displayName.length() > 60) {
+                throw new IllegalArgumentException("Display name cannot exceed 60 characters");
+            }
+            user.setDisplayName(displayName);
+        } else if (user.getDisplayName() == null || user.getDisplayName().isBlank()) {
+            user.setDisplayName(user.getUsername());
+        }
+
+        if (request.getMobileNumber() != null) {
+            String cleaned = request.getMobileNumber().trim().replaceAll("[\\s()-]", "");
+            if (cleaned.isEmpty()) {
+                user.setMobileNumber(null);
+            } else {
+                if (!cleaned.matches("^\\+?[0-9]{10,15}$")) {
+                    throw new IllegalArgumentException("Please enter a valid 10 to 15 digit mobile number");
+                }
+                userRepository.findByMobileNumber(cleaned).ifPresent(existing -> {
+                    if (!existing.getId().equals(user.getId())) {
+                        throw new IllegalArgumentException("Mobile number already registered");
+                    }
+                });
+                user.setMobileNumber(cleaned);
+            }
+        }
+
+        if (request.getAvatarUrl() != null) {
+            String avatar = request.getAvatarUrl().trim();
+            if (avatar.isEmpty()) {
+                user.setAvatarUrl(null);
+            } else {
+                boolean validPrefix = avatar.startsWith("data:image/png;base64,")
+                        || avatar.startsWith("data:image/jpeg;base64,")
+                        || avatar.startsWith("data:image/jpg;base64,")
+                        || avatar.startsWith("data:image/webp;base64,")
+                        || avatar.startsWith("data:image/gif;base64,");
+                if (!validPrefix || avatar.length() > 750_000) {
+                    throw new IllegalArgumentException("Profile picture must be PNG, JPG, WEBP, or GIF under 500KB");
+                }
+                user.setAvatarUrl(avatar);
+            }
+        }
+
         return userRepository.save(user);
     }
 
@@ -142,6 +208,7 @@ public class UserService {
         return DashboardDto.builder()
                 .username(user.getUsername())
                 .displayName(user.getDisplayName())
+                .avatarUrl(user.getAvatarUrl())
                 .totalCoins(coins)
                 .problemsSolved(solvedCount)
                 .userRank(rank)

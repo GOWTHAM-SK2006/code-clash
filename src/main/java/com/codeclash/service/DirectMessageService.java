@@ -65,6 +65,7 @@ public class DirectMessageService {
                     .friendId(friendId)
                     .username(friend.getUsername())
                     .displayName(friend.getDisplayName())
+                    .avatarUrl(friend.getAvatarUrl())
                     .isOnline(isUserOnline(friend))
                     .lastMessage(latest != null ? latest.getContent() : null)
                     .lastMessageSenderId(latest != null ? latest.getSender().getId() : null)

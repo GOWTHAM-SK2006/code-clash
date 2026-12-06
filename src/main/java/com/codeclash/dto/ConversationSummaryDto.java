@@ -15,6 +15,7 @@ public class ConversationSummaryDto {
     private Long friendId;
     private String username;
     private String displayName;
+    private String avatarUrl;
     private boolean isOnline;
     private String lastMessage;
     private Long lastMessageSenderId;

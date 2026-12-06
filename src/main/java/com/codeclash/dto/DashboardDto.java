@@ -10,6 +10,7 @@ import lombok.*;
 public class DashboardDto {
     private String username;
     private String displayName;
+    private String avatarUrl;
     private Integer totalCoins;
     private Integer problemsSolved;
     private Long userRank;
