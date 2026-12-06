@@ -12,299 +12,237 @@
 <body class="dashboard-page">
     <nav class="navbar" id="navbar"></nav>
 
-    <main class="page-content gaming-theme">
-        <!-- Digital Grid Overlay -->
-        <div class="bg-grid-overlay"></div>
-        
-        <!-- Decorative Energy Blooms -->
-        <div class="energy-bloom bloom-orange"></div>
-        <div class="energy-bloom bloom-blue"></div>
-        <div class="energy-bloom bloom-purple"></div>
-        
-        <div class="container">
-            <div class="page-header dashboard-header">
-                <h1>Dashboard</h1>
-                <p>Welcome back, <span id="userName" class="username-highlight"></span></p>
+    <main class="page-content cc-dash-main">
+        <div class="cc-dash-container">
+            <header class="cc-dash-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p class="cc-dash-welcome">Welcome back, <span id="userName" class="username-highlight">...</span></p>
+                </div>
+            </header>
+
+            <div id="dashboardError" class="cc-dash-error hidden" role="alert">
+                <span id="dashboardErrorMsg">Failed to load dashboard data.</span>
+                <button id="dashboardRetryBtn" class="btn btn-sm btn-primary" type="button">Retry</button>
             </div>
 
-            <div class="stats-grid" id="statsGrid">
-                <div class="stat-card stat-card-coins">
-                    <div class="stat-value" id="totalCoins">—</div>
-                    <div class="stat-label">🪙 Total Coins</div>
-                </div>
-
-                <div class="stat-card stat-card-rank">
-                    <div class="stat-value" id="userRank">—</div>
-                    <div class="stat-label">🏆 Your Rank</div>
-                </div>
-                <div class="stat-card stat-card-users">
-                    <div class="stat-value" id="totalUsers">—</div>
-                    <div class="stat-label">👥 Total Users</div>
-                </div>
-
-                <div class="stat-card stat-card-level">
-                    <div class="stat-value" id="playerLevel">—</div>
-                    <div class="stat-label">⭐ Player Level</div>
-                </div>
-                <div class="stat-card stat-card-xp">
-                    <div class="stat-value" id="totalXp">—</div>
-                    <div class="stat-label">⚡ Total XP</div>
-                </div>
-                <div class="stat-card stat-card-battles">
-                    <div class="stat-value" id="totalBattles">—</div>
-                    <div class="stat-label">⚔️ Battles Played</div>
-                </div>
-                <div class="stat-card stat-card-record">
-                    <div class="stat-value" id="winLossRecord"><span id="winsVal">0</span>W / <span id="lossesVal">0</span>L</div>
-                    <div class="stat-label">🎖️ W / L Record</div>
-                </div>
-                <div class="stat-card stat-card-winrate">
-                    <div class="stat-value" id="winRateVal">—%</div>
-                    <div class="stat-label">🎯 Win Rate</div>
-                </div>
-            </div>
-
-            <!-- Player Progression Section -->
-            <div class="progression-section card card-glow" id="progressionSection">
-                <div class="progression-header">
-                    <div class="progression-title-wrap">
-                        <div class="level-badge" id="levelBadge">LVL <span id="levelBadgeNum">1</span></div>
-                        <div>
-                            <h3 class="progression-title">Player Progression</h3>
-                            <p class="progression-subtitle" id="progressionSubtitle">Earn XP by solving challenges and winning arena battles</p>
+            <!-- 1. Player Overview -->
+            <section class="cc-dash-section" aria-label="Player Overview">
+                <div class="cc-overview-grid" id="statsGrid">
+                    <div class="cc-stat-card cc-stat-coins">
+                        <div class="cc-stat-top">
+                            <span class="cc-stat-label">Total Coins</span>
+                            <span class="cc-stat-icon">🪙</span>
                         </div>
+                        <div class="cc-stat-value" id="totalCoins">—</div>
                     </div>
-                    <div class="xp-counter-wrap">
-                        <span class="xp-current" id="currentLevelXp">0 XP</span>
-                        <span class="xp-divider">/</span>
-                        <span class="xp-target" id="nextLevelXp">250 XP</span>
-                        <span class="xp-needed-tag" id="xpNeededTag">(250 XP to Next Level)</span>
+                    <div class="cc-stat-card cc-stat-rank">
+                        <div class="cc-stat-top">
+                            <span class="cc-stat-label">Current Rank</span>
+                            <span class="cc-stat-icon">🏆</span>
+                        </div>
+                        <div class="cc-stat-value" id="userRank">—</div>
+                    </div>
+                    <div class="cc-stat-card cc-stat-xp">
+                        <div class="cc-stat-top">
+                            <span class="cc-stat-label">Total XP</span>
+                            <span class="cc-stat-icon">⚡</span>
+                        </div>
+                        <div class="cc-stat-value" id="totalXp">—</div>
+                    </div>
+                    <div class="cc-stat-card cc-stat-level">
+                        <div class="cc-stat-top">
+                            <span class="cc-stat-label">Player Level</span>
+                            <span class="cc-stat-icon">⭐</span>
+                        </div>
+                        <div class="cc-stat-value" id="playerLevel">—</div>
                     </div>
                 </div>
-                <div class="progression-bar-container">
-                    <div class="progression-bar-fill" id="progressionBarFill" style="width: 0%;"></div>
-                </div>
-            </div>
+            </section>
 
-            <!-- Dashboard Actions (Daily Check-in, Weekly Events, Start a Battle) -->
-            <div class="dashboard-actions">
-                <div class="card card-glow action-card checkin-card" id="checkInCard">
-                    <!-- Lightning Animation Layers -->
-                    <div class="lightning-container" id="lightningContainer"></div>
-                    
-                    <span class="action-icon">🪙</span>
-                    <h3>Daily Check-in</h3>
-                    <p id="checkInStatus">Claim your daily 30 coins reward!</p>
-                    <div class="checkin-controls">
-                        <button id="claimBtn" class="btn btn-primary btn-lg btn-shimmer">Claim 30 Coins</button>
-                        <div id="checkInTimer" class="timer-display hidden">Next claim in: <span>00:00:00</span></div>
+            <!-- 2. Player Progression -->
+            <section class="cc-dash-section" id="progressionSection" aria-label="Player Progression">
+                <div class="cc-progression-card">
+                    <div class="cc-progression-row">
+                        <div class="cc-progression-left">
+                            <span class="cc-level-pill">LVL <span id="levelBadgeNum">1</span></span>
+                            <div>
+                                <h2 class="cc-card-title">Player Progression</h2>
+                                <p class="cc-card-sub">Earn XP from problems and arena battles</p>
+                            </div>
+                        </div>
+                        <div class="cc-xp-readout">
+                            <span class="cc-xp-current" id="currentLevelXp">0 XP</span>
+                            <span class="cc-xp-sep">/</span>
+                            <span class="cc-xp-target" id="nextLevelXp">250 XP</span>
+                            <span class="cc-xp-needed" id="xpNeededTag">(250 XP to Level 2)</span>
+                        </div>
+                    </div>
+                    <div class="cc-progress-track">
+                        <div class="cc-progress-fill" id="progressionBarFill" style="width: 0%;"></div>
                     </div>
                 </div>
+            </section>
 
-                <a href="events.html" class="card card-glow action-card" id="weeklyEventsCard"
-                    style="border-color:var(--accent); background:rgba(255,107,0,0.05);">
-                    <span class="action-icon">🔥</span>
-                    <h3 style="color:var(--accent)" id="weeklyEventsTitle">Weekly Events</h3>
-                    <p id="weeklyEventsDesc">Join live bidding to secure your spot
-                        in the weekly coding championship.</p>
-                    <div id="weeklyEventsExtra" class="event-dynamic-extra hidden"></div>
-                </a>
-                <a href="battle-mode.html" class="card card-glow action-card action-card-battle">
-                    <span class="action-icon">⚔️</span>
-                    <h3>Start a Battle</h3>
-                    <p>Challenge another coder to a real-time
-                        1v1 coding duel.</p>
-                </a>
-            </div>
-
-            <!-- Quick Battle Arena Section -->
-            <div class="section-container" id="quickBattleSection">
-                <div class="section-header">
-                    <span class="section-badge">RAPID DEPLOYMENT</span>
-                    <h2>⚔️ Quick Battle Arena</h2>
-                    <p class="section-desc">Select your combat protocol and deploy into the battle arena</p>
+            <!-- 3. Battle Arena -->
+            <section class="cc-dash-section" id="quickBattleSection" aria-label="Battle Arena">
+                <div class="cc-section-head">
+                    <h2>⚔️ Battle Arena</h2>
+                    <span class="cc-section-hint">Choose a mode to deploy</span>
                 </div>
-
-                <div class="quick-battle-grid">
-                    <!-- 1v1 Battle -->
-                    <a href="battle.html" class="quick-battle-card group">
-                        <div class="qb-icon-box">⚔️</div>
-                        <div class="qb-content">
-                            <div class="qb-badge-row">
-                                <span class="qb-badge qb-badge-orange">Ranked Duel</span>
-                                <span class="qb-fee">15 - 30 🪙</span>
-                            </div>
-                            <h3>1 vs 1 Battle</h3>
-                            <p>Head-to-head coding clash with instant matchmaking. Victor claims 2x entry fee.</p>
-                            <div class="qb-footer">
-                                <span class="qb-cta">Launch 1v1 Duel →</span>
-                            </div>
+                <div class="cc-arena-grid">
+                    <a href="battle.html" class="cc-arena-card">
+                        <div class="cc-arena-head">
+                            <span class="cc-arena-icon">⚔️</span>
+                            <span class="cc-arena-tag cc-tag-orange">Ranked</span>
                         </div>
+                        <h3>1v1 Battle</h3>
+                        <p>Head-to-head real-time coding duel.</p>
+                        <span class="cc-arena-cta">Play 1v1 →</span>
                     </a>
 
-                    <!-- 2v2 Team Battle -->
-                    <a href="battle.html?mode=2v2" class="quick-battle-card group">
-                        <div class="qb-icon-box">👥</div>
-                        <div class="qb-content">
-                            <div class="qb-badge-row">
-                                <span class="qb-badge qb-badge-purple">Team Duo</span>
-                                <span class="qb-fee">Co-op Arena</span>
-                            </div>
-                            <h3>2 vs 2 Team Battle</h3>
-                            <p>Form a squad with a friend, sync your algorithms, and outcode the rival duo.</p>
-                            <div class="qb-footer">
-                                <span class="qb-cta">Assemble Duo →</span>
-                            </div>
+                    <a href="battle.html?mode=2v2" class="cc-arena-card">
+                        <div class="cc-arena-head">
+                            <span class="cc-arena-icon">👥</span>
+                            <span class="cc-arena-tag cc-tag-neutral">Co-op</span>
                         </div>
+                        <h3>2v2 Team Battle</h3>
+                        <p>Team up with a partner against a rival duo.</p>
+                        <span class="cc-arena-cta">Play 2v2 →</span>
                     </a>
 
-                    <!-- Custom Battle -->
-                    <a href="battle-mode.html" class="quick-battle-card group">
-                        <div class="qb-icon-box">🎯</div>
-                        <div class="qb-content">
-                            <div class="qb-badge-row">
-                                <span class="qb-badge qb-badge-blue">Private Match</span>
-                                <span class="qb-fee">Custom Lobby</span>
-                            </div>
-                            <h3>Custom Battle</h3>
-                            <p>Host private duel rooms, challenge squad mates, or select custom battle rules.</p>
-                            <div class="qb-footer">
-                                <span class="qb-cta">Open Custom Lobby →</span>
-                            </div>
+                    <a href="battle-mode.html" class="cc-arena-card">
+                        <div class="cc-arena-head">
+                            <span class="cc-arena-icon">🎯</span>
+                            <span class="cc-arena-tag cc-tag-neutral">Private</span>
                         </div>
+                        <h3>Custom Match</h3>
+                        <p>Host a private lobby or challenge friends.</p>
+                        <span class="cc-arena-cta">Open Lobby →</span>
                     </a>
 
-                    <!-- Error Battle -->
-                    <a href="battle.html?mode=error" class="quick-battle-card group">
-                        <div class="qb-icon-box">🐛</div>
-                        <div class="qb-content">
-                            <div class="qb-badge-row">
-                                <span class="qb-badge qb-badge-emerald">Bug Hunt</span>
-                                <span class="qb-fee">Rapid Debug</span>
-                            </div>
-                            <h3>Error Battle</h3>
-                            <p>Detect, diagnose, and fix intentional bugs in broken code against the clock.</p>
-                            <div class="qb-footer">
-                                <span class="qb-cta">Start Debug Race →</span>
-                            </div>
+                    <a href="battle.html?mode=error" class="cc-arena-card">
+                        <div class="cc-arena-head">
+                            <span class="cc-arena-icon">🐛</span>
+                            <span class="cc-arena-tag cc-tag-neutral">Debug</span>
                         </div>
+                        <h3>Error Battle</h3>
+                        <p>Find and fix broken code against the clock.</p>
+                        <span class="cc-arena-cta">Start Debug →</span>
                     </a>
                 </div>
+            </section>
+
+            <!-- 4. Recent Battles & 5. Events and Daily Missions -->
+            <div class="cc-two-col cc-dash-section">
+                <section class="cc-panel" id="recentBattlesSection" aria-label="Recent Battles">
+                    <div class="cc-section-head">
+                        <h2>🛡️ Recent Battles</h2>
+                        <span class="cc-section-hint">Latest 3 matches</span>
+                    </div>
+                    <div class="cc-recent-list" id="recentBattlesList">
+                        <div class="cc-state-box">Loading recent battles...</div>
+                    </div>
+                </section>
+
+                <section class="cc-panel" id="eventsMissionsSection" aria-label="Events and Daily Missions">
+                    <div class="cc-section-head">
+                        <h2>🎯 Events &amp; Daily Missions</h2>
+                        <a href="events.html" class="cc-text-link">All Events →</a>
+                    </div>
+
+                    <div class="cc-combo-top">
+                        <div class="cc-checkin-box" id="checkInCard">
+                            <div>
+                                <div class="cc-combo-label">🪙 Daily Check-in</div>
+                                <p class="cc-combo-sub" id="checkInStatus">Checking reward status...</p>
+                            </div>
+                            <div class="cc-checkin-action">
+                                <button id="claimBtn" class="btn btn-primary btn-sm btn-disabled" type="button" disabled>Claim 30 Coins</button>
+                                <span id="checkInTimer" class="cc-timer hidden">Next: <span>00:00:00</span></span>
+                            </div>
+                        </div>
+
+                        <a href="events.html" class="cc-event-box" id="weeklyEventsCard">
+                            <div>
+                                <div class="cc-event-top">
+                                    <span class="cc-combo-label" id="weeklyEventsTitle">🔥 Weekly Events</span>
+                                    <span id="weeklyEventsExtra"></span>
+                                </div>
+                                <p class="cc-combo-sub" id="weeklyEventsDesc">Loading events...</p>
+                            </div>
+                            <span class="cc-arena-cta">View Events →</span>
+                        </a>
+                    </div>
+
+                    <div class="cc-missions-list" id="missionsGrid">
+                        <div class="cc-mission-row" id="missionCheckIn">
+                            <div class="cc-mission-info">
+                                <span>🪙</span>
+                                <span class="cc-mission-name">Daily Check-in</span>
+                                <span class="cc-mission-reward">+30 Coins</span>
+                            </div>
+                            <div class="cc-mission-progress">
+                                <div class="cc-mission-bar"><div class="cc-mission-fill" id="mFillCheckIn" style="width: 0%;"></div></div>
+                                <span class="cc-mission-count" id="mTextCheckIn">0/1</span>
+                                <span class="cc-mission-badge" id="mBadgeCheckIn">Pending</span>
+                            </div>
+                        </div>
+
+                        <div class="cc-mission-row" id="missionBattle">
+                            <div class="cc-mission-info">
+                                <span>⚔️</span>
+                                <span class="cc-mission-name">Arena Contender</span>
+                                <span class="cc-mission-reward">+50 XP</span>
+                            </div>
+                            <div class="cc-mission-progress">
+                                <div class="cc-mission-bar"><div class="cc-mission-fill" id="mFillBattle" style="width: 0%;"></div></div>
+                                <span class="cc-mission-count" id="mTextBattle">0/1</span>
+                                <span class="cc-mission-badge" id="mBadgeBattle">Pending</span>
+                            </div>
+                        </div>
+
+                        <div class="cc-mission-row" id="missionProblem">
+                            <div class="cc-mission-info">
+                                <span>💻</span>
+                                <span class="cc-mission-name">Algorithm Solver</span>
+                                <span class="cc-mission-reward">+100 XP</span>
+                            </div>
+                            <div class="cc-mission-progress">
+                                <div class="cc-mission-bar"><div class="cc-mission-fill" id="mFillProblem" style="width: 0%;"></div></div>
+                                <span class="cc-mission-count" id="mTextProblem">0/1</span>
+                                <span class="cc-mission-badge" id="mBadgeProblem">Pending</span>
+                            </div>
+                        </div>
+
+                        <div class="cc-mission-row" id="missionSquad">
+                            <div class="cc-mission-info">
+                                <span>👥</span>
+                                <span class="cc-mission-name">Squad Network</span>
+                                <span class="cc-mission-reward">+20 XP</span>
+                            </div>
+                            <div class="cc-mission-progress">
+                                <div class="cc-mission-bar"><div class="cc-mission-fill" id="mFillSquad" style="width: 0%;"></div></div>
+                                <span class="cc-mission-count" id="mTextSquad">0/1</span>
+                                <span class="cc-mission-badge" id="mBadgeSquad">Pending</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
 
-            <!-- Recent Battles Section -->
-            <div class="section-container" id="recentBattlesSection">
-                <div class="section-header flex-between">
+            <!-- 6. Leaderboard -->
+            <section class="cc-leaderboard-bar" id="leaderboardSection" aria-label="Leaderboard">
+                <div class="cc-lb-left">
+                    <span class="cc-lb-icon">🏆</span>
                     <div>
-                        <span class="section-badge">COMBAT TELEMETRY</span>
-                        <h2>⚔️ Recent Battles</h2>
-                        <p class="section-desc">Your latest 5 arena combat logs</p>
-                    </div>
-                    <a href="leaderboard.html" class="btn btn-secondary btn-sm" id="viewAllBattlesBtn">View Leaderboard & Records →</a>
-                </div>
-
-                <div class="recent-battles-list" id="recentBattlesList">
-                    <div class="empty-battles-state card">
-                        <div class="empty-icon">🛡️</div>
-                        <h4>No Battles Fought Yet</h4>
-                        <p>Deploy into the 1v1 or 2v2 Arena to forge your combat record and earn XP!</p>
-                        <a href="battle.html" class="btn btn-primary btn-sm mt-3">Start First Battle</a>
+                        <h2 class="cc-card-title">Leaderboard</h2>
+                        <p class="cc-card-sub">Current Rank: <strong id="leaderboardRank">—</strong> <span id="leaderboardTotalUsers"></span></p>
                     </div>
                 </div>
-            </div>
-
-            <!-- Daily Missions & Milestones Section -->
-            <div class="section-container" id="dailyMissionsSection">
-                <div class="section-header">
-                    <span class="section-badge">DAILY OPS</span>
-                    <h2>🎯 Daily Missions & Milestones</h2>
-                    <p class="section-desc">Complete daily tasks to maximize coin balance and XP progression</p>
-                </div>
-
-                <div class="missions-grid" id="missionsGrid">
-                    <!-- Mission 1: Check-in -->
-                    <div class="mission-card card card-glow" id="missionCheckIn">
-                        <div class="mission-icon">🪙</div>
-                        <div class="mission-details">
-                            <div class="mission-top">
-                                <h4>Daily Check-in</h4>
-                                <span class="mission-reward">+30 Coins</span>
-                            </div>
-                            <p class="mission-desc">Claim your routine 12-hour reward chest.</p>
-                            <div class="mission-progress-bar">
-                                <div class="mission-fill" id="mFillCheckIn" style="width: 0%;"></div>
-                            </div>
-                            <div class="mission-status-row">
-                                <span class="mission-progress-text" id="mTextCheckIn">0/1</span>
-                                <span class="mission-badge" id="mBadgeCheckIn">Pending</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Mission 2: Battle -->
-                    <div class="mission-card card card-glow" id="missionBattle">
-                        <div class="mission-icon">⚔️</div>
-                        <div class="mission-details">
-                            <div class="mission-top">
-                                <h4>Arena Contender</h4>
-                                <span class="mission-reward">+50 XP</span>
-                            </div>
-                            <p class="mission-desc">Participate in at least 1 coding battle.</p>
-                            <div class="mission-progress-bar">
-                                <div class="mission-fill" id="mFillBattle" style="width: 0%;"></div>
-                            </div>
-                            <div class="mission-status-row">
-                                <span class="mission-progress-text" id="mTextBattle">0/1</span>
-                                <span class="mission-badge" id="mBadgeBattle">Pending</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Mission 3: Problem -->
-                    <div class="mission-card card card-glow" id="missionProblem">
-                        <div class="mission-icon">💻</div>
-                        <div class="mission-details">
-                            <div class="mission-top">
-                                <h4>Algorithm Solver</h4>
-                                <span class="mission-reward">+100 XP</span>
-                            </div>
-                            <p class="mission-desc">Solve code problems in the practice catalog.</p>
-                            <div class="mission-progress-bar">
-                                <div class="mission-fill" id="mFillProblem" style="width: 0%;"></div>
-                            </div>
-                            <div class="mission-status-row">
-                                <span class="mission-progress-text" id="mTextProblem">0/1</span>
-                                <span class="mission-badge" id="mBadgeProblem">Pending</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Mission 4: Squad -->
-                    <div class="mission-card card card-glow" id="missionSquad">
-                        <div class="mission-icon">👥</div>
-                        <div class="mission-details">
-                            <div class="mission-top">
-                                <h4>Squad Network</h4>
-                                <span class="mission-reward">+20 XP</span>
-                            </div>
-                            <p class="mission-desc">Add a fellow programmer to your squad list.</p>
-                            <div class="mission-progress-bar">
-                                <div class="mission-fill" id="mFillSquad" style="width: 0%;"></div>
-                            </div>
-                            <div class="mission-status-row">
-                                <span class="mission-progress-text" id="mTextSquad">0/1</span>
-                                <span class="mission-badge" id="mBadgeSquad">Pending</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
+                <a href="leaderboard.html" class="btn btn-primary btn-sm" id="viewAllBattlesBtn">View Full Leaderboard →</a>
+            </section>
         </div>
-        
-        <!-- Coin Animation Layer -->
-        <div id="coinContainer" class="coin-container"></div>
     </main>
 
     <script src="js/api.js"></script>

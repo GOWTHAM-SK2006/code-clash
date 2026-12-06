@@ -3552,3 +3552,1222 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     color: var(--text-muted);
     text-transform: uppercase;
 }
+
+
+/* ==========================================================================
+   MINIMAL COMPACT DASHBOARD REDESIGN
+   ========================================================================== */
+.dash-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 2.5rem;
+}
+
+.dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.dash-header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin: 0 0 0.2rem;
+    color: var(--text-primary);
+}
+
+.dash-header p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+}
+
+.dash-error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+    background: rgba(255, 61, 0, 0.12);
+    border: 1px solid rgba(255, 61, 0, 0.4);
+    border-radius: var(--radius-sm);
+    color: #FFB4A2;
+    font-size: 0.88rem;
+}
+
+.dash-section {
+    margin-bottom: 1.25rem;
+}
+
+.dash-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.dash-section-head h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.dash-section-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.dash-card {
+    background: #141416;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.15rem;
+}
+
+/* 1. Player Overview */
+.dash-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+}
+
+.dash-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    background: #141416;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    transition: border-color 0.2s ease;
+}
+
+.dash-stat-card:hover {
+    border-color: rgba(255, 107, 0, 0.45);
+}
+
+.dash-stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(255, 107, 0, 0.08);
+    border: 1px solid rgba(255, 107, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.dash-stat-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dash-stat-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+}
+
+.dash-stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--text-primary);
+}
+
+.dash-val-coins { color: #FFB300; }
+.dash-val-rank { color: var(--accent); }
+.dash-val-xp { color: #38BDF8; }
+.dash-val-level { color: #FFD700; }
+
+/* 2. Player Progression */
+.dash-progression-card {
+    padding: 0.85rem 1.15rem;
+}
+
+.dash-prog-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.dash-prog-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.dash-level-pill {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 900;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 0.05em;
+}
+
+.dash-prog-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.dash-prog-xp {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+}
+
+.dash-xp-cur {
+    color: #38BDF8;
+    font-weight: 700;
+}
+
+.dash-xp-sep,
+.dash-xp-next {
+    color: var(--text-secondary);
+}
+
+.dash-xp-needed {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    margin-left: 0.25rem;
+}
+
+.dash-prog-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.dash-prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #FF9100);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+/* 3. Battle Arena */
+.dash-arena-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+}
+
+.dash-arena-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #141416;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 0.95rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dash-arena-card:hover {
+    border-color: var(--accent);
+    background: rgba(255, 107, 0, 0.05);
+}
+
+.dash-arena-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.dash-arena-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.dash-arena-top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.18rem;
+}
+
+.dash-arena-top h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.dash-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+}
+
+.dash-tag-orange {
+    background: rgba(255, 107, 0, 0.16);
+    color: var(--accent);
+}
+
+.dash-arena-body p {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+
+.dash-arena-arrow {
+    color: var(--text-muted);
+    font-size: 1rem;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.dash-arena-card:hover .dash-arena-arrow,
+.dash-event-row:hover .dash-arena-arrow {
+    color: var(--accent);
+    transform: translateX(2px);
+}
+
+/* Two-Column Lower Layout */
+.dash-two-col {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 1.15rem;
+    align-items: start;
+}
+
+.dash-col {
+    display: flex;
+    flex-direction: column;
+}
+
+/* 4. Recent Battles */
+.dash-battles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.dash-battle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: #141416;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.95rem;
+}
+
+.dash-battle-left {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.dash-battle-mode {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.2rem 0.45rem;
+    border-radius: 5px;
+    background: rgba(255, 107, 0, 0.12);
+    color: var(--accent);
+    border: 1px solid rgba(255, 107, 0, 0.25);
+    flex-shrink: 0;
+}
+
+.dash-battle-meta {
+    min-width: 0;
+}
+
+.dash-battle-opp {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-battle-date {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.dash-loading-state,
+.dash-empty-state {
+    text-align: center;
+    padding: 1.25rem 1rem;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+}
+
+.dash-empty-state p {
+    margin: 0.35rem 0 0.75rem;
+}
+
+/* 6. Leaderboard Card */
+.dash-leaderboard-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.dash-lb-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.dash-lb-icon {
+    font-size: 1.35rem;
+}
+
+.dash-lb-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.dash-lb-rank {
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+
+.dash-lb-rank strong {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--accent);
+    font-size: 1.05rem;
+}
+
+.dash-lb-total {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+/* 5. Combined Events & Daily Missions */
+.dash-combined-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.dash-divider {
+    height: 1px;
+    background: var(--border);
+}
+
+.dash-checkin-row,
+.dash-event-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.dash-event-row {
+    padding: 0.2rem 0;
+    border-radius: var(--radius-sm);
+}
+
+.dash-event-row:hover .dash-row-title {
+    color: var(--accent);
+}
+
+.dash-checkin-info,
+.dash-event-info {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.dash-row-icon {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.dash-row-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    transition: color 0.2s ease;
+}
+
+.dash-row-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.dash-checkin-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.dash-timer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.dash-event-tags {
+    margin-top: 0.3rem;
+}
+
+.dash-missions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.dash-mission-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.dash-mission-main {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+}
+
+.dash-mission-icon {
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.dash-mission-text {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.dash-mission-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.dash-mission-reward {
+    font-size: 0.72rem;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.dash-mission-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+.dash-mission-bar {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.dash-mission-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .dash-overview-grid,
+    .dash-arena-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dash-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .dash-container {
+        padding: 1rem 0.9rem 2rem;
+    }
+
+    .dash-overview-grid,
+    .dash-arena-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dash-leaderboard-card,
+    .dash-checkin-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .dash-checkin-action {
+        align-items: flex-start;
+    }
+}
+
+
+/* ==========================================================================
+   CLEAN MINIMAL DASHBOARD REDESIGN (.cc-dash-*)
+   ========================================================================== */
+.cc-dash-main {
+    padding: 1.5rem 0 3rem;
+}
+
+.cc-dash-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+}
+
+.cc-dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.cc-dash-header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.03em;
+}
+
+.cc-dash-welcome {
+    margin: 0.2rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.cc-dash-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.cc-dash-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+    background: rgba(255, 61, 0, 0.1);
+    border: 1px solid rgba(255, 61, 0, 0.35);
+    border-radius: var(--radius-sm);
+    color: #FF8A65;
+    font-size: 0.88rem;
+}
+
+.cc-dash-error.hidden {
+    display: none;
+}
+
+.cc-dash-section {
+    margin-bottom: 1.25rem;
+}
+
+.cc-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.cc-section-head h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.02em;
+}
+
+.cc-section-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.cc-text-link {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.cc-text-link:hover {
+    color: var(--accent-hover);
+}
+
+/* 1. Player Overview */
+.cc-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+}
+
+.cc-stat-card {
+    background: #161618;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.95rem 1.1rem;
+    transition: border-color 0.2s ease;
+}
+
+.cc-stat-card:hover {
+    border-color: rgba(255, 107, 0, 0.45);
+}
+
+.cc-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+}
+
+.cc-stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+}
+
+.cc-stat-icon {
+    font-size: 1rem;
+}
+
+.cc-stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.cc-stat-coins .cc-stat-value { color: #FFB300; }
+.cc-stat-rank .cc-stat-value { color: var(--accent); }
+.cc-stat-xp .cc-stat-value { color: #38BDF8; }
+.cc-stat-level .cc-stat-value { color: #FACC15; }
+
+/* 2. Player Progression */
+.cc-progression-card {
+    background: #161618;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.15rem;
+}
+
+.cc-progression-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.7rem;
+}
+
+.cc-progression-left {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.cc-level-pill {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+}
+
+.cc-card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.cc-card-sub {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin: 0.15rem 0 0;
+}
+
+.cc-xp-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+}
+
+.cc-xp-current {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.cc-xp-sep { color: var(--text-muted); }
+.cc-xp-target { color: var(--text-secondary); }
+.cc-xp-needed { color: var(--text-muted); font-size: 0.76rem; margin-left: 0.35rem; }
+
+.cc-progress-track {
+    height: 8px;
+    background: #242428;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.cc-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #FF6B00, #FF9E44);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+/* 3. Battle Arena */
+.cc-arena-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+}
+
+.cc-arena-card {
+    display: flex;
+    flex-direction: column;
+    background: #161618;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cc-arena-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.cc-arena-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+}
+
+.cc-arena-icon {
+    font-size: 1.25rem;
+}
+
+.cc-arena-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cc-tag-orange {
+    background: rgba(255, 107, 0, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(255, 107, 0, 0.35);
+}
+
+.cc-tag-neutral {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+}
+
+.cc-arena-card h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.3rem;
+}
+
+.cc-arena-card p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin: 0 0 0.75rem;
+    flex: 1;
+}
+
+.cc-arena-cta {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* 4 & 5. Two-Column Section (Recent Battles + Events & Daily Missions) */
+.cc-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.cc-panel {
+    background: #161618;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.05rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1;
+}
+
+.cc-battle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    background: #1C1C20;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.cc-battle-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.cc-battle-mode {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    background: rgba(255, 107, 0, 0.14);
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.cc-battle-meta {
+    min-width: 0;
+}
+
+.cc-battle-opp {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cc-battle-date {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.1rem;
+}
+
+.cc-battle-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.22rem 0.55rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.cc-res-won { background: rgba(0, 200, 83, 0.15); color: #00E676; }
+.cc-res-lost { background: rgba(255, 61, 0, 0.15); color: #FF6E40; }
+.cc-res-draw { background: rgba(255, 179, 0, 0.15); color: #FFB300; }
+.cc-res-cancel { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+
+.cc-state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.5rem;
+    padding: 1.5rem 1rem;
+    background: #1A1A1E;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    flex: 1;
+}
+
+/* Combined Events & Daily Missions */
+.cc-combo-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    margin-bottom: 0.85rem;
+}
+
+.cc-checkin-box,
+.cc-event-box {
+    background: #1C1C20;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.55rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.cc-event-box {
+    border-color: rgba(255, 107, 0, 0.35);
+    transition: border-color 0.2s ease;
+}
+
+.cc-event-box:hover {
+    border-color: var(--accent);
+}
+
+.cc-event-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.cc-combo-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cc-combo-sub {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    margin: 0.15rem 0 0;
+    line-height: 1.35;
+}
+
+.cc-checkin-action {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.cc-timer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.cc-timer.hidden {
+    display: none;
+}
+
+.cc-missions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.cc-mission-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: #1C1C20;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.cc-mission-info {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.cc-mission-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cc-mission-reward {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+}
+
+.cc-mission-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
+}
+
+.cc-mission-bar {
+    width: 68px;
+    height: 6px;
+    background: #2A2A30;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.cc-mission-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.cc-mission-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    min-width: 24px;
+    text-align: right;
+}
+
+.cc-mission-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-secondary);
+}
+
+.cc-mission-badge.mission-badge-complete {
+    background: rgba(0, 200, 83, 0.15);
+    color: #00E676;
+}
+
+/* 6. Leaderboard Bar */
+.cc-leaderboard-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: #161618;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 0;
+}
+
+.cc-lb-left {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.cc-lb-icon {
+    font-size: 1.35rem;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .cc-overview-grid,
+    .cc-arena-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cc-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .cc-overview-grid,
+    .cc-arena-grid,
+    .cc-combo-top {
+        grid-template-columns: 1fr;
+    }
+
+    .cc-mission-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .cc-mission-progress {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .cc-mission-bar {
+        flex: 1;
+    }
+}

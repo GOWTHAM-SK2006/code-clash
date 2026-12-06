@@ -1,25 +1,15 @@
 // Dashboard page logic
-(async function () {
+(function () {
     renderNav('dashboard');
     if (!requireAuth()) return;
 
-    const animateValue = (id, start, end, duration, prefix = '', suffix = '') => {
-        const obj = document.getElementById(id);
-        if (!obj) return;
-        let startTimestamp = null;
-        const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            const val = Math.floor(progress * (end - start) + start);
-            obj.innerHTML = prefix + val.toLocaleString() + suffix;
-            if (progress < 1) {
-                window.requestAnimationFrame(step);
-            } else {
-                obj.innerHTML = prefix + end.toLocaleString() + suffix;
-            }
-        };
-        window.requestAnimationFrame(step);
-    };
+    const userNameEl = document.getElementById('userName');
+    const errorBanner = document.getElementById('dashboardError');
+    const errorMsgEl = document.getElementById('dashboardErrorMsg');
+    const retryBtn = document.getElementById('dashboardRetryBtn');
+
+    let checkInBound = false;
+    let countdownInterval = null;
 
     function escapeHtml(str) {
         if (!str) return '';
@@ -31,63 +21,74 @@
             .replace(/'/g, '&#039;');
     }
 
-    const cachedUser = api.getUser();
-    const userNameEl = document.getElementById('userName');
-    if (userNameEl && cachedUser) {
-        userNameEl.textContent = cachedUser.displayName || cachedUser.username || '';
+    function setStatText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
     }
 
-    // Fetch events in parallel with dashboard data instead of waiting serially
-    const eventsPromise = fetchAndEnhanceEvents();
-
-    try {
-        const dash = await api.getDashboard();
-        if (userNameEl) {
-            userNameEl.textContent = dash.displayName || dash.username || '';
+    function setLoadingState() {
+        const cachedUser = api.getUser();
+        if (userNameEl && cachedUser) {
+            userNameEl.textContent = cachedUser.displayName || cachedUser.username || '';
         }
-
-        if (cachedUser && (dash.displayName || dash.username)) {
-            localStorage.setItem('cc_user', JSON.stringify({
-                ...cachedUser,
-                username: dash.username || cachedUser.username,
-                displayName: dash.displayName || cachedUser.displayName
-            }));
+        if (errorBanner) errorBanner.classList.add('hidden');
+        const battlesEl = document.getElementById('recentBattlesList');
+        if (battlesEl) {
+            battlesEl.innerHTML = '<div class="cc-state-box">Loading recent battles...</div>';
         }
+    }
 
-        const setStatText = (id, text) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = text;
-        };
+    async function loadDashboard() {
+        setLoadingState();
 
-        setStatText('totalCoins', (dash.totalCoins ?? 0).toLocaleString());
-        setStatText('userRank', `#${(dash.userRank ?? 1).toLocaleString()}`);
-        setStatText('totalUsers', (dash.totalUsers ?? 0).toLocaleString());
-        setStatText('playerLevel', (dash.level ?? 1).toLocaleString());
-        setStatText('totalXp', (dash.totalXp ?? 0).toLocaleString());
-        setStatText('totalBattles', (dash.totalBattles ?? 0).toLocaleString());
-        setStatText('winRateVal', `${dash.winRate ?? 0}%`);
-        setStatText('winsVal', dash.wins ?? 0);
-        setStatText('lossesVal', dash.losses ?? 0);
+        const eventsPromise = fetchAndEnhanceEvents();
 
-        // Render XP & Level Progression
-        renderProgression(dash);
+        try {
+            const dash = await api.getDashboard();
 
-        // Render Recent Battles
-        renderRecentBattles(dash.recentBattles || []);
+            if (userNameEl) {
+                userNameEl.textContent = dash.displayName || dash.username || '';
+            }
 
-        // Render Daily Missions
-        renderMissions(dash);
+            const cachedUser = api.getUser();
+            if (cachedUser && (dash.displayName || dash.username)) {
+                localStorage.setItem('cc_user', JSON.stringify({
+                    ...cachedUser,
+                    username: dash.username || cachedUser.username,
+                    displayName: dash.displayName || cachedUser.displayName
+                }));
+            }
 
-        // Initialize Daily Check-in
-        initCheckIn(dash.checkInTimer);
+            const rankText = `#${(dash.userRank ?? 1).toLocaleString()}`;
+            setStatText('totalCoins', (dash.totalCoins ?? 0).toLocaleString());
+            setStatText('userRank', rankText);
+            setStatText('totalXp', (dash.totalXp ?? 0).toLocaleString());
+            setStatText('playerLevel', (dash.level ?? 1).toLocaleString());
+
+            setStatText('leaderboardRank', rankText);
+            if (dash.totalUsers != null) {
+                setStatText('leaderboardTotalUsers', `of ${dash.totalUsers.toLocaleString()} players`);
+            }
+
+            renderProgression(dash);
+            renderRecentBattles((dash.recentBattles || []).slice(0, 3));
+            renderMissions(dash);
+            initCheckIn(dash.checkInTimer);
+        } catch (err) {
+            console.error('Dashboard Error:', err);
+            if (errorBanner && errorMsgEl) {
+                errorMsgEl.textContent = err?.message || 'Unable to load dashboard data.';
+                errorBanner.classList.remove('hidden');
+            }
+            const battlesEl = document.getElementById('recentBattlesList');
+            if (battlesEl) {
+                battlesEl.innerHTML = '<div class="cc-state-box">Could not load recent battles.</div>';
+            }
+            const statusText = document.getElementById('checkInStatus');
+            if (statusText) statusText.textContent = 'Unavailable right now.';
+        }
 
         await eventsPromise;
-
-    } catch (err) {
-        console.error('Dashboard Error:', err);
-        if (userNameEl) {
-            userNameEl.textContent = api.getUser()?.displayName || api.getUser()?.username || '';
-        }
     }
 
     function renderProgression(dash) {
@@ -96,23 +97,15 @@
         const nextXp = dash.nextLevelXp || 250;
         const percent = Math.min(100, Math.max(0, dash.xpProgressPercent || 0));
 
-        const levelBadge = document.getElementById('levelBadgeNum');
-        if (levelBadge) levelBadge.textContent = level;
-
-        const currentXpEl = document.getElementById('currentLevelXp');
-        if (currentXpEl) currentXpEl.textContent = `${currentXp} XP`;
-
-        const nextXpEl = document.getElementById('nextLevelXp');
-        if (nextXpEl) nextXpEl.textContent = `${nextXp} XP`;
+        setStatText('levelBadgeNum', level);
+        setStatText('currentLevelXp', `${currentXp} XP`);
+        setStatText('nextLevelXp', `${nextXp} XP`);
 
         const needed = Math.max(0, nextXp - currentXp);
-        const neededEl = document.getElementById('xpNeededTag');
-        if (neededEl) neededEl.textContent = `(${needed} XP to Level ${level + 1})`;
+        setStatText('xpNeededTag', `(${needed} XP to Level ${level + 1})`);
 
         const fillEl = document.getElementById('progressionBarFill');
-        if (fillEl) {
-            fillEl.style.width = `${percent}%`;
-        }
+        if (fillEl) fillEl.style.width = `${percent}%`;
     }
 
     function renderRecentBattles(battles) {
@@ -121,67 +114,60 @@
 
         if (!battles || battles.length === 0) {
             container.innerHTML = `
-                <div class="empty-battles-state card">
-                    <div class="empty-icon">🛡️</div>
-                    <h4>No Battles Fought Yet</h4>
-                    <p>Deploy into the 1v1 or 2v2 Arena to forge your combat record and earn XP!</p>
-                    <a href="battle.html" class="btn btn-primary btn-sm mt-3">Start First Battle</a>
+                <div class="cc-state-box">
+                    <span>No battles fought yet.</span>
+                    <a href="battle.html" class="btn btn-primary btn-sm">Start First Battle</a>
                 </div>
             `;
             return;
         }
 
-        container.innerHTML = battles.map(b => {
+        container.innerHTML = battles.slice(0, 3).map(b => {
             const isWin = b.result === 'WON';
             const isDraw = b.result === 'DRAW';
             const isCancel = b.result === 'CANCELLED';
-            
-            const badgeClass = isWin ? 'res-badge-won' : (isDraw ? 'res-badge-draw' : (isCancel ? 'res-badge-cancel' : 'res-badge-lost'));
-            const resultLabel = isWin ? 'VICTORY' : (isDraw ? 'DRAW' : (isCancel ? 'CANCELLED' : 'DEFEAT'));
-            
+
+            const badgeClass = isWin
+                ? 'cc-res-won'
+                : (isDraw ? 'cc-res-draw' : (isCancel ? 'cc-res-cancel' : 'cc-res-lost'));
+            const resultLabel = isWin
+                ? 'VICTORY'
+                : (isDraw ? 'DRAW' : (isCancel ? 'CANCELLED' : (b.result === 'IN_PROGRESS' ? 'LIVE' : 'DEFEAT')));
+
             const dateStr = b.date ? new Date(b.date).toLocaleDateString(undefined, {
                 month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
             }) : 'Recently';
 
             const modeBadge = b.mode ? b.mode.toUpperCase() : '1V1';
+            const opponent = escapeHtml(b.opponentName || 'Opponent');
 
             return `
-                <div class="recent-battle-card card card-glow">
-                    <div class="rb-left">
-                        <div class="rb-mode-badge">${escapeHtml(modeBadge)}</div>
-                        <div class="rb-info">
-                            <h4 class="rb-title">${escapeHtml(b.problemTitle || 'Arena Problem')}</h4>
-                            <p class="rb-opponent">vs. <span class="rb-opp-name">${escapeHtml(b.opponentName || 'Opponent')}</span> • <span class="rb-date">${dateStr}</span></p>
+                <div class="cc-battle-item">
+                    <div class="cc-battle-left">
+                        <span class="cc-battle-mode">${escapeHtml(modeBadge)}</span>
+                        <div class="cc-battle-meta">
+                            <div class="cc-battle-opp">vs. ${opponent}</div>
+                            <div class="cc-battle-date">${dateStr}</div>
                         </div>
                     </div>
-                    <div class="rb-right">
-                        <div class="rb-rewards">
-                            <span class="rb-score">🪙 ${b.score || 10} Pts</span>
-                            <span class="rb-xp">${b.xpEarned > 0 ? '+' + b.xpEarned + ' XP' : '0 XP'}</span>
-                        </div>
-                        <span class="result-badge ${badgeClass}">${resultLabel}</span>
-                    </div>
+                    <span class="cc-battle-badge ${badgeClass}">${resultLabel}</span>
                 </div>
             `;
         }).join('');
     }
 
     function renderMissions(dash) {
-        // 1. Check-in Mission
         const isCheckedIn = dash.checkInTimer !== 'READY';
-        updateMissionItem('mFillCheckIn', 'mTextCheckIn', 'mBadgeCheckIn', isCheckedIn ? 1 : 0, 1, isCheckedIn ? 'Completed' : 'Ready to Claim', isCheckedIn);
+        updateMissionItem('mFillCheckIn', 'mTextCheckIn', 'mBadgeCheckIn', isCheckedIn ? 1 : 0, 1, isCheckedIn ? 'Done' : 'Ready', isCheckedIn);
 
-        // 2. Battle Mission (at least 1 battle)
         const battles = dash.totalBattles || 0;
-        updateMissionItem('mFillBattle', 'mTextBattle', 'mBadgeBattle', Math.min(battles, 1), 1, battles >= 1 ? 'Completed' : 'In Progress', battles >= 1);
+        updateMissionItem('mFillBattle', 'mTextBattle', 'mBadgeBattle', Math.min(battles, 1), 1, battles >= 1 ? 'Done' : 'Pending', battles >= 1);
 
-        // 3. Problem Solving Mission
         const solved = dash.problemsSolved || 0;
-        updateMissionItem('mFillProblem', 'mTextProblem', 'mBadgeProblem', Math.min(solved, 1), 1, solved >= 1 ? 'Completed' : 'In Progress', solved >= 1);
+        updateMissionItem('mFillProblem', 'mTextProblem', 'mBadgeProblem', Math.min(solved, 1), 1, solved >= 1 ? 'Done' : 'Pending', solved >= 1);
 
-        // 4. Squad Connection Mission
         const friends = dash.friendsCount || 0;
-        updateMissionItem('mFillSquad', 'mTextSquad', 'mBadgeSquad', Math.min(friends, 1), 1, friends >= 1 ? 'Completed' : 'In Progress', friends >= 1);
+        updateMissionItem('mFillSquad', 'mTextSquad', 'mBadgeSquad', Math.min(friends, 1), 1, friends >= 1 ? 'Done' : 'Pending', friends >= 1);
     }
 
     function updateMissionItem(fillId, textId, badgeId, current, target, label, isComplete) {
@@ -194,212 +180,124 @@
         if (text) text.textContent = `${current}/${target}`;
         if (badge) {
             badge.textContent = label;
-            if (isComplete) {
-                badge.classList.add('mission-badge-complete');
-            } else {
-                badge.classList.remove('mission-badge-complete');
-            }
+            badge.classList.toggle('mission-badge-complete', isComplete);
         }
     }
 
     async function fetchAndEnhanceEvents() {
+        const titleEl = document.getElementById('weeklyEventsTitle');
+        const descEl = document.getElementById('weeklyEventsDesc');
+        const extraEl = document.getElementById('weeklyEventsExtra');
+
         try {
             const events = await api.request('/events');
-            if (!events || events.length === 0) return;
+            if (!events || events.length === 0) {
+                if (descEl) descEl.textContent = 'No upcoming events scheduled.';
+                return;
+            }
 
-            // Find the most relevant event: first live or upcoming
             const activeEvent = events.find(e => e.phase && e.phase.includes('LIVE')) || events[0];
             if (!activeEvent) return;
 
-            const titleEl = document.getElementById('weeklyEventsTitle');
-            const descEl = document.getElementById('weeklyEventsDesc');
-            const extraEl = document.getElementById('weeklyEventsExtra');
-
             if (titleEl && activeEvent.title) {
-                titleEl.textContent = activeEvent.title;
+                titleEl.textContent = `🔥 ${activeEvent.title}`;
             }
 
-            let statusText = 'Upcoming Championship';
-            if (activeEvent.phase === 'BIDDING_LIVE') {
-                statusText = '🔥 Live Bidding Now!';
-            } else if (activeEvent.phase === 'CONTEST_LIVE') {
-                statusText = '⚡ Contest Live Arena!';
-            } else if (activeEvent.phase === 'NOT_STARTED') {
-                statusText = '📅 Upcoming Event';
-            }
+            let statusText = 'Upcoming';
+            if (activeEvent.phase === 'BIDDING_LIVE') statusText = 'Live Bidding';
+            else if (activeEvent.phase === 'CONTEST_LIVE') statusText = 'Contest Live';
 
             if (descEl) {
-                descEl.textContent = `${statusText} • Entry Fee: 🪙 ${activeEvent.entryFee || 20} • Slots: 👥 ${activeEvent.maxParticipants || 10}`;
+                descEl.textContent = `${statusText} • Entry: ${activeEvent.entryFee || 20} 🪙 • Slots: ${activeEvent.maxParticipants || 10}`;
             }
 
             if (extraEl) {
-                extraEl.classList.remove('hidden');
-                const regBadge = activeEvent.userRegistered 
-                    ? '<span class="ev-reg-badge registered">Registered ✓</span>' 
-                    : '<span class="ev-reg-badge open">Open Registration</span>';
-                extraEl.innerHTML = `
-                    <div class="event-pill-row">
-                        ${regBadge}
-                        <span class="ev-phase-pill">${activeEvent.phase.replace(/_/g, ' ')}</span>
-                    </div>
-                `;
+                extraEl.innerHTML = activeEvent.userRegistered
+                    ? '<span class="cc-arena-tag cc-tag-orange">Registered</span>'
+                    : '<span class="cc-arena-tag cc-tag-neutral">Open</span>';
             }
         } catch (e) {
-            console.warn('Could not load events for dashboard enhancement:', e);
+            console.warn('Could not load events:', e);
+            if (descEl) descEl.textContent = 'View weekly championships & bidding.';
         }
     }
 
     function initCheckIn(timerStr) {
         const claimBtn = document.getElementById('claimBtn');
         const timerContainer = document.getElementById('checkInTimer');
-        const timerSpan = timerContainer.querySelector('span');
+        const timerSpan = timerContainer ? timerContainer.querySelector('span') : null;
         const statusText = document.getElementById('checkInStatus');
-        const card = document.getElementById('checkInCard');
+        if (!claimBtn || !timerContainer || !statusText) return;
 
-        let lightningInterval;
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
 
         if (timerStr === 'READY') {
             claimBtn.classList.remove('btn-disabled');
+            claimBtn.disabled = false;
             timerContainer.classList.add('hidden');
-            statusText.textContent = "Your daily 30 coins reward is waiting!";
-            
-            // Start lightning strikes when ready
-            lightningInterval = setInterval(() => {
-                if (Math.random() > 0.7) triggerLightningStrike();
-            }, 2000);
+            statusText.textContent = 'Claim your 30 coins daily reward.';
         } else {
             claimBtn.classList.add('btn-disabled');
+            claimBtn.disabled = true;
             timerContainer.classList.remove('hidden');
-            statusText.textContent = "Come back later for more coins!";
-            startCountdown(timerStr, timerSpan, () => {
-                claimBtn.classList.remove('btn-disabled');
-                timerContainer.classList.add('hidden');
-                statusText.textContent = "Your daily 30 coins reward is waiting!";
-                
-                // Start lightning strikes when countdown finishes
-                lightningInterval = setInterval(() => {
-                    if (Math.random() > 0.7) triggerLightningStrike();
-                }, 2000);
-            });
+            statusText.textContent = 'Reward claimed. Come back later!';
+            if (timerSpan) {
+                startCountdown(timerStr, timerSpan, () => initCheckIn('READY'));
+            }
         }
 
-        claimBtn.addEventListener('click', async () => {
-            try {
-                claimBtn.classList.add('btn-disabled');
-                if (lightningInterval) clearInterval(lightningInterval);
+        if (!checkInBound) {
+            checkInBound = true;
+            claimBtn.addEventListener('click', async () => {
+                try {
+                    claimBtn.classList.add('btn-disabled');
+                    claimBtn.disabled = true;
 
-                const res = await api.checkIn();
-                
-                // Screen Shake
-                document.body.classList.add('shake');
-                setTimeout(() => document.body.classList.remove('shake'), 500);
+                    await api.checkIn();
 
-                // Play sound
-                const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3');
-                audio.play().catch(() => {});
+                    const coinsEl = document.getElementById('totalCoins');
+                    const currentCoins = parseInt((coinsEl?.textContent || '0').replace(/,/g, ''), 10) || 0;
+                    if (coinsEl) coinsEl.textContent = (currentCoins + 30).toLocaleString();
 
-                // Trigger Animation
-                const btnRect = claimBtn.getBoundingClientRect();
-                const targetRect = document.getElementById('totalCoins').getBoundingClientRect();
-                triggerCoinAnimation(btnRect, targetRect);
-
-                // Update UI after small delay and trigger lightning blast
-                setTimeout(() => {
-                    for(let i=0; i<5; i++) setTimeout(triggerLightningStrike, i * 100);
-                    
-                    const currentCoins = parseInt(document.getElementById('totalCoins').textContent.replace(/,/g, '')) || 0;
-                    animateValue('totalCoins', currentCoins, currentCoins + 30, 1000);
-                    
-                    initCheckIn("12:00:00");
-                }, 800);
-
-            } catch (err) {
-                alert(err.message);
-                claimBtn.classList.remove('btn-disabled');
-            }
-        });
-    }
-
-    function triggerLightningStrike() {
-        const container = document.getElementById('lightningContainer');
-        if (!container) return;
-
-        const bolt = document.createElement('div');
-        bolt.className = 'lightning-bolt';
-        
-        const width = 2 + Math.random() * 3;
-        const height = 40 + Math.random() * 60;
-        const left = Math.random() * 100;
-        const top = Math.random() * 100;
-        const rotate = Math.random() * 360;
-
-        bolt.style.width = `${width}px`;
-        bolt.style.height = `${height}px`;
-        bolt.style.left = `${left}%`;
-        bolt.style.top = `${top}%`;
-        bolt.style.transform = `rotate(${rotate}deg)`;
-        bolt.style.animation = `lightning-flash 0.2s ease-out forwards`;
-
-        container.appendChild(bolt);
-        setTimeout(() => bolt.remove(), 300);
+                    updateMissionItem('mFillCheckIn', 'mTextCheckIn', 'mBadgeCheckIn', 1, 1, 'Done', true);
+                    initCheckIn('12:00:00');
+                } catch (err) {
+                    alert(err.message);
+                    claimBtn.classList.remove('btn-disabled');
+                    claimBtn.disabled = false;
+                }
+            });
+        }
     }
 
     function startCountdown(durationStr, display, onComplete) {
-        let parts = durationStr.split(':');
-        let seconds = parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseInt(parts[2]);
+        const parts = durationStr.split(':');
+        let seconds = (parseInt(parts[0], 10) || 0) * 3600 +
+                      (parseInt(parts[1], 10) || 0) * 60 +
+                      (parseInt(parts[2], 10) || 0);
 
-        const timer = setInterval(() => {
+        display.textContent = durationStr;
+        countdownInterval = setInterval(() => {
             seconds--;
             if (seconds <= 0) {
-                clearInterval(timer);
+                clearInterval(countdownInterval);
+                countdownInterval = null;
                 if (onComplete) onComplete();
                 return;
             }
-
-            let h = Math.floor(seconds / 3600);
-            let m = Math.floor((seconds % 3600) / 60);
-            let s = seconds % 60;
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
             display.textContent = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
         }, 1000);
     }
 
-    function triggerCoinAnimation(fromRect, toRect) {
-        const container = document.getElementById('coinContainer');
-        const coinCount = 25; // Increased for more intense feel
-
-        for (let i = 0; i < coinCount; i++) {
-            const coin = document.createElement('div');
-            coin.className = 'coin-particle';
-            
-            const tx = (Math.random() - 0.5) * 400; // Wider burst
-            const ty = (Math.random() - 0.5) * 400;
-            
-            coin.style.setProperty('--tx', `${tx}px`);
-            coin.style.setProperty('--ty', `${ty}px`);
-            coin.style.left = `${fromRect.left + fromRect.width / 2}px`;
-            coin.style.top = `${fromRect.top + fromRect.height / 2}px`;
-            
-            coin.style.animation = `coin-burst 0.5s ease-out forwards`;
-            container.appendChild(coin);
-
-            setTimeout(() => {
-                const startX = fromRect.left + fromRect.width / 2 + tx;
-                const startY = fromRect.top + fromRect.height / 2 + ty;
-                
-                coin.style.animation = 'none';
-                coin.offsetHeight;
-                
-                coin.style.setProperty('--sx', `0px`);
-                coin.style.setProperty('--sy', `0px`);
-                coin.style.setProperty('--ex', `${toRect.left - startX}px`);
-                coin.style.setProperty('--ey', `${toRect.top - startY}px`);
-                
-                coin.style.left = `${startX}px`;
-                coin.style.top = `${startY}px`;
-                coin.style.animation = `coin-fly ${0.5 + Math.random() * 0.5}s cubic-bezier(0.16, 1, 0.3, 1) forwards`;
-                
-                setTimeout(() => coin.remove(), 1000);
-            }, 500);
-        }
+    if (retryBtn) {
+        retryBtn.addEventListener('click', loadDashboard);
     }
+
+    loadDashboard();
 })();
