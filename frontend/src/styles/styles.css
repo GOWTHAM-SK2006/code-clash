@@ -6901,3 +6901,149 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     animation: none !important;
   }
 }
+
+
+/* =========================================================
+   LEADERBOARD VISUAL POLISH & ANIMATIONS
+   ========================================================= */
+
+@keyframes cc-lb-glow-pulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cc-lb-gold-sheen {
+  0% {
+    box-shadow: 0 0 18px rgba(255, 193, 7, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 193, 7, 0.32);
+  }
+  100% {
+    box-shadow: 0 0 18px rgba(255, 193, 7, 0.14);
+  }
+}
+
+.cc-lb-page {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.cc-lb-page::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: -80px;
+  height: 220px;
+  background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba(255, 115, 0, 0.16), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme="light"] .cc-lb-page::after {
+  background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba(255, 115, 0, 0.08), transparent 70%);
+}
+
+.cc-lb-main {
+  position: relative;
+  z-index: 1;
+}
+
+.cc-lb-hero {
+  animation: cc-fr-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cc-lb-hero-trophy {
+  animation: cc-hero-float 3.4s ease-in-out infinite;
+}
+
+.cc-lb-title span {
+  background: linear-gradient(90deg, #ff7a18 0%, #ffd166 50%, #ff7a18 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cc-lb-trophy-showcase {
+  animation: cc-hero-float 4s ease-in-out infinite;
+}
+
+.cc-lb-showcase-glow {
+  animation: cc-lb-glow-pulse 3.2s ease-in-out infinite;
+}
+
+.cc-lb-search-wrap {
+  animation: cc-fr-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.cc-lb-search-input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.cc-lb-search-input:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(255, 122, 24, 0.2), 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.cc-lb-table-card {
+  animation: cc-fr-rise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.cc-lb-row {
+  animation: cc-fr-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.cc-lb-row:nth-child(1) { animation-delay: 0.18s; }
+.cc-lb-row:nth-child(2) { animation-delay: 0.23s; }
+.cc-lb-row:nth-child(3) { animation-delay: 0.28s; }
+.cc-lb-row:nth-child(4) { animation-delay: 0.33s; }
+.cc-lb-row:nth-child(5) { animation-delay: 0.38s; }
+.cc-lb-row:nth-child(6) { animation-delay: 0.43s; }
+.cc-lb-row:nth-child(7) { animation-delay: 0.48s; }
+.cc-lb-row:nth-child(8) { animation-delay: 0.53s; }
+.cc-lb-row:nth-child(9) { animation-delay: 0.58s; }
+.cc-lb-row:nth-child(10) { animation-delay: 0.63s; }
+
+.cc-lb-row:hover {
+  transform: translateX(4px);
+}
+
+.cc-lb-row-gold {
+  animation: cc-fr-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both,
+             cc-lb-gold-sheen 3.5s ease-in-out infinite 0.7s;
+}
+
+.cc-lb-medal,
+.cc-lb-avatar {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cc-lb-row:hover .cc-lb-medal {
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.cc-lb-row:hover .cc-lb-avatar {
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-lb-hero,
+  .cc-lb-hero-trophy,
+  .cc-lb-trophy-showcase,
+  .cc-lb-showcase-glow,
+  .cc-lb-search-wrap,
+  .cc-lb-table-card,
+  .cc-lb-row,
+  .cc-lb-row-gold {
+    animation: none !important;
+  }
+}
