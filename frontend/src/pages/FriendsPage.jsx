@@ -418,12 +418,31 @@ export default function FriendsPage() {
                 <div className="space-y-2 max-h-80 overflow-y-auto">
                   {filteredUsers.map((u) => (
                     <div key={u.userId} className="request-row">
-                      <div className="gamer-avatar" style={{ width: '42px', height: '42px', fontSize: '1rem' }}>
-                        {getInitial(u)}
+                      <div className="cc-fr-avatar-wrap">
+                        <div className="gamer-avatar">
+                          {u.avatarUrl ? (
+                            <img src={u.avatarUrl} alt={u.displayName || u.username} className="cc-avatar-img" />
+                          ) : (
+                            getInitial(u)
+                          )}
+                        </div>
+                        {typeof u.isOnline === 'boolean' && (
+                          <span className={`cc-fr-status-dot ${u.isOnline ? 'online' : 'offline'}`}></span>
+                        )}
                       </div>
                       <div className="req-info">
                         <div className="req-name">{u.displayName || u.username}</div>
-                        <div className="req-meta">@{u.username}</div>
+                        <div className="req-meta">
+                          @{u.username}
+                          {typeof u.isOnline === 'boolean' && (
+                            <>
+                              {' • '}
+                              <span className={u.isOnline ? 'text-green-400' : 'text-gray-500'}>
+                                {u.isOnline ? 'Online' : 'Offline'}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                       <div className="req-actions flex gap-2">
                         {u.relation === 'FRIEND' ? (
