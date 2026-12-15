@@ -48,14 +48,14 @@ export default function BattlePage() {
             Hard: b.hardEnabled ?? true,
           });
         }
-      } catch {}
+      } catch { }
     })();
 
     return () => {
       mounted = false;
       if (searchIntervalRef.current) {
         clearInterval(searchIntervalRef.current);
-        api.cancelFindBattle().catch(() => {});
+        api.cancelFindBattle().catch(() => { });
       }
       if (rePingIntervalRef.current) {
         clearInterval(rePingIntervalRef.current);
@@ -95,7 +95,7 @@ export default function BattlePage() {
         setNoCoinsModal({ difficulty, cost, coins });
         return;
       }
-    } catch {}
+    } catch { }
 
     if (mode === '2v2') {
       setInviteModalOpen(true);
@@ -126,7 +126,7 @@ export default function BattlePage() {
             if (active && active.status === 'matched') {
               handleMatch(active);
             }
-          } catch {}
+          } catch { }
         }, 3000);
       }
     } catch (e) {
@@ -139,7 +139,7 @@ export default function BattlePage() {
     if (searchIntervalRef.current) {
       clearInterval(searchIntervalRef.current);
       searchIntervalRef.current = null;
-      api.cancelFindBattle().catch(() => {});
+      api.cancelFindBattle().catch(() => { });
     }
     setSelectedDifficulty(null);
     setPhase('lobby');
@@ -183,15 +183,16 @@ export default function BattlePage() {
   ];
 
   return (
-    <div>
+    <div className="cc-battle-arena-page">
       <Navbar activePage="battle" />
 
       <main className="page-content min-h-screen pt-24 pb-12">
         <PageContainer className="space-y-8">
-          <div className="text-center space-y-4 mb-12">
-            <div className="inline-block relative">
+          <div className="text-center space-y-4 mb-12 cc-arena-hero-header">
+            <div className="cc-arena-emblem inline-block relative">
+              <div className="cc-arena-emblem-ring"></div>
               <div className="absolute inset-0 bg-[#FF6B00]/20 blur-3xl rounded-full"></div>
-              <span className="text-6xl relative z-10 block">{mode === 'error' ? '🐛' : '⚔️'}</span>
+              <span className="cc-arena-emblem-icon text-6xl relative z-10 block">{mode === 'error' ? '🐛' : '⚔️'}</span>
             </div>
             <h1 className="cc-ref-title">
               {mode === 'error' ? (
@@ -236,11 +237,10 @@ export default function BattlePage() {
                           type="button"
                           disabled={!enabled}
                           onClick={() => enabled && findRandomBattle(d.key)}
-                          className={`battle-diff-card group p-6 rounded-2xl flex flex-col items-center gap-4 transition-all ${
-                            enabled
+                          className={`battle-diff-card group p-6 rounded-2xl flex flex-col items-center gap-4 transition-all ${enabled
                               ? 'hover:scale-105 active:scale-95'
                               : 'opacity-50 grayscale cursor-not-allowed pointer-events-none'
-                          }`}
+                            }`}
                         >
                           <div
                             className="w-12 h-12 rounded-xl flex items-center justify-center"
@@ -309,40 +309,44 @@ export default function BattlePage() {
               )}
 
               {phase === 'matched' && (
-                <div className="relative z-10 py-4 text-center overflow-visible">
-                  <div className="clash-stage" style={clashActive ? { animation: 'impact-shake 0.3s ease-out' } : undefined}>
-                    <div className={`lightning-container ${clashActive ? 'active' : ''}`}>
-                      <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="none">
-                        <path
-                          d="M150,100 L180,80 L170,110 L200,90 L190,130 L220,110"
-                          stroke="#00D1FF"
-                          strokeWidth="3"
-                          fill="none"
-                          className="lightning-path"
-                        />
-                        <path
-                          d="M250,100 L220,120 L230,90 L200,110 L210,70 L180,90"
-                          stroke="#FF6B00"
-                          strokeWidth="3"
-                          fill="none"
-                          className="lightning-path"
-                        />
-                      </svg>
+                <div className="cc-match-found relative z-10 py-2 text-center">
+                  <div className="cc-match-pill">⚡ Match Found!</div>
+
+                  <div className={`cc-match-stage ${clashActive ? 'active' : ''}`}>
+                    <div className="cc-match-player cc-match-you">
+                      <div className="cc-match-avatar cc-match-avatar-you">
+                        {user?.avatarUrl ? (
+                          <img src={user.avatarUrl} alt={user.displayName || user.username} className="cc-avatar-img" />
+                        ) : (
+                          <span>{(user?.displayName || user?.username || 'Y').charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="cc-match-name">{user?.displayName || user?.username || 'You'}</div>
+                      <span className="cc-match-tag cc-match-tag-you">Challenger</span>
                     </div>
 
-                    <div className="combatant combatant-player">
-                      <span>{(user?.displayName || 'U').charAt(0).toUpperCase()}</span>
+                    <div className="cc-match-vs-wrap">
+                      <div className="cc-match-vs-ring"></div>
+                      <div className="cc-match-vs-badge">VS</div>
                     </div>
-                    <div className={`clash-vs ${clashActive ? 'active' : ''}`}>VS</div>
-                    <div className="combatant combatant-opponent">
-                      <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+
+                    <div className="cc-match-player cc-match-opp">
+                      <div className="cc-match-avatar cc-match-avatar-opp">
+                        <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+                      </div>
+                      <div className="cc-match-name">{matchedData?.opponentName || 'Opponent'}</div>
+                      <span className="cc-match-tag cc-match-tag-opp">Opponent</span>
                     </div>
                   </div>
 
-                  <div className={`match-reveal-info ${matchRevealActive ? 'active' : ''}`} style={{ marginTop: '1.5rem' }}>
-                    <h3 className="text-xl font-black text-white">Match Found!</h3>
-                    <p className="text-[#FF6B00] font-bold">{matchedData?.opponentName || 'Opponent'}</p>
-                    <p className="text-xs text-gray-400 mt-1">Entering Battle Room...</p>
+                  <div className={`cc-match-launch ${matchRevealActive ? 'active' : ''}`}>
+                    <div className="cc-match-launch-text">
+                      <span>⚔️ Preparing Arena</span>
+                      <span>Entering Battle Room...</span>
+                    </div>
+                    <div className="cc-match-progress-track">
+                      <div className="cc-match-progress-fill"></div>
+                    </div>
                   </div>
                 </div>
               )}
