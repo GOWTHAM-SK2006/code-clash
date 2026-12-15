@@ -77,7 +77,9 @@ export default function Navbar({ activePage }) {
   useEffect(() => {
     if (!isLoggedIn) return;
     refreshAllNotifications();
-    const timer = setInterval(refreshAllNotifications, 8000);
+    const timer = setInterval(() => {
+      if (!document.hidden) refreshAllNotifications();
+    }, 20000);
     return () => clearInterval(timer);
   }, [isLoggedIn, refreshAllNotifications]);
 

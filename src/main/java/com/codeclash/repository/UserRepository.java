@@ -31,4 +31,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT COUNT(u) FROM User u WHERE u.role <> :role AND (u.coins > :coins OR (u.coins = :coins AND u.id < :userId))")
     long countUsersAhead(@Param("role") String role, @Param("coins") Integer coins, @Param("userId") Long userId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.id = :id")
+    void updateLastActiveAt(@Param("id") Long id, @Param("now") java.time.LocalDateTime now);
 }

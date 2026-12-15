@@ -11030,3 +11030,225 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   border: 1px dashed #94a3b8 !important;
   color: #475569 !important;
 }
+
+
+/* =========================================================
+   BATTLE ROOM HD POLISH (DARK & LIGHT MODE)
+   ========================================================= */
+
+.cc-room-page .page-content {
+  padding-top: calc(64px + 1.5rem);
+}
+
+.cc-room-page .font-mono.text-4xl {
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 22px rgba(255, 107, 0, 0.25);
+}
+
+.cc-room-page .card {
+  border-radius: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cc-room-page aside.card pre,
+.cc-room-page .bg-black\/40 {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] .cc-room-page aside.card pre,
+[data-theme="light"] .cc-room-page .bg-black\/40 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+[data-theme="light"] .cc-room-page .text-gray-200,
+[data-theme="light"] .cc-room-page .text-gray-300 {
+  color: #1e293b !important;
+}
+
+[data-theme="light"] .cc-room-page .text-green-400 {
+  color: #15803d !important;
+}
+
+[data-theme="light"] .cc-room-page .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+
+/* =========================================================
+   BATTLE ARENA CARDS: PREMIUM DARK & LIGHT MODE POLISH
+   ========================================================= */
+
+.cc-arena-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 230px;
+  padding: 26px 20px 22px !important;
+  border-radius: 18px !important;
+}
+
+.cc-arena-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.75;
+  transition: opacity 0.25s ease;
+}
+
+.cc-arena-orange::before { background: linear-gradient(90deg, #ff6b00, #ffb347); }
+.cc-arena-purple::before { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+.cc-arena-blue::before   { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.cc-arena-green::before  { background: linear-gradient(90deg, #22c55e, #4ade80); }
+
+.cc-arena-card:hover::before {
+  opacity: 1;
+}
+
+.cc-arena-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem !important;
+  margin-bottom: 12px !important;
+}
+
+.cc-arena-orange .cc-arena-icon {
+  background: rgba(255, 107, 0, 0.16);
+  border: 1px solid rgba(255, 107, 0, 0.38);
+  box-shadow: 0 6px 18px rgba(255, 107, 0, 0.2);
+}
+
+.cc-arena-purple .cc-arena-icon {
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.2);
+}
+
+.cc-arena-blue .cc-arena-icon {
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.38);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.18);
+}
+
+.cc-arena-green .cc-arena-icon {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.18);
+}
+
+.cc-arena-card h3 {
+  margin: 0 0 6px !important;
+  font-size: 1.08rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+}
+
+.cc-arena-card p {
+  margin: 0 0 16px !important;
+  font-size: 0.84rem !important;
+  line-height: 1.45 !important;
+  flex: 1;
+}
+
+.cc-arena-orange:not(.cc-arena-upcoming):hover {
+  border-color: rgba(255, 107, 0, 0.65) !important;
+  box-shadow: 0 16px 36px rgba(255, 107, 0, 0.22) !important;
+}
+
+.cc-arena-purple:not(.cc-arena-upcoming):hover {
+  border-color: rgba(139, 92, 246, 0.65) !important;
+  box-shadow: 0 16px 36px rgba(139, 92, 246, 0.22) !important;
+}
+
+.cc-arena-btn {
+  min-width: 146px;
+  justify-content: center;
+  padding: 9px 18px !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  font-size: 0.84rem !important;
+}
+
+.cc-btn-upcoming {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.22) !important;
+  color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .cc-arena-orange .cc-arena-icon {
+  background: rgba(234, 88, 12, 0.12);
+  border-color: rgba(234, 88, 12, 0.32);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.12);
+}
+
+[data-theme="light"] .cc-arena-purple .cc-arena-icon {
+  background: rgba(124, 58, 237, 0.12);
+  border-color: rgba(124, 58, 237, 0.32);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.12);
+}
+
+[data-theme="light"] .cc-arena-blue .cc-arena-icon {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.32);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+}
+
+[data-theme="light"] .cc-arena-green .cc-arena-icon {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.32);
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.12);
+}
+
+[data-theme="light"] .cc-btn-upcoming {
+  background: #f1f5f9 !important;
+  border: 1px dashed #94a3b8 !important;
+  color: #475569 !important;
+}
+
+
+/* =========================================================
+   PERFORMANCE: ELIMINATE CONTINUOUS CPU/GPU REPAINT LOOPS
+   (Keep entrance & hover animations, stop infinite idle paints)
+   ========================================================= */
+
+.dashboard-page::after,
+.cc-fr-page::after,
+.cc-lb-page::after,
+.cc-battle-arena-page::after {
+  display: none !important;
+}
+
+.cc-player-avatar-ring,
+.cc-progress-fill,
+.cc-checkin-ready,
+.cc-fr-status-dot.online,
+.cc-lb-row-gold,
+.cc-lb-showcase-glow,
+.cc-lb-icon,
+.cc-lb-hero-trophy,
+.cc-lb-trophy-showcase,
+.cc-fr-hero-icon,
+.cc-prof-hero-art,
+.cc-events-empty-icon,
+.cc-arena-emblem-ring,
+.cc-arena-emblem-icon {
+  animation: none !important;
+}
+
+.cc-player-avatar-ring {
+  box-shadow: 0 0 0 2px rgba(255, 122, 24, 0.35), 0 4px 14px rgba(255, 122, 24, 0.2);
+}
+
+.cc-fr-status-dot.online {
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.3);
+}

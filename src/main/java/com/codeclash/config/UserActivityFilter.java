@@ -30,16 +30,15 @@ public class UserActivityFilter extends OncePerRequestFilter {
         if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
             LocalDateTime now = LocalDateTime.now();
             if (auth.getPrincipal() instanceof User user) {
-                if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(30))) {
+                if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(60))) {
                     user.setLastActiveAt(now);
-                    userRepository.save(user);
+                    userRepository.updateLastActiveAt(user.getId(), now);
                 }
             } else {
                 String username = auth.getName();
                 userRepository.findByUsername(username).ifPresent(user -> {
-                    if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(30))) {
-                        user.setLastActiveAt(now);
-                        userRepository.save(user);
+                    if (user.getLastActiveAt() == null || user.getLastActiveAt().isBefore(now.minusSeconds(60))) {
+                        userRepository.updateLastActiveAt(user.getId(), now);
                     }
                 });
             }
