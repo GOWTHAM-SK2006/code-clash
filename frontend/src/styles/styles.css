@@ -10492,3 +10492,356 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     font-size: 0.9rem;
   }
 }
+
+
+/* =========================================================
+   BATTLE ROOM: LIVE EMOJI REACTIONS & DECORATED WIN/LOSE
+   ========================================================= */
+
+@keyframes cc-emoji-glide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.65);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.12);
+  }
+  35% {
+    transform: translate3d(0, -18px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -82px, 0) scale(0.9);
+  }
+}
+
+@keyframes cc-result-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(20px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes cc-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(-20px) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(260px) rotate(360deg);
+  }
+}
+
+.cc-room-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #14141a, #09090c);
+}
+
+[data-theme="light"] .cc-room-page {
+  background: radial-gradient(circle at 50% 0%, rgba(234, 88, 12, 0.06) 0%, transparent 45%), #eef2f7;
+}
+
+.cc-emoji-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+}
+
+.cc-emoji-float-bubble {
+  position: absolute;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(20, 22, 34, 0.92);
+  border: 1px solid rgba(255, 122, 24, 0.5);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 122, 24, 0.25);
+  animation: cc-emoji-glide 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cc-emoji-float-bubble.from-left {
+  left: 14%;
+}
+
+.cc-emoji-float-bubble.from-right {
+  right: 14%;
+}
+
+.cc-emoji-glyph {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.cc-emoji-sender {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+[data-theme="light"] .cc-emoji-float-bubble {
+  background: #ffffff;
+  border-color: #ea580c;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+}
+
+[data-theme="light"] .cc-emoji-sender {
+  color: #0f172a;
+}
+
+.cc-emoji-bar-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.cc-emoji-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 22, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="light"] .cc-emoji-bar {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.cc-emoji-bar-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9ca3af;
+  margin-right: 4px;
+}
+
+[data-theme="light"] .cc-emoji-bar-label {
+  color: #475569;
+}
+
+.cc-emoji-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease;
+}
+
+.cc-emoji-btn:hover {
+  transform: scale(1.22) translateY(-2px);
+  background: rgba(255, 122, 24, 0.18);
+  border-color: rgba(255, 122, 24, 0.45);
+}
+
+.cc-emoji-btn:active {
+  transform: scale(0.95);
+}
+
+[data-theme="light"] .cc-emoji-btn {
+  background: #f1f5f9;
+}
+
+/* Decorated Win / Lose Modal */
+.cc-result-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(5, 7, 12, 0.86);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cc-result-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 28px 28px;
+  border-radius: 22px;
+  text-align: center;
+  background: linear-gradient(165deg, #161824 0%, #0e1018 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.65);
+  animation: cc-result-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cc-result-card.result-win {
+  border-color: rgba(255, 193, 7, 0.55);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.65), 0 0 42px rgba(255, 179, 0, 0.28);
+}
+
+.cc-result-card.result-lose {
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.65), 0 0 34px rgba(239, 68, 68, 0.18);
+}
+
+.cc-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cc-confetti-piece {
+  position: absolute;
+  top: -10px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: cc-confetti-fall 2.6s linear infinite;
+}
+
+.cc-confetti-0 { left: 10%; background: #ff7a18; animation-delay: 0s; }
+.cc-confetti-1 { left: 26%; background: #fbbf24; animation-delay: 0.35s; }
+.cc-confetti-2 { left: 45%; background: #22c55e; animation-delay: 0.7s; }
+.cc-confetti-3 { left: 66%; background: #38bdf8; animation-delay: 0.2s; }
+.cc-confetti-4 { left: 84%; background: #a855f7; animation-delay: 0.55s; }
+
+.cc-result-icon-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cc-result-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 122, 24, 0.55);
+  animation: cc-radar-spin 8s linear infinite;
+}
+
+.result-win .cc-result-ring {
+  border-color: rgba(251, 191, 36, 0.75);
+}
+
+.result-lose .cc-result-ring {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.cc-result-icon {
+  font-size: 3.1rem;
+  animation: cc-hero-float 2.8s ease-in-out infinite;
+}
+
+.cc-result-tag {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  background: rgba(255, 122, 24, 0.14);
+  color: #ff9f43;
+  border: 1px solid rgba(255, 122, 24, 0.35);
+}
+
+.result-win .cc-result-tag {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.result-lose .cc-result-tag {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.cc-result-title {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.result-win .cc-result-title {
+  background: linear-gradient(90deg, #ffd166 0%, #ff7a18 55%, #ffd166 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cc-result-desc {
+  margin: 0 0 20px;
+  font-size: 0.94rem;
+  color: #cbd5e1;
+}
+
+.cc-result-timer-wrap {
+  margin-bottom: 20px;
+}
+
+.cc-result-timer-text {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+
+.cc-result-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.cc-result-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7a18, #ffb347);
+  transition: width 0.9s linear;
+}
+
+[data-theme="light"] .cc-result-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .cc-result-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .cc-result-desc,
+[data-theme="light"] .cc-result-timer-text {
+  color: #475569;
+}
+
+[data-theme="light"] .cc-result-progress-track {
+  background: #e2e8f0;
+}

@@ -224,6 +224,12 @@ export const api = {
       method: 'POST',
     });
   },
+  sendBattleEmoji(id, emoji) {
+    return this.request(`/battles/${id}/emoji`, {
+      method: 'POST',
+      body: JSON.stringify({ emoji }),
+    });
+  },
   timeoutBattle(id) {
     return this.request(`/battles/${id}/timeout`, {
       method: 'POST',

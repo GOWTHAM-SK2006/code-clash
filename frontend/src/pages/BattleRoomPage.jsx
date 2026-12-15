@@ -138,6 +138,10 @@ export default function BattleRoomPage() {
   const [runOutputText, setRunOutputText] = useState('');
   const [resultData, setResultData] = useState(null);
   const [autoExitSec, setAutoExitSec] = useState(5);
+  const [floatingEmojis, setFloatingEmojis] = useState([]);
+  const emojiCooldownRef = useRef(0);
+
+  const BATTLE_EMOJIS = ['🔥', '⚡', '😎', '👏', '😂', '🤯', '💪', '🏆'];
 
   const guardsRef = useRef({
     fullscreen: true,
@@ -407,6 +411,22 @@ export default function BattleRoomPage() {
             showResult(data);
           }
         });
+        client.subscribe(`/topic/battle/${battleId}/emoji`, (msg) => {
+          try {
+            const payload = JSON.parse(msg.body);
+            const item = {
+              id: payload.id || `${Date.now()}-${Math.random()}`,
+              emoji: payload.emoji,
+              senderId: payload.senderId,
+              senderUsername: payload.senderUsername,
+              senderName: payload.senderName || payload.senderUsername || 'Player',
+            };
+            setFloatingEmojis((prev) => [...prev.slice(-8), item]);
+            setTimeout(() => {
+              setFloatingEmojis((prev) => prev.filter((e) => e.id !== item.id));
+            }, 2400);
+          } catch {}
+        });
         if (userTeamIdRef.current) {
           client.subscribe(`/topic/battle/${battleId}/team/${userTeamIdRef.current}/code`, (msg) => {
             const data = JSON.parse(msg.body);
@@ -542,6 +562,15 @@ export default function BattleRoomPage() {
     }
   };
 
+  const handleSendEmoji = async (emoji) => {
+    const now = Date.now();
+    if (!battleId || now - emojiCooldownRef.current < 400) return;
+    emojiCooldownRef.current = now;
+    try {
+      await api.sendBattleEmoji(battleId, emoji);
+    } catch {}
+  };
+
   const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0');
   const ss = String(timeLeft % 60).padStart(2, '0');
 
@@ -555,7 +584,7 @@ export default function BattleRoomPage() {
   const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
 
   return (
-    <div style={{ background: 'radial-gradient(circle at top, #14141A, #09090C)', minHeight: '100vh' }}>
+    <div className="cc-room-page">
       <Navbar activePage="battle" />
 
       <main className="page-content">
@@ -564,7 +593,19 @@ export default function BattleRoomPage() {
             {mm}:{ss}
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-center gap-6 mb-8">
+          <div className="relative flex flex-col md:flex-row items-center justify-center gap-6 mb-4">
+            {/* Floating Emoji Reactions Layer */}
+            <div className="cc-emoji-stage" aria-live="polite">
+              {floatingEmojis.map((item) => {
+                const isMine = item.senderId === user?.userId || item.senderUsername === user?.username;
+                return (
+                  <div key={item.id} className={`cc-emoji-float-bubble ${isMine ? 'from-left' : 'from-right'}`}>
+                    <span className="cc-emoji-glyph">{item.emoji}</span>
+                    <span className="cc-emoji-sender">{item.senderName}</span>
+                  </div>
+                );
+              })}
+            </div>
             <div className="flex flex-col gap-2 flex-1 max-w-md w-full">
               <div className="card flex items-center gap-4 p-4">
                 <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
@@ -617,6 +658,24 @@ export default function BattleRoomPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Live Emoji Reaction Bar */}
+          <div className="cc-emoji-bar-wrap mb-6">
+            <div className="cc-emoji-bar" role="group" aria-label="Send battle reaction">
+              <span className="cc-emoji-bar-label">React:</span>
+              {BATTLE_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  className="cc-emoji-btn"
+                  onClick={() => handleSendEmoji(em)}
+                  title={`Send ${em}`}
+                >
+                  {em}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -832,16 +891,44 @@ export default function BattleRoomPage() {
       )}
 
       {resultData && (
-        <div
-          className="fixed inset-0 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.9)', zIndex: 100001 }}
-        >
-          <div className={`card p-8 text-center max-w-md w-full ${resultData.theme}`}>
-            <div className="text-6xl mb-4">{resultData.icon}</div>
-            <h2 className="text-3xl font-black text-white mb-2">{resultData.title}</h2>
-            <p className="text-gray-300 mb-4">{resultData.desc}</p>
-            <div className="text-xs text-gray-400 mb-6">Auto-exiting to lobby in {autoExitSec}s...</div>
-            <button type="button" className="btn btn-primary w-full" onClick={() => navigate('/battle-mode')}>
+        <div className="cc-result-backdrop">
+          <div className={`cc-result-card ${resultData.theme}`}>
+            {resultData.theme === 'result-win' && (
+              <div className="cc-confetti-layer" aria-hidden="true">
+                {Array.from({ length: 14 }).map((_, idx) => (
+                  <span key={idx} className={`cc-confetti-piece cc-confetti-${idx % 5}`}></span>
+                ))}
+              </div>
+            )}
+
+            <div className="cc-result-icon-wrap">
+              <div className="cc-result-ring"></div>
+              <div className="cc-result-icon">{resultData.icon}</div>
+            </div>
+
+            <div className="cc-result-tag">
+              {resultData.theme === 'result-win'
+                ? '⚡ Victory Achieved'
+                : resultData.theme === 'result-lose'
+                ? '⚔️ Battle Concluded'
+                : '⚠️ Match Ended'}
+            </div>
+
+            <h2 className="cc-result-title">{resultData.title}</h2>
+            <p className="cc-result-desc">{resultData.desc}</p>
+
+            <div className="cc-result-timer-wrap">
+              <div className="cc-result-timer-text">Auto-exiting to lobby in {autoExitSec}s...</div>
+              <div className="cc-result-progress-track">
+                <div className="cc-result-progress-fill" style={{ width: `${(autoExitSec / 5) * 100}%` }}></div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary w-full cc-result-cta"
+              onClick={() => navigate('/battle-mode')}
+            >
               Back to Lobby
             </button>
           </div>

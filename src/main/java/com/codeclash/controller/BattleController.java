@@ -1,20 +1,26 @@
 package com.codeclash.controller;
 
 import com.codeclash.dto.*;
+import com.codeclash.entity.User;
 import com.codeclash.service.BattleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/battles")
 @RequiredArgsConstructor
 public class BattleController {
 
+    private static final Set<String> ALLOWED_EMOJIS = Set.of("🔥", "⚡", "😎", "👏", "😂", "🤯", "💪", "🏆");
+
     private final BattleService battleService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @PostMapping("/find")
     public ResponseEntity<?> findMatch(Authentication auth,
@@ -155,5 +161,30 @@ public class BattleController {
     @GetMapping("/available")
     public ResponseEntity<?> getAvailableBattles() {
         return ResponseEntity.ok(battleService.getAvailableBattles());
+    }
+
+    @PostMapping("/{id}/emoji")
+    public ResponseEntity<?> sendEmoji(
+            @PathVariable Long id,
+            Authentication auth,
+            @RequestBody Map<String, String> body
+    ) {
+        String emoji = body != null ? body.get("emoji") : null;
+        if (emoji == null || !ALLOWED_EMOJIS.contains(emoji)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid emoji"));
+        }
+        User sender = (User) auth.getPrincipal();
+        String senderName = sender.getDisplayName() != null && !sender.getDisplayName().isBlank()
+                ? sender.getDisplayName()
+                : sender.getUsername();
+        Map<String, Object> payload = Map.of(
+                "id", System.currentTimeMillis() + "-" + sender.getId(),
+                "senderId", sender.getId(),
+                "senderUsername", sender.getUsername(),
+                "senderName", senderName,
+                "emoji", emoji
+        );
+        messagingTemplate.convertAndSend("/topic/battle/" + id + "/emoji", payload);
+        return ResponseEntity.ok(payload);
     }
 }
