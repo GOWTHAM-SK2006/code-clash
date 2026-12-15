@@ -10448,8 +10448,9 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 }
 
 [data-theme="light"] .cc-match-stage {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.09) 0%, #ffffff 50%, rgba(234, 88, 12, 0.09) 100%);
+  border: 1px solid #cbd5e1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="light"] .cc-match-name {
