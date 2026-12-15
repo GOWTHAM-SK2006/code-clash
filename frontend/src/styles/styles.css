@@ -10846,3 +10846,47 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 [data-theme="light"] .cc-result-progress-track {
   background: #e2e8f0;
 }
+
+
+/* =========================================================
+   BATTLE ROOM HD POLISH (DARK & LIGHT MODE)
+   ========================================================= */
+
+.cc-room-page .page-content {
+  padding-top: calc(64px + 1.5rem);
+}
+
+.cc-room-page .font-mono.text-4xl {
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 22px rgba(255, 107, 0, 0.25);
+}
+
+.cc-room-page .card {
+  border-radius: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cc-room-page aside.card pre,
+.cc-room-page .bg-black\/40 {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] .cc-room-page aside.card pre,
+[data-theme="light"] .cc-room-page .bg-black\/40 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+[data-theme="light"] .cc-room-page .text-gray-200,
+[data-theme="light"] .cc-room-page .text-gray-300 {
+  color: #1e293b !important;
+}
+
+[data-theme="light"] .cc-room-page .text-green-400 {
+  color: #15803d !important;
+}
+
+[data-theme="light"] .cc-room-page .text-sky-400 {
+  color: #0369a1 !important;
+}

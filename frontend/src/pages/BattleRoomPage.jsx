@@ -232,6 +232,8 @@ export default function BattleRoomPage() {
     return () => clearInterval(t);
   }, [resultData, navigate]);
 
+  const settingsPreloadedRef = useRef(false);
+
   const loadBattle = useCallback(async () => {
     if (!battleId) return;
     try {
@@ -269,28 +271,39 @@ export default function BattleRoomPage() {
     }
   }, [battleId, user, showResult, navigate]);
 
-  const handleAgreeTerms = async () => {
-    setStartingTerms(true);
-    try {
-      const settings = await api.getSettings();
-      const fsAllowed = settings?.battle?.allowFullscreen !== false;
-      guardsRef.current.fullscreen = fsAllowed;
-      guardsRef.current.antiCheat = fsAllowed ? settings?.safety?.antiCheat !== false : false;
-    } catch {
-      guardsRef.current.fullscreen = true;
-      guardsRef.current.antiCheat = true;
-    }
+  // Preload settings and battle data immediately while user views Battle Terms
+  useEffect(() => {
+    if (!battleId) return;
+    api
+      .getSettings()
+      .then((settings) => {
+        const fsAllowed = settings?.battle?.allowFullscreen !== false;
+        guardsRef.current.fullscreen = fsAllowed;
+        guardsRef.current.antiCheat = fsAllowed ? settings?.safety?.antiCheat !== false : false;
+        settingsPreloadedRef.current = true;
+      })
+      .catch(() => {
+        guardsRef.current.fullscreen = true;
+        guardsRef.current.antiCheat = true;
+        settingsPreloadedRef.current = true;
+      });
+    loadBattle();
+  }, [battleId, loadBattle]);
 
+  const handleAgreeTerms = () => {
+    setStartingTerms(true);
     if (guardsRef.current.fullscreen && document.documentElement?.requestFullscreen && !document.fullscreenElement) {
       try {
-        await document.documentElement.requestFullscreen();
+        const fsPromise = document.documentElement.requestFullscreen();
         guardsRef.current.enteredFs = true;
         guardsRef.current.lastFs = true;
+        if (fsPromise && typeof fsPromise.catch === 'function') {
+          fsPromise.catch(() => {});
+        }
       } catch {}
     }
-
     setTermsAccepted(true);
-    await loadBattle();
+    setStartingTerms(false);
   };
 
   // Fullscreen & page-exit anti-cheat guards after terms accepted
@@ -487,13 +500,14 @@ export default function BattleRoomPage() {
 
     setRunning(true);
     const startedAt = performance.now();
-    const results = [];
-    let firstFailure = null;
 
     try {
-      for (let i = 0; i < toRun.length; i++) {
+      const responses = await Promise.all(
+        toRun.map((tc) => api.runBattle(battleId, code, language, tc.input))
+      );
+
+      const results = responses.map((res, i) => {
         const tc = toRun[i];
-        const res = await api.runBattle(battleId, code, language, tc.input);
         const actual = normalizeText(res?.stdout || '');
         const expected = normalizeText(tc?.expected || '');
         const status = res.timedOut
@@ -504,7 +518,7 @@ export default function BattleRoomPage() {
           ? 'PASSED'
           : 'FAILED';
 
-        const r = {
+        return {
           index: i,
           input: tc.input,
           expected: tc.expected,
@@ -515,13 +529,9 @@ export default function BattleRoomPage() {
           language: res?.language || language.toUpperCase(),
           status,
         };
-        results.push(r);
-        if (status !== 'PASSED') {
-          firstFailure = r;
-          break;
-        }
-      }
+      });
 
+      const firstFailure = results.find((r) => r.status !== 'PASSED') || null;
       const runtimeMs = Math.max(0, Math.round(performance.now() - startedAt));
       const allPassed = !firstFailure && results.length === toRun.length;
       setRunResults(results);
@@ -531,7 +541,7 @@ export default function BattleRoomPage() {
         setSelectedTcIndex(firstFailure.index);
         setRunOutputText(buildRunOutputText(firstFailure, firstFailure.index + 1));
       } else {
-        setRunOutputText(`All ${toRun.length} test cases passed!`);
+        setRunOutputText(`All ${toRun.length} test cases passed in ${runtimeMs}ms!`);
       }
     } catch (e) {
       setRunOutputText(`Run failed: ${e.message}`);
