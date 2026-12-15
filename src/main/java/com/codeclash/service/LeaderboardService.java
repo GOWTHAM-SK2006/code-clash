@@ -9,7 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -21,7 +23,22 @@ public class LeaderboardService {
 
     public List<LeaderboardDto> getLeaderboard() {
         List<User> users = userRepository.findAllByRoleNot("ADMIN");
-        List<LeaderboardDto> leaderboard = new ArrayList<>();
+
+        Map<Long, Long> winsByUser = new HashMap<>();
+        for (Object[] row : battleRepository.countWinsGroupedByWinner()) {
+            if (row[0] != null && row[1] != null) {
+                winsByUser.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            }
+        }
+
+        Map<Long, Long> attendedByUser = new HashMap<>();
+        for (Object[] row : participantRepository.countBattlesGroupedByUser()) {
+            if (row[0] != null && row[1] != null) {
+                attendedByUser.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            }
+        }
+
+        List<LeaderboardDto> leaderboard = new ArrayList<>(users.size());
 
         for (User user : users) {
             leaderboard.add(LeaderboardDto.builder()
@@ -30,8 +47,8 @@ public class LeaderboardService {
                     .avatarUrl(user.getAvatarUrl())
                     .totalCoins(user.getCoins())
                     .problemsSolved(user.getProblemsSolved())
-                    .battleWins(battleRepository.countByWinnerId(user.getId()))
-                    .battlesAttended(participantRepository.countByUserId(user.getId()))
+                    .battleWins(winsByUser.getOrDefault(user.getId(), 0L))
+                    .battlesAttended(attendedByUser.getOrDefault(user.getId(), 0L))
                     .section(user.getSection())
                     .department(getDepartment(user.getUsername()))
                     .build());

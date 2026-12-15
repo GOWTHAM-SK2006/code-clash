@@ -9,6 +9,9 @@ public interface BattleRepository extends JpaRepository<Battle, Long> {
 
     long countByWinnerId(Long winnerId);
 
+    @org.springframework.data.jpa.repository.Query("SELECT b.winnerId, COUNT(b) FROM Battle b WHERE b.winnerId IS NOT NULL GROUP BY b.winnerId")
+    List<Object[]> countWinsGroupedByWinner();
+
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.data.jpa.repository.Query("UPDATE Battle b SET b.winnerId = NULL WHERE b.winnerId = :userId")
     void clearWinnerId(@org.springframework.data.repository.query.Param("userId") Long userId);

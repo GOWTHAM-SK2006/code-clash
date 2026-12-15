@@ -3,6 +3,8 @@ export const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 export const WS_BASE = import.meta.env.VITE_WS_URL || '/ws-codeclash';
 
 let onUnauthorizedCallback = null;
+const responseCache = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function setOnUnauthorized(cb) {
   onUnauthorizedCallback = cb;
@@ -14,6 +16,7 @@ export const api = {
   },
 
   setAuth(data) {
+    responseCache.clear();
     localStorage.setItem('cc_token', data.token);
     localStorage.setItem(
       'cc_user',
@@ -36,6 +39,7 @@ export const api = {
   },
 
   logout() {
+    responseCache.clear();
     localStorage.removeItem('cc_token');
     localStorage.removeItem('cc_user');
     if (onUnauthorizedCallback) {
@@ -45,12 +49,32 @@ export const api = {
     }
   },
 
+  clearCache() {
+    responseCache.clear();
+  },
+
+  peekCache(endpoint) {
+    const token = this.getToken() || 'anon';
+    const entry = responseCache.get(`${token}:${endpoint}`);
+    if (!entry) return null;
+    if (Date.now() - entry.ts > CACHE_TTL_MS) {
+      responseCache.delete(`${token}:${endpoint}`);
+      return null;
+    }
+    return entry.data;
+  },
+
   isLoggedIn() {
     const token = this.getToken();
     return Boolean(token && token.split('.').length === 3);
   },
 
   async request(endpoint, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    if (method !== 'GET') {
+      responseCache.clear();
+    }
+
     const url = `${API_BASE}${endpoint}`;
     const headers = { ...(options.headers || {}) };
     if (!(options.body instanceof FormData) && !headers['Content-Type']) {
@@ -72,6 +96,9 @@ export const api = {
     if (contentType && contentType.includes('application/json')) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      if (method === 'GET') {
+        responseCache.set(`${token || 'anon'}:${endpoint}`, { data, ts: Date.now() });
+      }
       return data;
     } else {
       const text = await res.text();

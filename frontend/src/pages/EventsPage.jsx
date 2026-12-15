@@ -17,8 +17,8 @@ function formatTime(seconds) {
 export default function EventsPage() {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState(() => api.peekCache('/events') || []);
+  const [loading, setLoading] = useState(() => !api.peekCache('/events'));
   const [tick, setTick] = useState(0);
 
   const fetchEvents = useCallback(async () => {

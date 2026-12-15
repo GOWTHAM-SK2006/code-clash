@@ -8,10 +8,10 @@ import { promptLoginRequired } from '../components/GlobalOverlays';
 
 export default function DashboardPage() {
   const { user, isLoggedIn, updateUser } = useAuth();
-  const [dash, setDash] = useState(null);
-  const [events, setEvents] = useState([]);
-  const [eventsLoaded, setEventsLoaded] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [dash, setDash] = useState(() => (isLoggedIn ? api.peekCache('/users/dashboard') : null));
+  const [events, setEvents] = useState(() => api.peekCache('/events') || []);
+  const [eventsLoaded, setEventsLoaded] = useState(() => Boolean(api.peekCache('/events')));
+  const [loading, setLoading] = useState(() => (isLoggedIn ? !api.peekCache('/users/dashboard') : false));
   const [error, setError] = useState('');
   const [claiming, setClaiming] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
@@ -34,7 +34,9 @@ export default function DashboardPage() {
   };
 
   const loadDashboard = useCallback(async () => {
-    setLoading(true);
+    if (isLoggedIn && !api.peekCache('/users/dashboard')) {
+      setLoading(true);
+    }
     setError('');
 
     const eventsPromise = api

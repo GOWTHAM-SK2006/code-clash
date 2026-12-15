@@ -19,6 +19,9 @@ public interface BattleParticipantRepository extends JpaRepository<BattlePartici
 
     long countByUserId(Long userId);
 
+    @Query("SELECT bp.user.id, COUNT(bp) FROM BattleParticipant bp GROUP BY bp.user.id")
+    List<Object[]> countBattlesGroupedByUser();
+
     java.util.Optional<BattleParticipant> findTopByUserIdOrderByBattleIdDesc(Long userId);
 
     List<BattleParticipant> findByUserId(Long userId);

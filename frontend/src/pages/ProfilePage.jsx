@@ -27,10 +27,10 @@ function formatTimer(ms) {
 
 export default function ProfilePage() {
   const { updateUser } = useAuth();
-  const [profile, setProfile] = useState(null);
-  const [dash, setDash] = useState(null);
-  const [transactions, setTransactions] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
+  const [profile, setProfile] = useState(() => api.peekCache('/users/me'));
+  const [dash, setDash] = useState(() => api.peekCache('/users/dashboard'));
+  const [transactions, setTransactions] = useState(() => api.peekCache('/users/coins/history') || []);
+  const [historyLoading, setHistoryLoading] = useState(() => !api.peekCache('/users/coins/history'));
   const [historyError, setHistoryError] = useState(false);
 
   const [activeTab, setActiveTab] = useState('overview');

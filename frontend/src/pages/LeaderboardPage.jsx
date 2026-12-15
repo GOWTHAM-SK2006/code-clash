@@ -43,14 +43,26 @@ function RankBadge({ rank }) {
 }
 
 export default function LeaderboardPage() {
-  const [ranked, setRanked] = useState([]);
+  const [ranked, setRanked] = useState(() => {
+    const cached = api.peekCache('/leaderboard');
+    if (!Array.isArray(cached)) return [];
+    return cached
+      .map((u) => ({
+        ...u,
+        score: (u.totalCoins || 0) * 2 + (u.battleWins || 0) * 2 + (u.battlesAttended || 0),
+        level: computeLevel(u),
+        department: u.department || api.getDepartment(u.username),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map((u, i) => ({ ...u, rank: i + 1 }));
+  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !api.peekCache('/leaderboard'));
   const [error, setError] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
   const loadLeaderboard = useCallback(async () => {
-    setLoading(true);
+    if (!api.peekCache('/leaderboard')) setLoading(true);
     setError(false);
     try {
       const list = await api.getLeaderboard();

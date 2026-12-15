@@ -30,23 +30,28 @@ function formatConvTime(iso) {
 
 export default function FriendsPage() {
   const { user } = useAuth();
-  const [overview, setOverview] = useState({
-    friends: [],
-    receivedRequests: [],
-    sentRequests: [],
-    allUsers: [],
+  const [overview, setOverview] = useState(() => {
+    const cached = api.peekCache('/friends/overview');
+    return (
+      cached || {
+        friends: [],
+        receivedRequests: [],
+        sentRequests: [],
+        allUsers: [],
+      }
+    );
   });
   const [activeTab, setActiveTab] = useState('squad');
   const [allUsersOpen, setAllUsersOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [alertMsg, setAlertMsg] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !api.peekCache('/friends/overview'));
   const [errorMsg, setErrorMsg] = useState('');
   const [busyKey, setBusyKey] = useState('');
 
   // 1-to-1 Friend Chat & Messages Tab State
-  const [conversations, setConversations] = useState([]);
-  const [convLoading, setConvLoading] = useState(true);
+  const [conversations, setConversations] = useState(() => api.peekCache('/messages/conversations') || []);
+  const [convLoading, setConvLoading] = useState(() => !api.peekCache('/messages/conversations'));
   const [convSearch, setConvSearch] = useState('');
   const [activeChatFriend, setActiveChatFriend] = useState(null);
   const activeChatFriendRef = useRef(null);
