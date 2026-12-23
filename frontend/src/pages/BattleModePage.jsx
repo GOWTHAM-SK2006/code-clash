@@ -1,47 +1,88 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Swords, ArrowRight, Users } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 
+const BATTLE_MODES = [
+  {
+    type: '1 vs 1',
+    badge: 'Available',
+    description: 'Classic head-to-head coding duel with random opponent matching.',
+    action: 'Continue to 1v1 Arena',
+    image: '/images/1v1-battle.png',
+    variant: 'one-v-one',
+    to: '/battle',
+  },
+  {
+    type: '2 vs 2',
+    badge: 'Team Collaboration',
+    description: 'Team up with a friend to outcode another duo in real-time!',
+    action: 'Choose Difficulty & Invite',
+    image: '/images/2v2-team.png',
+    variant: 'two-v-two',
+    to: '/battle?mode=2v2',
+    id: 'mode2v2Btn',
+  },
+];
+
 export default function BattleModePage() {
   return (
-    <div>
+    <div className="cc-bm-page">
       <Navbar activePage="battle" />
 
-      <main className="page-content">
-        <PageContainer>
-          <div className="page-header battle-mode-header">
-            <h1 className="cc-ref-title">
-              ⚔️ Choose <span>Battle Mode</span>
-            </h1>
-            <p className="cc-ref-subtitle">Select your match type to continue</p>
-            <div className="cc-ref-accent-bar"></div>
-          </div>
+      <main className="page-content cc-bm-main">
+        <PageContainer className="cc-bm-container">
+          <section className="cc-bm-heading">
+            <div className="cc-bm-title-row">
+              <Swords size={42} className="cc-bm-title-icon" aria-hidden="true" />
+              <h1 className="cc-bm-title">
+                Choose <span>Battle Mode</span>
+              </h1>
+            </div>
+            <p className="cc-bm-subtitle">Select your match type to continue</p>
+            <div className="cc-bm-accent-line" />
+          </section>
 
-          <div className="battle-mode-grid">
-            <Link to="/battle" className="card card-glow battle-mode-card battle-mode-card-active">
-              <span className="battle-mode-badge">Available</span>
-              <h3>1 vs 1</h3>
-              <p>Classic head-to-head coding duel with random opponent matching.</p>
-              <span className="battle-mode-cta">Continue to 1v1 Arena →</span>
-            </Link>
+          <section className="cc-bm-options" aria-label="Battle modes">
+            {BATTLE_MODES.map((mode) => (
+              <Link
+                key={mode.type}
+                to={mode.to}
+                id={mode.id}
+                className={`cc-bm-card ${mode.variant}`}
+              >
+                <div className="cc-bm-card-content">
+                  <span className="cc-bm-badge">
+                    {mode.variant === 'one-v-one' ? (
+                      <>
+                        <span className="cc-bm-available-dot" />
+                        {mode.badge}
+                      </>
+                    ) : (
+                      <>
+                        <Users size={16} />
+                        {mode.badge}
+                      </>
+                    )}
+                  </span>
 
-            <Link
-              to="/battle?mode=2v2"
-              className="card card-glow battle-mode-card battle-mode-card-active"
-              id="mode2v2Btn"
-            >
-              <span className="battle-mode-badge" style={{ background: 'var(--glow-secondary)' }}>
-                Team Collaboration
-              </span>
-              <h3>2 vs 2</h3>
-              <p>Team up with a friend to outcode another duo in real-time!</p>
-              <span className="battle-mode-cta">Choose Difficulty &amp; Invite →</span>
-            </Link>
-          </div>
+                  <h2>{mode.type}</h2>
+                  <p>{mode.description}</p>
+
+                  <span className="cc-bm-card-action">
+                    {mode.action} <ArrowRight size={20} />
+                  </span>
+                </div>
+
+                <div className="cc-bm-card-art">
+                  <img src={mode.image} alt={`${mode.type} coding battle illustration`} />
+                </div>
+              </Link>
+            ))}
+          </section>
         </PageContainer>
       </main>
     </div>
   );
 }
-
