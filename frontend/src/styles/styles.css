@@ -11967,3 +11967,250 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     padding-right: 0;
   }
 }
+
+
+/* =========================================================
+   HOME PAGE FULL-SCALE SAAS PROPORTIONS (1320px / 90% WIDTH)
+   ========================================================= */
+
+.cc-home-container {
+  width: 90% !important;
+  max-width: 1320px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.cc-home-main {
+  padding-top: calc(64px + 3.2rem);
+  padding-bottom: 72px;
+}
+
+.cc-home-hero {
+  min-height: 460px;
+  gap: 48px;
+  margin-bottom: 56px;
+}
+
+.cc-home-pill {
+  padding: 8px 16px;
+  font-size: 0.86rem;
+  margin-bottom: 22px;
+}
+
+.cc-home-title {
+  font-size: clamp(2.45rem, 4.1vw, 3.55rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.cc-home-subtitle {
+  margin: 18px 0 30px;
+  font-size: 1.14rem;
+  line-height: 1.65;
+  max-width: 620px;
+}
+
+.cc-home-hero-actions {
+  gap: 16px;
+  margin-bottom: 38px;
+}
+
+.cc-home-cta-primary,
+.cc-home-cta-secondary {
+  min-height: 52px;
+  padding: 0 28px !important;
+  font-size: 0.98rem !important;
+}
+
+.cc-home-stats-row {
+  gap: 28px;
+}
+
+.cc-home-stat strong {
+  font-size: 1.18rem;
+}
+
+.cc-home-stat small {
+  font-size: 0.84rem;
+}
+
+/* Larger, More Prominent Hero Illustration */
+.cc-home-hero-visual {
+  height: 430px;
+}
+
+.cc-home-art-circle {
+  width: 360px;
+  height: 360px;
+  top: 18px;
+}
+
+.cc-home-laptop {
+  width: 390px;
+  height: 270px;
+  top: 66px;
+}
+
+.cc-home-laptop-screen {
+  width: 315px;
+  height: 215px;
+  border-width: 11px;
+  border-bottom-width: 16px;
+  padding: 28px 22px;
+}
+
+.cc-home-code-lines {
+  gap: 12px;
+}
+
+.cc-home-code-lines i {
+  height: 6px;
+}
+
+.cc-home-screen-tag {
+  font-size: 1.45rem;
+  right: 18px;
+  bottom: 18px;
+}
+
+.cc-home-laptop-base {
+  width: 390px;
+  height: 22px;
+}
+
+.cc-home-code-float {
+  top: 48px;
+  left: 5%;
+  padding: 12px 18px;
+  font-size: 1.6rem;
+}
+
+.cc-home-plant {
+  left: 3%;
+  bottom: 84px;
+  transform: scale(1.18);
+}
+
+.cc-home-coin-badge {
+  left: 15%;
+  bottom: 84px;
+  width: 78px;
+  height: 78px;
+  font-size: 1.25rem;
+}
+
+.cc-home-trophy-wrap {
+  right: 3%;
+  bottom: 92px;
+  transform: scale(1.18);
+}
+
+.cc-home-books {
+  bottom: 52px;
+  left: 18%;
+  width: 64%;
+}
+
+.cc-home-books div {
+  height: 20px;
+}
+
+/* Larger Feature Cards */
+.cc-home-features {
+  gap: 24px;
+  margin-bottom: 52px;
+}
+
+.cc-home-feature-card {
+  min-height: 225px;
+  padding: 28px 26px;
+  border-radius: 20px;
+}
+
+.cc-home-feat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.cc-home-feature-card h3 {
+  font-size: 1.18rem;
+  margin-bottom: 10px;
+}
+
+.cc-home-feature-card p {
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+/* Larger Bottom CTA Banner */
+.cc-home-bottom-cta {
+  min-height: 230px;
+  padding: 44px 48px;
+  gap: 64px;
+}
+
+.cc-home-cta-content h2 {
+  font-size: 2.15rem;
+  margin-bottom: 10px;
+}
+
+.cc-home-cta-content p {
+  font-size: 1.02rem;
+  margin-bottom: 22px;
+}
+
+.cc-home-target-art {
+  transform: scale(1.15);
+}
+
+@media (max-width: 1200px) {
+  .cc-home-container {
+    width: 94% !important;
+  }
+  .cc-home-hero-visual {
+    transform: scale(0.92);
+  }
+}
+
+@media (max-width: 1024px) {
+  .cc-home-hero {
+    min-height: auto;
+    gap: 28px;
+  }
+  .cc-home-hero-visual {
+    height: 360px;
+    transform: scale(0.86);
+  }
+}
+
+@media (max-width: 760px) {
+  .cc-home-container {
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .cc-home-main {
+    padding-top: calc(64px + 1.8rem);
+  }
+  .cc-home-title {
+    font-size: clamp(2.1rem, 8.5vw, 2.8rem);
+  }
+  .cc-home-subtitle {
+    font-size: 0.98rem;
+  }
+  .cc-home-hero-visual {
+    height: 300px;
+    transform: scale(0.74);
+  }
+  .cc-home-bottom-cta {
+    padding: 32px 20px;
+    min-height: auto;
+  }
+  .cc-home-cta-content h2 {
+    font-size: 1.65rem;
+  }
+}

@@ -198,7 +198,7 @@ export default function HomePage() {
       </div>
 
       <main className="page-content cc-home-main">
-        <PageContainer>
+        <PageContainer className="cc-home-container">
           {/* Hero Split Section */}
           <section className="cc-home-hero">
             <div className="cc-home-hero-left">
