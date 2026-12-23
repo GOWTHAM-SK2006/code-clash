@@ -3,9 +3,17 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 
+const SPLASH_KEY = 'cc_splash_seen';
+
 export default function HomePage() {
   const { isLoggedIn } = useAuth();
-  const [splashPhase, setSplashPhase] = useState('init'); // init -> strike -> burn -> shatter -> done
+  const [splashPhase, setSplashPhase] = useState(() => {
+    try {
+      return sessionStorage.getItem(SPLASH_KEY) === '1' ? 'done' : 'init';
+    } catch {
+      return 'init';
+    }
+  });
   const [charOffsets] = useState(() =>
     'CodeClash'.split('').map(() => ({
       tx: `${(Math.random() - 0.5) * 800}px`,
@@ -16,6 +24,10 @@ export default function HomePage() {
   const [shatteredCount, setShatteredCount] = useState(0);
 
   useEffect(() => {
+    if (splashPhase === 'done') return;
+    try {
+      sessionStorage.setItem(SPLASH_KEY, '1');
+    } catch {}
     const t1 = setTimeout(() => setSplashPhase('strike'), 100);
     const t2 = setTimeout(() => setSplashPhase('burn'), 300);
     const t3 = setTimeout(() => {
