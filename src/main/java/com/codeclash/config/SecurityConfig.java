@@ -42,7 +42,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers(
-                                "/", "/index.html", "/error", "/*.html", "/assets/**", "/favicon.ico", "/ws-codeclash/**",
+                                "/", "/index.html", "/error", "/*.html", "/assets/**", "/images/**", "/favicon.ico", "/ws-codeclash/**",
                                 "/login", "/register", "/dashboard", "/profile",
                                 "/battle-mode", "/battle", "/battle-room",
                                 "/events", "/bidding", "/contest", "/contest-problem",

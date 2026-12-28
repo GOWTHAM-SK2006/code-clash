@@ -336,6 +336,12 @@ class CodeClashApplicationTests {
         mockMvc.perform(MockMvcRequestBuilders.get("/api/events"))
                 .andExpect(MockMvcResultMatchers.status().isOk());
 
+        mockMvc.perform(MockMvcRequestBuilders.get("/images/1v1-battle.png"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/images/2v2-team.png"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+
         // Private endpoints remain strictly protected
         mockMvc.perform(MockMvcRequestBuilders.post("/api/events/1/bid"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
