@@ -2,7 +2,28 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
-import { AlertCircle, ArrowRight, Monitor, Play, Trophy, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Code2,
+  Copy,
+  Crown,
+  FileInput,
+  FileOutput,
+  FlaskConical,
+  Maximize2,
+  Minimize2,
+  Monitor,
+  Moon,
+  Play,
+  Settings,
+  Sun,
+  Swords,
+  Timer,
+  Trophy,
+  X,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import MonacoEditor from '../components/MonacoEditor';
 import { api, API_BASE, WS_BASE } from '../services/api';
@@ -182,6 +203,82 @@ function BattleTermsCrest() {
   );
 }
 
+function RoomHeaderShield() {
+  return (
+    <svg width="166" height="66" viewBox="0 0 180 72" fill="none" aria-hidden="true" className="cc-brx-crest-svg">
+      <defs>
+        <linearGradient id="brxLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFE066" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id="brxShield" x1="68" y1="6" x2="112" y2="66" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="55%" stopColor="#8148E8" />
+          <stop offset="100%" stopColor="#5B21B6" />
+        </linearGradient>
+      </defs>
+      <g fill="url(#brxLaurel)">
+        <path d="M56 60 C38 48, 34 32, 42 14" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <ellipse cx="36" cy="46" rx="6" ry="2.8" transform="rotate(-48 36 46)" />
+        <ellipse cx="48" cy="49" rx="5.5" ry="2.5" transform="rotate(24 48 49)" />
+        <ellipse cx="34" cy="34" rx="6.2" ry="2.9" transform="rotate(-32 34 34)" />
+        <ellipse cx="45" cy="38" rx="5.5" ry="2.5" transform="rotate(34 45 38)" />
+        <ellipse cx="36" cy="22" rx="6" ry="2.8" transform="rotate(-16 36 22)" />
+        <ellipse cx="46" cy="26" rx="5" ry="2.4" transform="rotate(42 46 26)" />
+      </g>
+      <g transform="translate(180 0) scale(-1 1)" fill="url(#brxLaurel)">
+        <path d="M56 60 C38 48, 34 32, 42 14" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <ellipse cx="36" cy="46" rx="6" ry="2.8" transform="rotate(-48 36 46)" />
+        <ellipse cx="48" cy="49" rx="5.5" ry="2.5" transform="rotate(24 48 49)" />
+        <ellipse cx="34" cy="34" rx="6.2" ry="2.9" transform="rotate(-32 34 34)" />
+        <ellipse cx="45" cy="38" rx="5.5" ry="2.5" transform="rotate(34 45 38)" />
+        <ellipse cx="36" cy="22" rx="6" ry="2.8" transform="rotate(-16 36 22)" />
+        <ellipse cx="46" cy="26" rx="5" ry="2.4" transform="rotate(42 46 26)" />
+      </g>
+      <path
+        d="M90 6 L118 16 V36 C118 52 106 62 90 68 C74 62 62 52 62 36 V16 L90 6 Z"
+        fill="url(#brxShield)"
+        stroke="#F59E0B"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      <path d="M74 21 L80 21 L101 42 L96 47 L74 26 Z" fill="#FFFFFF" />
+      <rect x="93" y="40" width="14" height="3.8" rx="1.9" transform="rotate(-45 100 41.9)" fill="#FBBF24" />
+      <path d="M106 21 L100 21 L79 42 L84 47 L106 26 Z" fill="#F8FAFC" />
+      <rect x="73" y="40" width="14" height="3.8" rx="1.9" transform="rotate(45 80 41.9)" fill="#FBBF24" />
+    </svg>
+  );
+}
+
+function RoomVsShield() {
+  return (
+    <div className="cc-brx-vs" aria-hidden="true">
+      <svg width="68" height="76" viewBox="0 0 88 98" fill="none">
+        <defs>
+          <linearGradient id="brxVsFill" x1="12" y1="8" x2="76" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FF9E2C" />
+            <stop offset="52%" stopColor="#EA4C00" />
+            <stop offset="100%" stopColor="#B91C1C" />
+          </linearGradient>
+          <linearGradient id="brxVsRim" x1="12" y1="6" x2="76" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="55%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#FDBA74" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M44 6 L78 19 V49 C78 70 62 84 44 92 C26 84 10 70 10 49 V19 L44 6 Z"
+          fill="url(#brxVsFill)"
+          stroke="url(#brxVsRim)"
+          strokeWidth="4.6"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>VS</span>
+    </div>
+  );
+}
+
 function TermsBrandBolt() {
   return (
     <svg width="18" height="20" viewBox="0 0 24 28" fill="none" aria-hidden="true">
@@ -317,6 +414,14 @@ export default function BattleRoomPage() {
   const [startingTerms, setStartingTerms] = useState(false);
   const [confirmExitTerms, setConfirmExitTerms] = useState(false);
   const [fullscreenWarning, setFullscreenWarning] = useState(false);
+  const [editorExpanded, setEditorExpanded] = useState(false);
+  const [editorTheme, setEditorTheme] = useState('dark');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editorFontSize, setEditorFontSize] = useState(15);
+  const [editorWordWrap, setEditorWordWrap] = useState('off');
+  const [editorTabSize, setEditorTabSize] = useState(4);
+  const [copiedKey, setCopiedKey] = useState(null);
+  const [sentEmojiTip, setSentEmojiTip] = useState('');
 
   const [battle, setBattle] = useState(null);
   const [participants, setParticipants] = useState([]);
@@ -596,22 +701,15 @@ export default function BattleRoomPage() {
     };
   }, [termsAccepted, battleId, resultData, showResult, navigate]);
 
-  // 2v2 WebSocket sync
+  // WebSocket real-time sync (emoji & status for all modes; code sync for 2v2 teams)
   useEffect(() => {
-    if (!termsAccepted || !battle || battle.mode !== '2v2') return;
+    if (!termsAccepted || !battle || !battleId) return;
 
     const client = new Client({
       webSocketFactory: () => new SockJS(WS_BASE),
       reconnectDelay: 5000,
       debug: () => {},
       onConnect: () => {
-        client.subscribe(`/topic/battle/${battleId}/code`, (msg) => {
-          const data = JSON.parse(msg.body);
-          if (data.teamId === userTeamIdRef.current && data.sender !== user?.username) {
-            setCode(data.code || '');
-            if (data.language) setLanguage(data.language);
-          }
-        });
         client.subscribe(`/topic/battle/${battleId}/status`, (msg) => {
           const data = JSON.parse(msg.body);
           if (data.status === 'FINISHED' || data.status === 'CANCELLED') {
@@ -634,14 +732,23 @@ export default function BattleRoomPage() {
             }, 2400);
           } catch {}
         });
-        if (userTeamIdRef.current) {
-          client.subscribe(`/topic/battle/${battleId}/team/${userTeamIdRef.current}/code`, (msg) => {
+        if (battle.mode === '2v2') {
+          client.subscribe(`/topic/battle/${battleId}/code`, (msg) => {
             const data = JSON.parse(msg.body);
-            if (data.sender !== user?.username) {
+            if (data.teamId === userTeamIdRef.current && data.sender !== user?.username) {
               setCode(data.code || '');
               if (data.language) setLanguage(data.language);
             }
           });
+          if (userTeamIdRef.current) {
+            client.subscribe(`/topic/battle/${battleId}/team/${userTeamIdRef.current}/code`, (msg) => {
+              const data = JSON.parse(msg.body);
+              if (data.sender !== user?.username) {
+                setCode(data.code || '');
+                if (data.language) setLanguage(data.language);
+              }
+            });
+          }
         }
       },
     });
@@ -772,268 +879,447 @@ export default function BattleRoomPage() {
     emojiCooldownRef.current = now;
     try {
       await api.sendBattleEmoji(battleId, emoji);
+      setSentEmojiTip(emoji);
+      setTimeout(() => setSentEmojiTip((cur) => (cur === emoji ? '' : cur)), 1100);
+    } catch {}
+  };
+
+  const handleCopyText = async (text, key) => {
+    try {
+      await navigator.clipboard.writeText(String(text ?? ''));
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((cur) => (cur === key ? null : cur)), 1400);
     } catch {}
   };
 
   const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0');
   const ss = String(timeLeft % 60).padStart(2, '0');
+  const isLowTime = timeLeft > 0 && timeLeft <= 60;
 
+  const is2v2 = battle?.mode === '2v2';
   const team1 = participants.filter((p) => p.teamId === 1);
   const team2 = participants.filter((p) => p.teamId === 2);
-  const p1 = battle?.mode === '2v2' ? team1[0] : participants[0];
-  const p1Partner = battle?.mode === '2v2' ? team1[1] : null;
-  const p2 = battle?.mode === '2v2' ? team2[0] : participants[1];
-  const p2Partner = battle?.mode === '2v2' ? team2[1] : null;
+  const p1 = is2v2 ? team1[0] : participants[0];
+  const p1Partner = is2v2 ? team1[1] : null;
+  const p2 = is2v2 ? team2[0] : participants[1];
+  const p2Partner = is2v2 ? team2[1] : null;
 
+  const p1Name = p1?.user?.displayName || p1?.user?.username || 'Player 1';
+  const p2Name = p2?.user?.displayName || p2?.user?.username || 'Opponent';
   const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
+  const sampleCases = testcases.map((tc, idx) => ({ ...tc, idx })).filter((tc) => tc.sample !== false);
+  const diffLabel = battle?.problem?.difficulty || 'Easy';
+  const diffKey = String(diffLabel).toLowerCase();
 
   return (
-    <div className="cc-room-page">
+    <div className="cc-room-page cc-brx-page">
+      {/* Pastel Stadium Glow & Floating </> Pennants */}
+      <div className="cc-brx-stadium" aria-hidden="true">
+        <div className="cc-brx-beam is-left" />
+        <div className="cc-brx-beam is-right" />
+        <div className="cc-brx-pennant is-purple">&lt;/&gt;</div>
+        <div className="cc-brx-pennant is-orange">&lt;/&gt;</div>
+      </div>
+
       <Navbar activePage="battle" />
 
-      <main className="page-content">
-        <div className="container" style={{ maxWidth: '1400px', margin: '0 auto' }}>
-          <div className="text-center font-mono text-4xl font-extrabold text-[#FF6B00] mb-6">
-            {mm}:{ss}
-          </div>
-
-          <div className="relative flex flex-col md:flex-row items-center justify-center gap-6 mb-4">
-            {/* Floating Emoji Reactions Layer */}
-            <div className="cc-emoji-stage" aria-live="polite">
-              {floatingEmojis.map((item) => {
-                const isMine = item.senderId === user?.userId || item.senderUsername === user?.username;
-                return (
-                  <div key={item.id} className={`cc-emoji-float-bubble ${isMine ? 'from-left' : 'from-right'}`}>
-                    <span className="cc-emoji-glyph">{item.emoji}</span>
-                    <span className="cc-emoji-sender">{item.senderName}</span>
-                  </div>
-                );
-              })}
+      <main className="page-content cc-brx-main">
+        <div className="cc-brx-container">
+          {/* Top Battle Arena Hero + Player Cards */}
+          <section className="cc-brx-hero" aria-label="Battle arena status">
+            <div className="cc-brx-side-art is-left" aria-hidden="true">
+              <img
+                src={is2v2 ? '/images/battle-2v2-team-a.png' : '/images/battle-1v1-left-purple.png'}
+                alt=""
+                className="cc-brx-char-img"
+              />
             </div>
-            <div className="flex flex-col gap-2 flex-1 max-w-md w-full">
-              <div className="card flex items-center gap-4 p-4">
-                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
-                  {(p1?.user?.displayName || p1?.user?.username || 'Y')[0].toUpperCase()}
+
+            <div className="cc-brx-center-col">
+              <div className="cc-brx-title-block">
+                <RoomHeaderShield />
+                <h1 className="cc-brx-title">
+                  {is2v2 ? '2 vs 2' : '1 vs 1'} <span>Battle Arena</span>
+                </h1>
+                <p className="cc-brx-subtitle">
+                  Enter the arena, solve the problem faster, and defeat your opponent!
+                </p>
+              </div>
+
+              {/* Player Comparison Row */}
+              <div className="cc-brx-players-row">
+                {/* Floating Emoji Reactions Stage */}
+                <div className="cc-emoji-stage" aria-live="polite">
+                  {floatingEmojis.map((item) => {
+                    const isMine = item.senderId === user?.userId || item.senderUsername === user?.username;
+                    return (
+                      <div key={item.id} className={`cc-emoji-float-bubble ${isMine ? 'from-left' : 'from-right'}`}>
+                        <span className="cc-emoji-glyph">{item.emoji}</span>
+                        <span className="cc-emoji-sender">{item.senderName}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div>
-                  <h3 className="font-bold text-white">{p1?.user?.displayName || p1?.user?.username || 'Player 1'}</h3>
-                  <span className="text-xs text-green-400">● Coding...</span>
+
+                {/* Left Player (Challenger - Purple) */}
+                <div className="cc-brx-team-stack">
+                  <div className="cc-brx-player-card is-challenger">
+                    <div className="cc-brx-avatar-wrap is-purple">
+                      <span className="cc-brx-crown-chip" aria-hidden="true">
+                        <Crown size={12} fill="#FFFFFF" color="#FFFFFF" />
+                      </span>
+                      <div className="cc-brx-avatar is-purple">
+                        {p1?.user?.avatarUrl ? (
+                          <img src={p1.user.avatarUrl} alt={p1Name} className="cc-avatar-img" />
+                        ) : (
+                          <span>{p1Name.charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="cc-brx-player-meta">
+                      <h3>{p1Name}</h3>
+                      <span className="cc-brx-role-pill is-challenger">
+                        <Trophy size={11} aria-hidden="true" /> CHALLENGER
+                      </span>
+                      <span className="cc-brx-coding-status">
+                        <i aria-hidden="true" /> Coding...
+                      </span>
+                    </div>
+                  </div>
+                  {p1Partner && (
+                    <div className="cc-brx-partner-chip is-purple">
+                      <span>{(p1Partner.user?.displayName || p1Partner.user?.username || 'P').charAt(0).toUpperCase()}</span>
+                      <strong>{p1Partner.user?.displayName || p1Partner.user?.username || 'Partner'}</strong>
+                      <small>● Collaborating</small>
+                    </div>
+                  )}
+                </div>
+
+                <RoomVsShield />
+
+                {/* Right Player (Opponent - Orange) */}
+                <div className="cc-brx-team-stack">
+                  <div className="cc-brx-player-card is-opponent">
+                    <div className="cc-brx-avatar-wrap is-orange">
+                      <div className="cc-brx-avatar is-orange">
+                        {p2?.user?.avatarUrl ? (
+                          <img src={p2.user.avatarUrl} alt={p2Name} className="cc-avatar-img" />
+                        ) : (
+                          <span>{p2Name.charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="cc-brx-player-meta">
+                      <h3>{p2Name}</h3>
+                      <span className="cc-brx-role-pill is-opponent">
+                        <Swords size={11} aria-hidden="true" /> OPPONENT
+                      </span>
+                      <span className="cc-brx-coding-status">
+                        <i aria-hidden="true" /> Coding...
+                      </span>
+                    </div>
+                  </div>
+                  {p2Partner && (
+                    <div className="cc-brx-partner-chip is-orange">
+                      <span>{(p2Partner.user?.displayName || p2Partner.user?.username || 'O').charAt(0).toUpperCase()}</span>
+                      <strong>{p2Partner.user?.displayName || p2Partner.user?.username || 'Opponent 2'}</strong>
+                      <small>● Coding</small>
+                    </div>
+                  )}
                 </div>
               </div>
-              {p1Partner && (
-                <div className="card flex items-center gap-4 p-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
-                    {(p1Partner.user?.displayName || p1Partner.user?.username || 'P')[0].toUpperCase()}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-white">
-                      {p1Partner.user?.displayName || p1Partner.user?.username || 'Partner'}
-                    </h3>
-                    <span className="text-xs text-green-400">● Collaborating...</span>
-                  </div>
-                </div>
-              )}
-            </div>
 
-            <div className="w-14 h-14 rounded-full bg-black border-2 border-[#FF6B00] flex items-center justify-center font-black text-[#FF6B00]">
-              VS
-            </div>
-
-            <div className="flex flex-col gap-2 flex-1 max-w-md w-full">
-              <div className="card flex items-center gap-4 p-4">
-                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
-                  {(p2?.user?.displayName || p2?.user?.username || 'O')[0].toUpperCase()}
-                </div>
-                <div>
-                  <h3 className="font-bold text-white">{p2?.user?.displayName || p2?.user?.username || 'Opponent 1'}</h3>
-                  <span className="text-xs text-sky-400">● Coding...</span>
-                </div>
-              </div>
-              {p2Partner && (
-                <div className="card flex items-center gap-4 p-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white">
-                    {(p2Partner.user?.displayName || p2Partner.user?.username || 'O')[0].toUpperCase()}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-white">
-                      {p2Partner.user?.displayName || p2Partner.user?.username || 'Opponent 2'}
-                    </h3>
-                    <span className="text-xs text-sky-400">● Coding...</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Live Emoji Reaction Bar */}
-          <div className="cc-emoji-bar-wrap mb-6">
-            <div className="cc-emoji-bar" role="group" aria-label="Send battle reaction">
-              <span className="cc-emoji-bar-label">React:</span>
-              {BATTLE_EMOJIS.map((em) => (
-                <button
-                  key={em}
-                  type="button"
-                  className="cc-emoji-btn"
-                  onClick={() => handleSendEmoji(em)}
-                  title={`Send ${em}`}
-                >
-                  {em}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <aside className="lg:col-span-4 card p-5 max-h-[800px] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Problem Statement</span>
-                <span className={`badge badge-${(battle?.problem?.difficulty || 'easy').toLowerCase()}`}>
-                  {battle?.problem?.difficulty || 'Easy'}
+              {/* Countdown Timer Pill */}
+              <div className={`cc-brx-timer ${isLowTime ? 'is-low' : ''}`} aria-live="off">
+                <Timer size={18} strokeWidth={2.4} aria-hidden="true" />
+                <span>
+                  {mm} : {ss}
                 </span>
               </div>
 
-              <h2 className="text-xl font-extrabold text-white mb-3">{battle?.problem?.title || 'Problem'}</h2>
-              <p className="text-sm text-gray-300 whitespace-pre-wrap leading-relaxed mb-6">
-                {battle?.problem?.description || ''}
-              </p>
-
-              {(battle?.problem?.inputFormat || battle?.problem?.outputFormat) && (
-                <div className="space-y-3 mb-6">
-                  <div>
-                    <h4 className="text-xs font-bold uppercase text-[#FF6B00] mb-1">Input Format</h4>
-                    <p className="text-xs text-gray-300 bg-white/5 p-3 rounded-lg whitespace-pre-wrap">
-                      {battle.problem.inputFormat || 'Not specified'}
-                    </p>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold uppercase text-[#FF6B00] mb-1">Output Format</h4>
-                    <p className="text-xs text-gray-300 bg-white/5 p-3 rounded-lg whitespace-pre-wrap">
-                      {battle.problem.outputFormat || 'Not specified'}
-                    </p>
-                  </div>
+              {/* Reaction Bar */}
+              <div className="cc-brx-react-wrap">
+                <div className="cc-brx-react-bar" role="group" aria-label="Send battle reaction">
+                  <span className="cc-brx-react-label">REACT:</span>
+                  {BATTLE_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      className={`cc-brx-emoji-btn ${sentEmojiTip === em ? 'is-sent' : ''}`}
+                      onClick={() => handleSendEmoji(em)}
+                      title={`Send ${em}`}
+                      aria-label={`Send ${em} reaction`}
+                    >
+                      {em}
+                    </button>
+                  ))}
                 </div>
-              )}
+                {sentEmojiTip && (
+                  <span className="cc-brx-sent-chip" role="status">
+                    Sent {sentEmojiTip}
+                  </span>
+                )}
+              </div>
+            </div>
 
-              <div>
-                <h4 className="text-xs font-bold uppercase text-gray-400 mb-2">Sample Testcases</h4>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {testcases
-                    .map((tc, idx) => ({ ...tc, idx }))
-                    .filter((tc) => tc.sample !== false)
-                    .map((tc) => (
+            <div className="cc-brx-side-art is-right" aria-hidden="true">
+              <img
+                src={is2v2 ? '/images/battle-2v2-team-b.png' : '/images/battle-1v1-right-orange.png'}
+                alt=""
+                className="cc-brx-char-img"
+              />
+            </div>
+          </section>
+
+          {/* Main Two-Column Coding Battle Workspace */}
+          <section className={`cc-brx-workspace ${editorExpanded ? 'is-expanded' : ''}`}>
+            {/* Left Column – Problem Statement */}
+            <aside className="cc-brx-panel cc-brx-problem">
+              <div className="cc-brx-panel-head">
+                <span className="cc-brx-panel-title">
+                  <span className="cc-brx-tag-icon" aria-hidden="true">
+                    <Code2 size={15} strokeWidth={2.5} />
+                  </span>
+                  PROBLEM STATEMENT
+                </span>
+                <span className={`cc-brx-diff-badge is-${diffKey}`}>{diffLabel}</span>
+              </div>
+
+              <div className="cc-brx-problem-body">
+                <h2 className="cc-brx-problem-title">{battle?.problem?.title || 'Loading problem...'}</h2>
+                <p className="cc-brx-problem-desc">{battle?.problem?.description || ''}</p>
+
+                {(battle?.problem?.inputFormat || battle?.problem?.outputFormat) && (
+                  <div className="cc-brx-io-list">
+                    <div className="cc-brx-io-block">
+                      <h4>
+                        <FileInput size={14} aria-hidden="true" /> INPUT FORMAT
+                      </h4>
+                      <div className="cc-brx-io-box">{battle.problem.inputFormat || 'Not specified'}</div>
+                    </div>
+                    <div className="cc-brx-io-block">
+                      <h4>
+                        <FileOutput size={14} aria-hidden="true" /> OUTPUT FORMAT
+                      </h4>
+                      <div className="cc-brx-io-box">{battle.problem.outputFormat || 'Not specified'}</div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="cc-brx-cases">
+                  <h4>
+                    <FlaskConical size={14} aria-hidden="true" /> SAMPLE TESTCASES
+                  </h4>
+
+                  <div className="cc-brx-case-tabs" role="tablist" aria-label="Sample test cases">
+                    {sampleCases.map((tc) => {
+                      const st = runResults[tc.idx]?.status;
+                      const isActive = tc.idx === selectedTcIndex;
+                      return (
+                        <button
+                          key={tc.idx}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`cc-brx-case-tab ${isActive ? 'active' : ''} ${
+                            st === 'PASSED' ? 'is-pass' : st ? 'is-fail' : ''
+                          }`}
+                          onClick={() => setSelectedTcIndex(tc.idx)}
+                        >
+                          {st === 'PASSED' ? '✓ ' : st ? '✕ ' : ''}
+                          Case {tc.idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="cc-brx-case-box">
+                    <div className="cc-brx-case-row">
+                      <div>
+                        <small>INPUT</small>
+                        <pre>{currentTc.input || '<empty>'}</pre>
+                      </div>
                       <button
-                        key={tc.idx}
                         type="button"
-                        className="btn btn-secondary btn-sm"
-                        style={{
-                          borderColor: tc.idx === selectedTcIndex ? 'var(--accent)' : 'var(--border)',
-                          color: tc.idx === selectedTcIndex ? 'var(--accent)' : undefined,
-                        }}
-                        onClick={() => setSelectedTcIndex(tc.idx)}
+                        className="cc-brx-copy-btn"
+                        aria-label="Copy sample input"
+                        onClick={() => handleCopyText(currentTc.input, `in-${selectedTcIndex}`)}
                       >
-                        {runResults[tc.idx]?.status === 'PASSED'
-                          ? '✅ '
-                          : runResults[tc.idx]?.status
-                          ? '❌ '
-                          : ''}
-                        Case {tc.idx + 1}
+                        {copiedKey === `in-${selectedTcIndex}` ? <Check size={14} /> : <Copy size={14} />}
                       </button>
-                    ))}
-                </div>
-                <div className="bg-black/30 rounded-xl border border-white/10 p-3 space-y-2 text-xs font-mono">
-                  <div>
-                    <span className="text-gray-500 uppercase text-[10px] block">Input</span>
-                    <pre className="whitespace-pre-wrap text-gray-200">{currentTc.input || '<empty>'}</pre>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 uppercase text-[10px] block">Expected Output</span>
-                    <pre className="whitespace-pre-wrap text-green-400">{currentTc.expected || '<empty>'}</pre>
+                    </div>
+                    <div className="cc-brx-case-sep" />
+                    <div className="cc-brx-case-row">
+                      <div>
+                        <small>EXPECTED OUTPUT</small>
+                        <pre className="is-expected">{currentTc.expected || '<empty>'}</pre>
+                      </div>
+                      <button
+                        type="button"
+                        className="cc-brx-copy-btn"
+                        aria-label="Copy expected output"
+                        onClick={() => handleCopyText(currentTc.expected, `out-${selectedTcIndex}`)}
+                      >
+                        {copiedKey === `out-${selectedTcIndex}` ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </aside>
 
-            <div className="lg:col-span-8 card p-0 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/5">
-                <div className="flex items-center gap-3">
-                  <span className="badge">Code Editor</span>
+            {/* Right Column – Code Editor IDE */}
+            <div className="cc-brx-panel cc-brx-editor-card">
+              <div className="cc-brx-panel-head cc-brx-editor-head">
+                <div className="cc-brx-editor-left">
+                  <span className="cc-brx-panel-title">
+                    <Code2 size={16} strokeWidth={2.4} className="cc-brx-purple-ico" aria-hidden="true" />
+                    CODE EDITOR
+                  </span>
                   <select
+                    className="cc-brx-lang-select"
+                    aria-label="Select programming language"
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
-                    style={{
-                      background: 'rgba(255,107,0,0.1)',
-                      border: '1px solid rgba(255,107,0,0.3)',
-                      color: '#FF6B00',
-                      fontWeight: 800,
-                      fontSize: '0.75rem',
-                      padding: '0.35rem 0.6rem',
-                      borderRadius: '8px',
-                    }}
                   >
-                    <option value="python" style={{ background: '#1a1a22', color: '#fff' }}>
-                      Python
-                    </option>
-                    <option value="java" style={{ background: '#1a1a22', color: '#fff' }}>
-                      Java
-                    </option>
-                    <option value="c" style={{ background: '#1a1a22', color: '#fff' }}>
-                      C
-                    </option>
-                    <option value="cpp" style={{ background: '#1a1a22', color: '#fff' }}>
-                      C++
-                    </option>
-                    <option value="javascript" style={{ background: '#1a1a22', color: '#fff' }}>
-                      JavaScript
-                    </option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                    <option value="c">C</option>
+                    <option value="cpp">C++</option>
+                    <option value="javascript">JavaScript</option>
                   </select>
+                </div>
+
+                <div className="cc-brx-editor-tools">
+                  <button
+                    type="button"
+                    className="cc-brx-tool-btn"
+                    title={editorExpanded ? 'Restore layout' : 'Expand editor'}
+                    aria-label={editorExpanded ? 'Restore editor layout' : 'Expand editor'}
+                    onClick={() => setEditorExpanded((v) => !v)}
+                  >
+                    {editorExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                  </button>
+
+                  <div className="cc-brx-settings-wrap">
+                    <button
+                      type="button"
+                      className={`cc-brx-tool-btn ${settingsOpen ? 'active' : ''}`}
+                      title="Editor settings"
+                      aria-label="Editor settings"
+                      aria-expanded={settingsOpen}
+                      onClick={() => setSettingsOpen((v) => !v)}
+                    >
+                      <Settings size={16} />
+                    </button>
+                    {settingsOpen && (
+                      <div className="cc-brx-settings-pop" role="dialog" aria-label="Editor settings">
+                        <label>
+                          <span>Font Size</span>
+                          <select
+                            value={editorFontSize}
+                            onChange={(e) => setEditorFontSize(Number(e.target.value))}
+                          >
+                            <option value={14}>14 px</option>
+                            <option value={15}>15 px</option>
+                            <option value={16}>16 px</option>
+                            <option value={18}>18 px</option>
+                            <option value={20}>20 px</option>
+                          </select>
+                        </label>
+                        <label>
+                          <span>Word Wrap</span>
+                          <select value={editorWordWrap} onChange={(e) => setEditorWordWrap(e.target.value)}>
+                            <option value="off">Off</option>
+                            <option value="on">On</option>
+                          </select>
+                        </label>
+                        <label>
+                          <span>Tab Size</span>
+                          <select
+                            value={editorTabSize}
+                            onChange={(e) => setEditorTabSize(Number(e.target.value))}
+                          >
+                            <option value={2}>2 spaces</option>
+                            <option value={4}>4 spaces</option>
+                          </select>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cc-brx-tool-btn"
+                    title={editorTheme === 'dark' ? 'Switch editor to light' : 'Switch editor to dark'}
+                    aria-label="Toggle editor theme"
+                    onClick={() => setEditorTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  >
+                    {editorTheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+                  </button>
                 </div>
               </div>
 
-              <MonacoEditor
-                value={code}
-                language={language}
-                height="560px"
-                onChange={handleCodeChange}
-                onRun={runBattleCode}
-                onSubmit={submitBattleSolution}
-              />
+              <div className="cc-brx-monaco-wrap">
+                <MonacoEditor
+                  value={code}
+                  language={language}
+                  height={editorExpanded ? '66vh' : '500px'}
+                  themeOverride={editorTheme}
+                  fontSize={editorFontSize}
+                  wordWrap={editorWordWrap}
+                  tabSize={editorTabSize}
+                  onChange={handleCodeChange}
+                  onRun={runBattleCode}
+                  onSubmit={submitBattleSolution}
+                />
+              </div>
 
-              <div className="flex flex-wrap gap-3 p-4 border-t border-white/10 bg-black/30">
-                <button type="button" className="btn btn-secondary" disabled={running} onClick={runBattleCode}>
-                  {running ? 'Running...' : '▶ Run Code'}
-                </button>
-                <button type="button" className="btn btn-primary" onClick={submitBattleSolution}>
-                  ⚡ Submit Solution
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={cancelMatch}>
-                  ❌ Cancel Match
-                </button>
+              <div className="cc-brx-editor-footer">
+                <div className="cc-brx-footer-btns">
+                  <button
+                    type="button"
+                    className="cc-brx-btn-run"
+                    disabled={running}
+                    onClick={runBattleCode}
+                  >
+                    <Play size={15} fill="currentColor" aria-hidden="true" />
+                    <span>{running ? 'Running...' : 'Run Code'}</span>
+                  </button>
+
+                  <button type="button" className="cc-brx-btn-submit" onClick={submitBattleSolution}>
+                    <Code2 size={16} strokeWidth={2.4} aria-hidden="true" />
+                    <span>Submit Solution</span>
+                  </button>
+
+                  <button type="button" className="cc-brx-btn-cancel" onClick={cancelMatch}>
+                    <X size={15} strokeWidth={2.6} aria-hidden="true" />
+                    <span>Cancel Match</span>
+                  </button>
+                </div>
+
+                <div className="cc-brx-shortcut-hint">
+                  <kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run · <kbd>Ctrl</kbd> + <kbd>S</kbd> Submit
+                </div>
               </div>
 
               {runSummary && (
-                <div className="p-4 border-t border-white/10 bg-black/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <h4
-                        className="font-extrabold text-base"
-                        style={{ color: runSummary.allPassed ? 'var(--success)' : 'var(--danger)' }}
-                      >
-                        {runSummary.allPassed
-                          ? 'Accepted'
-                          : runSummary.failureNo
-                          ? `Failed (Test Case #${runSummary.failureNo})`
-                          : 'Failed'}
-                      </h4>
-                      <p className="text-xs text-gray-400">Runtime: {runSummary.runtimeMs} ms</p>
-                    </div>
+                <div className={`cc-brx-result-box ${runSummary.allPassed ? 'is-pass' : 'is-fail'}`}>
+                  <div className="cc-brx-result-head">
+                    <h4>
+                      {runSummary.allPassed
+                        ? 'Accepted — All Sample Cases Passed'
+                        : runSummary.failureNo
+                        ? `Failed (Test Case #${runSummary.failureNo})`
+                        : 'Execution Failed'}
+                    </h4>
+                    <span>Runtime: {runSummary.runtimeMs} ms</span>
                   </div>
-                  <pre className="bg-black/40 rounded-lg p-3 font-mono text-xs text-gray-200 max-h-48 overflow-y-auto whitespace-pre-wrap">
-                    {runOutputText}
-                  </pre>
+                  <pre>{runOutputText}</pre>
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
       </main>
 

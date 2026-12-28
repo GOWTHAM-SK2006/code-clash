@@ -51,6 +51,10 @@ export default function MonacoEditor({
   value = '',
   language = 'python',
   height = '600px',
+  themeOverride = null,
+  fontSize = 15,
+  wordWrap = 'off',
+  tabSize = 4,
   onChange,
   onRun,
   onSubmit,
@@ -59,6 +63,7 @@ export default function MonacoEditor({
   const editorRef = useRef(null);
   const isRemoteRef = useRef(false);
   const { theme } = useTheme();
+  const effectiveTheme = themeOverride || theme;
   const onChangeRef = useRef(onChange);
   const onRunRef = useRef(onRun);
   const onSubmitRef = useRef(onSubmit);
@@ -84,12 +89,12 @@ export default function MonacoEditor({
             { token: 'comment', foreground: '8A8A8A', fontStyle: 'italic' },
           ],
           colors: {
-            'editor.background': '#0D0D0D',
-            'editorLineNumber.foreground': '#7A7A7A',
-            'editorLineNumber.activeForeground': '#FF7A18',
-            'editor.lineHighlightBackground': '#1A1A1A',
-            'editorCursor.foreground': '#FF7A18',
-            'editor.selectionBackground': '#FF7A1833',
+            'editor.background': '#131826',
+            'editorLineNumber.foreground': '#63708C',
+            'editorLineNumber.activeForeground': '#FF8C32',
+            'editor.lineHighlightBackground': '#1C2336',
+            'editorCursor.foreground': '#FF7900',
+            'editor.selectionBackground': '#8148E844',
           },
         });
       } catch {}
@@ -97,8 +102,8 @@ export default function MonacoEditor({
       const editor = monaco.editor.create(containerRef.current, {
         value: value || '',
         language: normalizeMonacoLang(language),
-        theme: theme === 'light' ? 'vs' : 'codeclash-dark',
-        fontSize: 16,
+        theme: effectiveTheme === 'light' ? 'vs' : 'codeclash-dark',
+        fontSize,
         minimap: { enabled: false },
         automaticLayout: true,
         lineNumbers: 'on',
@@ -106,7 +111,8 @@ export default function MonacoEditor({
         autoClosingBrackets: 'always',
         autoClosingQuotes: 'always',
         autoIndent: 'full',
-        tabSize: 4,
+        wordWrap,
+        tabSize,
         insertSpaces: true,
         quickSuggestions: true,
         suggestOnTriggerCharacters: true,
@@ -141,9 +147,19 @@ export default function MonacoEditor({
 
   useEffect(() => {
     if (window.monaco?.editor && editorRef.current) {
-      window.monaco.editor.setTheme(theme === 'light' ? 'vs' : 'codeclash-dark');
+      window.monaco.editor.setTheme(effectiveTheme === 'light' ? 'vs' : 'codeclash-dark');
     }
-  }, [theme]);
+  }, [effectiveTheme]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.updateOptions({ fontSize, wordWrap, tabSize });
+    const model = editor.getModel();
+    if (model) {
+      model.updateOptions({ tabSize });
+    }
+  }, [fontSize, wordWrap, tabSize]);
 
   useEffect(() => {
     const editor = editorRef.current;
