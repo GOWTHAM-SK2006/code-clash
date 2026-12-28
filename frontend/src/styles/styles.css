@@ -20695,7 +20695,7 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   left: 0;
   right: 0;
   z-index: 1000;
-  padding: 10px 24px 0;
+  padding: 0;
   pointer-events: none;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -20714,38 +20714,37 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 .cc-nbx-container {
   position: relative;
   z-index: 999;
-  max-width: 1380px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   pointer-events: none;
 }
 
-/* Reset inherited .navbar full-width bar rules for the floating pill */
+/* Reset inherited .navbar rules for full-width edge-to-edge bar */
 .navbar.cc-nbx {
   position: relative;
   top: auto;
   left: auto;
   right: auto;
   width: 100%;
-  height: 60px;
-  padding: 0 14px 0 24px;
-  border-radius: 9999px;
+  height: 64px;
+  padding: 0 28px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   pointer-events: auto;
   isolation: isolate;
-  background: rgba(18, 20, 30, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(18, 20, 30, 0.94);
+  border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.11);
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
-    -12px 10px 28px -14px rgba(129, 72, 232, 0.34),
-    12px -6px 26px -14px rgba(129, 72, 232, 0.26),
-    10px 10px 26px -14px rgba(255, 121, 0, 0.32),
-    0 10px 28px -12px rgba(0, 0, 0, 0.55);
+    0 8px 28px -12px rgba(129, 72, 232, 0.28),
+    0 8px 24px -12px rgba(255, 121, 0, 0.22),
+    0 6px 24px -10px rgba(0, 0, 0, 0.55);
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -20762,19 +20761,19 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 }
 
 .navbar.cc-nbx::before {
-  left: -8px;
-  bottom: -6px;
-  width: 140px;
-  height: 44px;
-  background: radial-gradient(ellipse at center, rgba(147, 102, 255, 0.45), transparent 72%);
+  left: 0;
+  bottom: -4px;
+  width: 220px;
+  height: 22px;
+  background: radial-gradient(ellipse at 20% 50%, rgba(147, 102, 255, 0.35), transparent 72%);
 }
 
 .navbar.cc-nbx::after {
-  right: -8px;
-  top: -6px;
-  width: 170px;
-  height: 48px;
-  background: radial-gradient(ellipse at 65% 40%, rgba(168, 120, 255, 0.42), rgba(255, 121, 0, 0.28) 55%, transparent 78%);
+  right: 0;
+  bottom: -4px;
+  width: 240px;
+  height: 22px;
+  background: radial-gradient(ellipse at 80% 50%, rgba(168, 120, 255, 0.28), rgba(255, 121, 0, 0.26) 55%, transparent 78%);
 }
 
 /* Brand Logo */
@@ -21076,7 +21075,7 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 }
 
 .cc-nbx-drawer {
-  margin-top: 10px;
+  margin: 10px 12px 0;
   padding: 14px;
   border-radius: 22px;
   pointer-events: auto;
@@ -21224,14 +21223,13 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
    ===================================================================== */
 
 [data-theme="light"] .navbar.cc-nbx {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(226, 224, 240, 0.95);
+  background: rgba(255, 255, 255, 0.97);
+  border: 0;
   border-bottom: 1px solid rgba(226, 224, 240, 0.95);
   box-shadow:
-    -14px 12px 28px -14px rgba(139, 92, 246, 0.28),
-    16px -8px 28px -14px rgba(167, 139, 250, 0.32),
-    12px 12px 28px -14px rgba(255, 121, 0, 0.24),
-    0 8px 28px -10px rgba(21, 27, 57, 0.08);
+    0 6px 24px -10px rgba(139, 92, 246, 0.18),
+    0 6px 22px -12px rgba(255, 121, 0, 0.14),
+    0 4px 18px -8px rgba(21, 27, 57, 0.07);
 }
 
 [data-theme="light"] .navbar.cc-nbx::before {
@@ -21404,11 +21402,11 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 /* Tablet */
 @media (max-width: 1120px) {
   .cc-nbx-shell {
-    padding: 10px 14px 0;
+    padding: 0;
   }
 
   .navbar.cc-nbx {
-    padding: 0 12px 0 18px;
+    padding: 0 18px;
     gap: 10px;
   }
 
@@ -21436,12 +21434,12 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 /* Mobile / Compact Tablet Portrait */
 @media (max-width: 880px) {
   .cc-nbx-shell {
-    padding: 8px 12px 0;
+    padding: 0;
   }
 
   .navbar.cc-nbx {
-    height: 56px;
-    padding: 0 10px 0 16px;
+    height: 58px;
+    padding: 0 14px;
     gap: 8px;
   }
 
