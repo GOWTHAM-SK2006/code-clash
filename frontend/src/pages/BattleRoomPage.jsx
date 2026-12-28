@@ -4,14 +4,17 @@ import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Check,
+  Clock,
   Code2,
   Copy,
   Crown,
   FileInput,
   FileOutput,
   FlaskConical,
+  Home,
   Maximize2,
   Minimize2,
   Monitor,
@@ -366,6 +369,147 @@ function FullscreenExitArt() {
   );
 }
 
+function VictoryTrophyArt() {
+  return (
+    <svg
+      className="cc-res-art-svg"
+      width="280"
+      height="156"
+      viewBox="0 0 280 156"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id="resRayGlow" cx="50%" cy="46%" r="50%">
+          <stop offset="0%" stopColor="#FFE57F" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#FF9E2C" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#FF9E2C" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="resTrophy" x1="108" y1="36" x2="172" y2="112" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF08A" />
+          <stop offset="48%" stopColor="#FFB020" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+        <linearGradient id="resCrown" x1="118" y1="6" x2="162" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF29C" />
+          <stop offset="55%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id="resLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFE066" />
+          <stop offset="100%" stopColor="#EA8C00" />
+        </linearGradient>
+        <linearGradient id="resRibbon" x1="56" y1="116" x2="224" y2="138" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#7C3AED" />
+          <stop offset="50%" stopColor="#A855F7" />
+          <stop offset="100%" stopColor="#6D28D9" />
+        </linearGradient>
+      </defs>
+
+      {/* Golden Sunburst Glow */}
+      <circle cx="140" cy="70" r="68" fill="url(#resRayGlow)" />
+
+      {/* Purple Ribbon Banner */}
+      <path d="M58 106 L96 112 L94 134 L54 128 L66 117 Z" fill="url(#resRibbon)" />
+      <path d="M222 106 L184 112 L186 134 L226 128 L214 117 Z" fill="url(#resRibbon)" />
+
+      {/* Left Golden Laurel */}
+      <g fill="url(#resLaurel)">
+        <path d="M98 118 C72 102, 64 78, 76 48" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        <ellipse cx="67" cy="96" rx="9" ry="4.2" transform="rotate(-48 67 96)" />
+        <ellipse cx="86" cy="100" rx="8" ry="3.8" transform="rotate(24 86 100)" />
+        <ellipse cx="63" cy="78" rx="9.5" ry="4.4" transform="rotate(-32 63 78)" />
+        <ellipse cx="82" cy="83" rx="8.2" ry="3.8" transform="rotate(34 82 83)" />
+        <ellipse cx="66" cy="60" rx="9" ry="4.2" transform="rotate(-16 66 60)" />
+        <ellipse cx="84" cy="66" rx="7.8" ry="3.6" transform="rotate(42 84 66)" />
+        <ellipse cx="75" cy="48" rx="8" ry="3.6" transform="rotate(26 75 48)" />
+      </g>
+
+      {/* Right Golden Laurel */}
+      <g transform="translate(280 0) scale(-1 1)" fill="url(#resLaurel)">
+        <path d="M98 118 C72 102, 64 78, 76 48" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        <ellipse cx="67" cy="96" rx="9" ry="4.2" transform="rotate(-48 67 96)" />
+        <ellipse cx="86" cy="100" rx="8" ry="3.8" transform="rotate(24 86 100)" />
+        <ellipse cx="63" cy="78" rx="9.5" ry="4.4" transform="rotate(-32 63 78)" />
+        <ellipse cx="82" cy="83" rx="8.2" ry="3.8" transform="rotate(34 82 83)" />
+        <ellipse cx="66" cy="60" rx="9" ry="4.2" transform="rotate(-16 66 60)" />
+        <ellipse cx="84" cy="66" rx="7.8" ry="3.6" transform="rotate(42 84 66)" />
+        <ellipse cx="75" cy="48" rx="8" ry="3.6" transform="rotate(26 75 48)" />
+      </g>
+
+      {/* Floating Royal Crown */}
+      <g className="cc-res-crown">
+        <path
+          d="M118 32 L122 14 L133 23 L140 8 L147 23 L158 14 L162 32 Z"
+          fill="url(#resCrown)"
+          stroke="#B45309"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <rect x="118" y="29" width="44" height="5.5" rx="2.75" fill="#F59E0B" stroke="#B45309" strokeWidth="1.3" />
+        <circle cx="122" cy="13" r="2.6" fill="#FEF08A" />
+        <circle cx="140" cy="7" r="3.2" fill="#FEF08A" />
+        <circle cx="158" cy="13" r="2.6" fill="#FEF08A" />
+      </g>
+
+      {/* Golden Trophy Handles */}
+      <path d="M108 54 C90 54 90 80 112 83" fill="none" stroke="#F59E0B" strokeWidth="6" strokeLinecap="round" />
+      <path d="M172 54 C190 54 190 80 168 83" fill="none" stroke="#F59E0B" strokeWidth="6" strokeLinecap="round" />
+
+      {/* Trophy Cup */}
+      <path
+        d="M108 42 H172 V74 C172 95 158 108 140 108 C122 108 108 95 108 74 Z"
+        fill="url(#resTrophy)"
+        stroke="#B45309"
+        strokeWidth="2.2"
+      />
+      <rect x="103" y="38" width="74" height="9" rx="4.5" fill="#FFE066" stroke="#B45309" strokeWidth="1.8" />
+      <path d="M116 52 H125 V72 C125 84 128 91 131 94" stroke="#FFFBEB" strokeWidth="4" strokeLinecap="round" opacity="0.48" />
+
+      {/* Trophy Star */}
+      <path
+        d="M140 57 l4.4 9 9.9 1.4-7.2 7 1.7 9.9-8.8-4.6-8.8 4.6 1.7-9.9-7.2-7 9.9-1.4z"
+        fill="#FFFBEB"
+        stroke="#D97706"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Trophy Pedestal */}
+      <rect x="132" y="108" width="16" height="16" rx="3" fill="#D97706" />
+      <rect x="115" y="122" width="50" height="10" rx="5" fill="#F59E0B" stroke="#B45309" strokeWidth="1.8" />
+      <rect x="106" y="131" width="68" height="11" rx="5.5" fill="#92400E" stroke="#78350F" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function CoinStackIcon() {
+  return (
+    <svg width="26" height="24" viewBox="0 0 26 24" fill="none" aria-hidden="true">
+      <ellipse cx="13" cy="18.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="17" rx="10" ry="3.8" fill="#FBBF24" />
+      <ellipse cx="13" cy="13.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="12" rx="10" ry="3.8" fill="#FCD34D" />
+      <ellipse cx="13" cy="8.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="7" rx="10" ry="3.8" fill="#FFE87C" />
+      <ellipse cx="13" cy="7" rx="6.5" ry="2.2" stroke="#D97706" strokeWidth="1.1" />
+    </svg>
+  );
+}
+
+const RES_CONFETTI = [
+  { x: '-165px', y: '-10px', r: '36deg', c: '#FBBF24', d: '0.02s', s: '9px' },
+  { x: '-140px', y: '56px', r: '-42deg', c: '#8148E8', d: '0.08s', s: '8px' },
+  { x: '-190px', y: '24px', r: '24deg', c: '#FF7900', d: '0.05s', s: '10px' },
+  { x: '-110px', y: '-36px', r: '-55deg', c: '#C084FC', d: '0.1s', s: '7px' },
+  { x: '165px', y: '-8px', r: '-38deg', c: '#FBBF24', d: '0.04s', s: '9px' },
+  { x: '142px', y: '58px', r: '46deg', c: '#8148E8', d: '0.09s', s: '8px' },
+  { x: '190px', y: '22px', r: '-26deg', c: '#FF7900', d: '0.06s', s: '10px' },
+  { x: '112px', y: '-38px', r: '52deg', c: '#38BDF8', d: '0.11s', s: '7px' },
+  { x: '-72px', y: '-48px', r: '20deg', c: '#FF9E2C', d: '0.07s', s: '8px' },
+  { x: '74px', y: '-50px', r: '-22deg', c: '#A855F7', d: '0.12s', s: '8px' },
+];
+
 function TermsBrandBolt() {
   return (
     <svg width="18" height="20" viewBox="0 0 24 28" fill="none" aria-hidden="true">
@@ -541,9 +685,16 @@ export default function BattleRoomPage() {
     resultShown: false,
   });
   const userTeamIdRef = useRef(null);
+  const battleDiffRef = useRef(null);
   const stompRef = useRef(null);
   const lastSyncRef = useRef(0);
   const syncTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (battle?.problem?.difficulty) {
+      battleDiffRef.current = battle.problem.difficulty;
+    }
+  }, [battle?.problem?.difficulty]);
 
   useEffect(() => {
     if (!battleId) {
@@ -573,32 +724,44 @@ export default function BattleRoomPage() {
         : res.winnerId === user?.userId;
       const isDraw = (res.status === 'CANCELLED' || res.status === 'FINISHED') && !res.winnerId && !res.winningTeamId;
 
+      const diff = res.problem?.difficulty || battleDiffRef.current;
+      const entryFee = diff === 'Hard' ? 30 : diff === 'Medium' ? 20 : 15;
+
       let theme = 'theme-accent';
+      let kind = 'draw';
       let icon = '⏱️';
-      let title = 'Result';
-      let desc = 'Match completed.';
+      let title = 'DRAW';
+      let desc = 'No team completed the mission.';
+      let coinLabel = '';
 
       if (isWinner) {
+        const reward = Number.isFinite(Number(res.rewardCoins))
+          ? Number(res.rewardCoins)
+          : entryFee * 2;
         theme = 'theme-success';
+        kind = 'win';
         icon = '🏆';
-        title = 'YOU WIN';
-        const reward = res.problem?.difficulty === 'Hard' ? 60 : res.problem?.difficulty === 'Medium' ? 40 : 30;
+        title = 'YOU WIN!';
         desc = `Mission Secured! +${reward} Coins awarded.`;
+        coinLabel = `+${reward} Coins`;
         playVictorySound();
       } else if (isDraw) {
         theme = 'theme-accent';
+        kind = 'draw';
         icon = '⏱️';
         title = 'DRAW';
         desc = 'No team completed the mission.';
+        coinLabel = `+${entryFee} Coins Refunded`;
       } else {
         theme = 'theme-danger';
+        kind = 'loss';
         icon = '💀';
         title = 'DEFEAT';
         desc = 'Mission failed. Opponent secured the objective.';
         playDefeatSound();
       }
 
-      setResultData({ theme, icon, title, desc });
+      setResultData({ theme, kind, icon, title, desc, coinLabel });
     },
     [user]
   );
@@ -1658,46 +1821,128 @@ export default function BattleRoomPage() {
       )}
 
       {resultData && !fsViolation && (
-        <div className="cc-result-backdrop">
-          <div className={`cc-result-card ${resultData.theme}`}>
-            {resultData.theme === 'result-win' && (
-              <div className="cc-confetti-layer" aria-hidden="true">
-                {Array.from({ length: 14 }).map((_, idx) => (
-                  <span key={idx} className={`cc-confetti-piece cc-confetti-${idx % 5}`}></span>
+        <div className="cc-res-backdrop" role="dialog" aria-modal="true" aria-labelledby="ccResultHeading">
+          <div className={`cc-res-shell is-${resultData.kind || 'draw'}`}>
+            {/* Confetti Celebration (ONLY on genuine win) */}
+            {resultData.kind === 'win' && (
+              <div className="cc-res-confetti" aria-hidden="true">
+                {RES_CONFETTI.map((p, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      '--rc-x': p.x,
+                      '--rc-y': p.y,
+                      '--rc-r': p.r,
+                      '--rc-c': p.c,
+                      '--rc-d': p.d,
+                      '--rc-s': p.s,
+                    }}
+                  />
                 ))}
               </div>
             )}
 
-            <div className="cc-result-icon-wrap">
-              <div className="cc-result-ring"></div>
-              <div className="cc-result-icon">{resultData.icon}</div>
+            {/* Floating Top Art */}
+            <div className="cc-res-art-wrap" aria-hidden="true">
+              {resultData.kind === 'win' ? (
+                <VictoryTrophyArt />
+              ) : resultData.kind === 'loss' ? (
+                <div className="cc-res-badge-art is-loss">
+                  <Swords size={46} strokeWidth={2.2} />
+                </div>
+              ) : (
+                <div className="cc-res-badge-art is-draw">
+                  <Clock size={46} strokeWidth={2.2} />
+                </div>
+              )}
             </div>
 
-            <div className="cc-result-tag">
-              {resultData.theme === 'result-win'
-                ? '⚡ Victory Achieved'
-                : resultData.theme === 'result-lose'
-                ? '⚔️ Battle Concluded'
-                : '⚠️ Match Ended'}
-            </div>
+            <div className="cc-res-card">
+              <div className="cc-res-body">
+                {/* Decorative corner waves */}
+                <svg className="cc-res-wave-tl" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+                  <path d="M0 0 H145 C120 42, 76 48, 42 82 C20 100, 10 112, 0 120 Z" fill="url(#resWaveTL)" />
+                  <defs>
+                    <linearGradient id="resWaveTL" x1="0" y1="0" x2="150" y2="120" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.62" />
+                      <stop offset="100%" stopColor="#E9D5FF" stopOpacity="0.14" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <svg className="cc-res-wave-bl" viewBox="0 0 160 90" fill="none" aria-hidden="true">
+                  <path d="M0 90 H130 C92 78, 66 56, 36 42 C18 32, 8 18, 0 6 Z" fill="url(#resWaveBL)" />
+                  <defs>
+                    <linearGradient id="resWaveBL" x1="0" y1="10" x2="130" y2="90" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#9333EA" stopOpacity="0.72" />
+                      <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.22" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <svg className="cc-res-wave-br" viewBox="0 0 190 95" fill="none" aria-hidden="true">
+                  <path d="M190 95 H36 C82 86, 114 58, 150 44 C170 36, 182 22, 190 6 Z" fill="url(#resWaveBR)" />
+                  <defs>
+                    <linearGradient id="resWaveBR" x1="40" y1="95" x2="190" y2="6" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.24" />
+                      <stop offset="100%" stopColor="#FF7900" stopOpacity="0.72" />
+                    </linearGradient>
+                  </defs>
+                </svg>
 
-            <h2 className="cc-result-title">{resultData.title}</h2>
-            <p className="cc-result-desc">{resultData.desc}</p>
+                {/* Status Pill */}
+                <div className={`cc-res-pill is-${resultData.kind || 'draw'}`}>
+                  <AlertTriangle size={14} strokeWidth={2.5} aria-hidden="true" />
+                  <span>MATCH ENDED</span>
+                </div>
 
-            <div className="cc-result-timer-wrap">
-              <div className="cc-result-timer-text">Auto-exiting to lobby in {autoExitSec}s...</div>
-              <div className="cc-result-progress-track">
-                <div className="cc-result-progress-fill" style={{ width: `${(autoExitSec / 5) * 100}%` }}></div>
+                {/* Result Heading */}
+                <h2 id="ccResultHeading" className={`cc-res-title is-${resultData.kind || 'draw'}`}>
+                  {resultData.kind === 'win' ? (
+                    <>
+                      YOU <span>WIN!</span>
+                    </>
+                  ) : resultData.kind === 'loss' ? (
+                    <>
+                      YOU <span>LOST</span>
+                    </>
+                  ) : (
+                    <>
+                      MATCH <span>DRAW</span>
+                    </>
+                  )}
+                </h2>
+
+                <p className="cc-res-desc">{resultData.desc}</p>
+
+                {/* Real Coin Reward / Refund Pill */}
+                {resultData.coinLabel && (
+                  <div className={`cc-res-coin-pill is-${resultData.kind}`}>
+                    <CoinStackIcon />
+                    <span>{resultData.coinLabel}</span>
+                  </div>
+                )}
+
+                {/* Auto-exit Countdown + Animated Striped Progress Bar */}
+                <div className="cc-res-timer-wrap">
+                  <div className="cc-res-timer-text">Auto-exiting to lobby in {autoExitSec}s...</div>
+                  <div className="cc-res-progress-track">
+                    <div
+                      className="cc-res-progress-fill"
+                      style={{ width: `${(Math.max(0, Math.min(5, autoExitSec)) / 5) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Large Orange Back to Lobby Button */}
+                <button
+                  type="button"
+                  className="cc-res-cta"
+                  onClick={() => navigate('/battle-mode')}
+                >
+                  <Home size={18} fill="#FFFFFF" color="#FFFFFF" aria-hidden="true" />
+                  <span>Back to Lobby</span>
+                </button>
               </div>
             </div>
-
-            <button
-              type="button"
-              className="btn btn-primary w-full cc-result-cta"
-              onClick={() => navigate('/battle-mode')}
-            >
-              Back to Lobby
-            </button>
           </div>
         </div>
       )}
