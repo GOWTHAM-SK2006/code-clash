@@ -3,15 +3,19 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Bug,
-  CheckCircle2,
+  Check,
+  Code2,
   Coins,
-  Loader2,
+  Crown,
   Lock,
+  Radio,
   RotateCcw,
+  Swords,
   Trophy,
   User,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
@@ -256,6 +260,159 @@ function MatchShieldEmblem() {
   );
 }
 
+function CrownShieldSwordsEmblem() {
+  return (
+    <svg width="224" height="114" viewBox="0 0 224 114" fill="none" aria-hidden="true" className="cc-mf-crown-shield">
+      <defs>
+        <linearGradient id="mfCrownGrad" x1="92" y1="6" x2="132" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFE87C" />
+          <stop offset="55%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id="mfShieldGrad" x1="74" y1="22" x2="150" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="48%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#5B21B6" />
+        </linearGradient>
+        <linearGradient id="mfShieldRim" x1="72" y1="20" x2="152" y2="106" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+        <linearGradient id="mfLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id="mfBladeA" x1="86" y1="36" x2="138" y2="86" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#CBD5E1" />
+        </linearGradient>
+      </defs>
+
+      {/* Left Golden Laurel */}
+      <g fill="url(#mfLaurel)">
+        <path d="M64 94 C44 80, 38 60, 48 36" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+        <ellipse cx="40" cy="76" rx="7.5" ry="3.5" transform="rotate(-48 40 76)" />
+        <ellipse cx="55" cy="80" rx="6.5" ry="3.1" transform="rotate(24 55 80)" />
+        <ellipse cx="37" cy="61" rx="8" ry="3.6" transform="rotate(-32 37 61)" />
+        <ellipse cx="51" cy="65" rx="6.5" ry="3.1" transform="rotate(34 51 65)" />
+        <ellipse cx="39" cy="46" rx="7.5" ry="3.4" transform="rotate(-16 39 46)" />
+        <ellipse cx="53" cy="51" rx="6.2" ry="3" transform="rotate(42 53 51)" />
+        <ellipse cx="47" cy="36" rx="6.5" ry="3" transform="rotate(24 47 36)" />
+      </g>
+
+      {/* Right Golden Laurel */}
+      <g transform="translate(224 0) scale(-1 1)" fill="url(#mfLaurel)">
+        <path d="M64 94 C44 80, 38 60, 48 36" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+        <ellipse cx="40" cy="76" rx="7.5" ry="3.5" transform="rotate(-48 40 76)" />
+        <ellipse cx="55" cy="80" rx="6.5" ry="3.1" transform="rotate(24 55 80)" />
+        <ellipse cx="37" cy="61" rx="8" ry="3.6" transform="rotate(-32 37 61)" />
+        <ellipse cx="51" cy="65" rx="6.5" ry="3.1" transform="rotate(34 51 65)" />
+        <ellipse cx="39" cy="46" rx="7.5" ry="3.4" transform="rotate(-16 39 46)" />
+        <ellipse cx="53" cy="51" rx="6.2" ry="3" transform="rotate(42 53 51)" />
+        <ellipse cx="47" cy="36" rx="6.5" ry="3" transform="rotate(24 47 36)" />
+      </g>
+
+      {/* Golden Crown */}
+      <g>
+        <path
+          d="M92 26 L96 10 L106 18 L112 6 L118 18 L128 10 L132 26 Z"
+          fill="url(#mfCrownGrad)"
+          stroke="#B45309"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <rect x="92" y="23" width="40" height="5" rx="2.5" fill="#F59E0B" stroke="#B45309" strokeWidth="1.2" />
+        <circle cx="96" cy="9" r="2.2" fill="#FEF08A" />
+        <circle cx="112" cy="5" r="2.8" fill="#FEF08A" />
+        <circle cx="128" cy="9" r="2.2" fill="#FEF08A" />
+      </g>
+
+      {/* Purple Bevelled Shield */}
+      <path
+        d="M112 24 L149 36 V64 C149 84 132 98 112 106 C92 98 75 84 75 64 V36 L112 24 Z"
+        fill="url(#mfShieldGrad)"
+        stroke="url(#mfShieldRim)"
+        strokeWidth="4.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M112 31 L142 40.5 V63.5 C142 80 128 92 112 99 C96 92 82 80 82 63.5 V40.5 L112 31 Z"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeOpacity="0.28"
+        strokeWidth="2"
+      />
+
+      {/* Crossed Silver Swords */}
+      <g>
+        <path d="M90 42 L98 42 L127 72 L120 79 L90 49 Z" fill="url(#mfBladeA)" stroke="#475569" strokeWidth="1.1" strokeLinejoin="round" />
+        <rect x="117" y="70" width="20" height="5" rx="2.5" transform="rotate(-45 127 72.5)" fill="#FBBF24" stroke="#92400E" strokeWidth="1" />
+        <rect x="126" y="75" width="5.5" height="12" rx="2.4" transform="rotate(-45 128.7 81)" fill="#D97706" />
+        <circle cx="134" cy="86.5" r="3" fill="#FDE047" stroke="#92400E" strokeWidth="1" />
+      </g>
+      <g>
+        <path d="M134 42 L126 42 L97 72 L104 79 L134 49 Z" fill="url(#mfBladeA)" stroke="#475569" strokeWidth="1.1" strokeLinejoin="round" />
+        <rect x="87" y="70" width="20" height="5" rx="2.5" transform="rotate(45 97 72.5)" fill="#FBBF24" stroke="#92400E" strokeWidth="1" />
+        <rect x="92.5" y="75" width="5.5" height="12" rx="2.4" transform="rotate(45 95.2 81)" fill="#D97706" />
+        <circle cx="90" cy="86.5" r="3" fill="#FDE047" stroke="#92400E" strokeWidth="1" />
+      </g>
+    </svg>
+  );
+}
+
+function MatchVsShield() {
+  return (
+    <div className="cc-mf-vs-wrap" aria-hidden="true">
+      <div className="cc-mf-vs-rays" />
+      <svg className="cc-mf-vs-svg" width="88" height="98" viewBox="0 0 88 98" fill="none">
+        <defs>
+          <linearGradient id="mfVsFill" x1="12" y1="8" x2="76" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFB03A" />
+            <stop offset="52%" stopColor="#FF7900" />
+            <stop offset="100%" stopColor="#E64A00" />
+          </linearGradient>
+          <linearGradient id="mfVsRim" x1="12" y1="6" x2="76" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF7D6" />
+            <stop offset="55%" stopColor="#FCD34D" />
+            <stop offset="100%" stopColor="#FF9E44" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M44 6 L78 19 V49 C78 70 62 84 44 92 C26 84 10 70 10 49 V19 L44 6 Z"
+          fill="url(#mfVsFill)"
+          stroke="url(#mfVsRim)"
+          strokeWidth="4.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M44 13 L71 23.5 V48.5 C71 65 58 77 44 84 C30 77 17 65 17 48.5 V23.5 L44 13 Z"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.35"
+          strokeWidth="1.8"
+        />
+      </svg>
+      <span className="cc-mf-vs-text">VS</span>
+    </div>
+  );
+}
+
+const CONFETTI_PIECES = [
+  { x: '-160px', y: '-68px', r: '32deg', c: '#FF7900', d: '0.05s' },
+  { x: '-122px', y: '-104px', r: '-45deg', c: '#8148E8', d: '0.08s' },
+  { x: '-84px', y: '-86px', r: '58deg', c: '#FBBF24', d: '0.12s' },
+  { x: '-188px', y: '-22px', r: '-28deg', c: '#C084FC', d: '0.1s' },
+  { x: '-148px', y: '24px', r: '42deg', c: '#FB923C', d: '0.14s' },
+  { x: '-62px', y: '-118px', r: '-65deg', c: '#38BDF8', d: '0.06s' },
+  { x: '160px', y: '-66px', r: '-36deg', c: '#FF7900', d: '0.04s' },
+  { x: '124px', y: '-102px', r: '44deg', c: '#8148E8', d: '0.09s' },
+  { x: '84px', y: '-88px', r: '-52deg', c: '#FBBF24', d: '0.11s' },
+  { x: '190px', y: '-24px', r: '30deg', c: '#C084FC', d: '0.08s' },
+  { x: '148px', y: '22px', r: '-40deg', c: '#FB923C', d: '0.15s' },
+  { x: '64px', y: '-116px', r: '62deg', c: '#34D399', d: '0.07s' },
+];
+
 const DIFFICULTIES = [
   { key: 'Easy', letter: 'E', coins: 15, variant: 'easy' },
   { key: 'Medium', letter: 'M', coins: 20, variant: 'medium' },
@@ -344,7 +501,7 @@ export default function BattlePage() {
     pollErrorCountRef.current = 0;
     searchInFlightRef.current = false;
     setMatchedData(data);
-    setMatchStage('found');
+    setMatchStage('preparing');
     setMatchCountdown(4);
     setMatchError('');
     setPhase('matched');
@@ -353,8 +510,8 @@ export default function BattlePage() {
     matchTimersRef.current.push(
       setTimeout(() => {
         setClashActive(true);
-        matchTimersRef.current.push(setTimeout(() => setMatchRevealActive(true), 300));
-      }, 600),
+        matchTimersRef.current.push(setTimeout(() => setMatchRevealActive(true), 250));
+      }, 500),
       setTimeout(() => {
         setMatchCountdown(3);
         setMatchStage('connecting');
@@ -363,7 +520,7 @@ export default function BattlePage() {
       setTimeout(() => {
         setMatchCountdown(1);
         setMatchStage('ready');
-      }, 3300),
+      }, 3200),
       setTimeout(() => {
         navigate(`/battle-room?battleId=${data.battleId}`);
       }, 4500)
@@ -518,7 +675,10 @@ export default function BattlePage() {
   };
 
   const is2v2 = mode === '2v2';
+  const isMatchedView = phase === 'matched';
+  const isRadarHeroView = (phase === 'waiting' || phase === 'error') && !is2v2;
   const isMatchmakingView = phase !== 'lobby';
+  const showHeroCharacters = !isRadarHeroView;
   const leftHeroImg = is2v2 ? '/images/battle-2v2-team-a.png' : '/images/battle-1v1-left-purple.png';
   const rightHeroImg = is2v2 ? '/images/battle-2v2-team-b.png' : '/images/battle-1v1-right-orange.png';
   const leftHeroAlt = is2v2
@@ -547,13 +707,31 @@ export default function BattlePage() {
         </svg>
       </div>
 
+      {/* Stadium Backdrop for Match Found View */}
+      {isMatchedView && (
+        <div className="cc-mf-stadium" aria-hidden="true">
+          <div className="cc-mf-beam is-left" />
+          <div className="cc-mf-beam is-right" />
+          <div className="cc-mf-pennant is-purple">
+            <span>&lt;/&gt;</span>
+          </div>
+          <div className="cc-mf-pennant is-orange">
+            <span>&lt;/&gt;</span>
+          </div>
+        </div>
+      )}
+
       <Navbar activePage="battle" />
 
       <main className="page-content cc-b1x-main">
         <PageContainer className="cc-b1x-container">
-          {/* Hero Section with Rival Coders / Teams (Lobby) or Centered Shield Emblem (Matchmaking) */}
-          <header className={`cc-b1x-hero ${is2v2 ? 'is-2v2' : ''} ${isMatchmakingView ? 'is-matchmaking' : ''}`}>
-            {!isMatchmakingView && (
+          {/* Hero Section with Rival Coders / Teams (Lobby & Match Found) or Centered Shield Emblem (Waiting/Error) */}
+          <header
+            className={`cc-b1x-hero ${is2v2 ? 'is-2v2' : ''} ${isRadarHeroView ? 'is-matchmaking' : ''} ${
+              isMatchedView ? 'is-matched-hero' : ''
+            }`}
+          >
+            {showHeroCharacters && (
               <div className="cc-b1x-rival is-left">
                 <div className="cc-b1x-rival-stack">
                   <img src={leftHeroImg} alt={leftHeroAlt} className="cc-b1x-rival-img" />
@@ -568,7 +746,9 @@ export default function BattlePage() {
                   <span className="cc-b1x-bug-badge">
                     <Bug size={44} strokeWidth={2.2} aria-hidden="true" />
                   </span>
-                ) : isMatchmakingView && !is2v2 ? (
+                ) : isMatchedView && !is2v2 ? (
+                  <CrownShieldSwordsEmblem />
+                ) : isRadarHeroView ? (
                   <MatchShieldEmblem />
                 ) : is2v2 ? (
                   <ShieldSwordsLaurel />
@@ -606,7 +786,7 @@ export default function BattlePage() {
               <div className="cc-b1x-accent-bar" />
             </div>
 
-            {!isMatchmakingView && (
+            {showHeroCharacters && (
               <div className="cc-b1x-rival is-right">
                 <div className="cc-b1x-rival-stack">
                   <img src={rightHeroImg} alt={rightHeroAlt} className="cc-b1x-rival-img" />
@@ -617,8 +797,13 @@ export default function BattlePage() {
           </header>
 
           {/* Central Challenge / Matchmaking Card */}
-          <section className={`cc-b1x-card-shell ${isMatchmakingView ? 'is-matchmaking' : ''}`} aria-label="Battle matchmaking">
-            <div className={`cc-b1x-card ${isMatchmakingView ? 'is-matchmaking' : ''}`}>
+          <section
+            className={`cc-b1x-card-shell ${isRadarHeroView ? 'is-matchmaking' : ''} ${
+              isMatchedView ? 'is-mf-shell' : ''
+            }`}
+            aria-label="Battle matchmaking"
+          >
+            <div className={`cc-b1x-card ${isRadarHeroView ? 'is-matchmaking' : ''} ${isMatchedView ? 'is-mf-card' : ''}`}>
               {phase === 'lobby' && (
                 <div className="cc-b1x-lobby">
                   <div className="cc-b1x-card-head">
@@ -745,85 +930,175 @@ export default function BattlePage() {
               )}
 
               {phase === 'matched' && (
-                <div className="cc-match-found cc-b1m-matched relative z-10 py-2 text-center" role="status" aria-live="polite">
-                  <div className={`cc-b1m-stage-pill is-${matchStage}`}>
-                    {matchStage === 'found' && '⚡ Opponent Found'}
-                    {matchStage === 'connecting' && (
-                      <>
-                        <Loader2 size={14} className="cc-b1m-spin" aria-hidden="true" />
-                        <span>Connecting to Arena</span>
-                      </>
-                    )}
-                    {matchStage === 'ready' && (
-                      <>
-                        <CheckCircle2 size={14} aria-hidden="true" />
-                        <span>Match Ready</span>
-                      </>
-                    )}
+                <div className="cc-mf-wrap" role="status" aria-live="polite">
+                  {/* Confetti burst strictly after genuine backend match confirmation */}
+                  <div className="cc-mf-confetti" aria-hidden="true">
+                    {CONFETTI_PIECES.map((p, idx) => (
+                      <span
+                        key={idx}
+                        style={{
+                          '--mf-x': p.x,
+                          '--mf-y': p.y,
+                          '--mf-r': p.r,
+                          '--mf-c': p.c,
+                          '--mf-d': p.d,
+                        }}
+                      />
+                    ))}
                   </div>
 
-                  <div className={`cc-match-stage ${clashActive ? 'active' : ''}`}>
-                    <div className="cc-match-player cc-match-you">
-                      <div className="cc-match-avatar cc-match-avatar-you">
-                        {user?.avatarUrl ? (
-                          <img
-                            src={user.avatarUrl}
-                            alt={user.displayName || user.username}
-                            className="cc-avatar-img"
-                          />
-                        ) : (
-                          <span>{(user?.displayName || user?.username || 'Y').charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="cc-match-name">{user?.displayName || user?.username || 'You'}</div>
-                      <span className="cc-match-tag cc-match-tag-you">Challenger</span>
-                    </div>
-
-                    <div className="cc-match-vs-wrap">
-                      <div className="cc-match-vs-ring" />
-                      <div className="cc-match-vs-badge">VS</div>
-                    </div>
-
-                    <div className="cc-match-player cc-match-opp">
-                      <div className="cc-match-avatar cc-match-avatar-opp">
-                        {matchedData?.opponentAvatarUrl ? (
-                          <img
-                            src={matchedData.opponentAvatarUrl}
-                            alt={matchedData.opponentName || 'Opponent'}
-                            className="cc-avatar-img"
-                          />
-                        ) : (
-                          <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="cc-match-name">{matchedData?.opponentName || 'Opponent'}</div>
-                      <span className="cc-match-tag cc-match-tag-opp">Opponent</span>
-                    </div>
-                  </div>
-
-                  <div className="cc-b1m-step-row" aria-label="Connection progress">
-                    <span className="is-done">Opponent Found</span>
-                    <i className="is-done" aria-hidden="true" />
-                    <span className={matchStage === 'connecting' || matchStage === 'ready' ? 'is-done' : ''}>
-                      Connecting
+                  {/* Overlapping Glowing Match Found Badge */}
+                  <div className="cc-mf-top-badge-wrap">
+                    <span className="cc-mf-burst is-left" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
                     </span>
-                    <i className={matchStage === 'ready' ? 'is-done' : ''} aria-hidden="true" />
-                    <span className={matchStage === 'ready' ? 'is-done' : ''}>Match Ready</span>
+                    <div className="cc-mf-badge">
+                      <Zap size={20} fill="#FFE866" color="#FFE866" strokeWidth={1.6} aria-hidden="true" />
+                      <span>MATCH FOUND!</span>
+                    </div>
+                    <span className="cc-mf-burst is-right" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
                   </div>
 
-                  <div className={`cc-match-launch ${matchRevealActive ? 'active' : ''}`}>
-                    <div className="cc-match-launch-text">
-                      <span>
-                        {matchStage === 'found' && 'Match confirmed'}
-                        {matchStage === 'connecting' && 'Establishing arena connection...'}
-                        {matchStage === 'ready' && 'Launching battle arena!'}
+                  {/* Split Purple vs Orange Player Comparison Banner */}
+                  <div className={`cc-mf-vs-banner ${clashActive ? 'is-clashed' : ''}`}>
+                    <div className="cc-mf-player is-challenger">
+                      <div className="cc-mf-avatar-wrap is-purple">
+                        <span className="cc-mf-crown-chip" aria-hidden="true">
+                          <Crown size={15} fill="#FFFFFF" color="#FFFFFF" />
+                        </span>
+                        <div className="cc-mf-avatar is-purple">
+                          {user?.avatarUrl ? (
+                            <img
+                              src={user.avatarUrl}
+                              alt={user.displayName || user.username}
+                              className="cc-avatar-img"
+                            />
+                          ) : (
+                            <span>{(user?.displayName || user?.username || 'C').charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="cc-mf-name">{user?.displayName || user?.username || 'Challenger'}</div>
+                      <span className="cc-mf-role is-challenger">
+                        <Trophy size={12} aria-hidden="true" />
+                        <span>CHALLENGER</span>
                       </span>
-                      <span>Entering in {matchCountdown}s</span>
                     </div>
-                    <div className="cc-match-progress-track">
-                      <div className="cc-match-progress-fill" />
+
+                    <MatchVsShield />
+
+                    <div className="cc-mf-player is-opponent">
+                      <div className="cc-mf-avatar-wrap is-orange">
+                        <div className="cc-mf-avatar is-orange">
+                          {matchedData?.opponentAvatarUrl ? (
+                            <img
+                              src={matchedData.opponentAvatarUrl}
+                              alt={matchedData.opponentName || 'Opponent'}
+                              className="cc-avatar-img"
+                            />
+                          ) : (
+                            <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="cc-mf-name">{matchedData?.opponentName || 'Opponent'}</div>
+                      <span className="cc-mf-role is-opponent">
+                        <Swords size={12} aria-hidden="true" />
+                        <span>OPPONENT</span>
+                      </span>
                     </div>
                   </div>
+
+                  {/* 4-Stage Horizontal Match Progress Timeline */}
+                  <ol className="cc-mf-timeline" aria-label="Match preparation progress">
+                    <li className="cc-mf-step is-done">
+                      <span className="cc-mf-step-dot">
+                        <Check size={17} strokeWidth={3} aria-hidden="true" />
+                      </span>
+                      <span className="cc-mf-step-label">Match Found</span>
+                    </li>
+
+                    <li
+                      className={`cc-mf-line ${
+                        matchStage === 'connecting' || matchStage === 'ready' ? 'is-done' : 'is-active'
+                      }`}
+                      aria-hidden="true"
+                    />
+
+                    <li
+                      className={`cc-mf-step ${
+                        matchStage === 'connecting' || matchStage === 'ready' ? 'is-done' : 'is-active'
+                      }`}
+                    >
+                      <span className="cc-mf-step-dot">
+                        <Check size={17} strokeWidth={3} aria-hidden="true" />
+                      </span>
+                      <span className="cc-mf-step-label">Preparing Arena</span>
+                    </li>
+
+                    <li
+                      className={`cc-mf-line ${
+                        matchStage === 'ready' ? 'is-done' : matchStage === 'connecting' ? 'is-active' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+
+                    <li
+                      className={`cc-mf-step ${
+                        matchStage === 'ready'
+                          ? 'is-done'
+                          : matchStage === 'connecting'
+                            ? 'is-active'
+                            : 'is-pending'
+                      }`}
+                    >
+                      <span className="cc-mf-step-dot">
+                        {matchStage === 'ready' ? (
+                          <Check size={17} strokeWidth={3} aria-hidden="true" />
+                        ) : (
+                          <Radio size={17} strokeWidth={2.4} aria-hidden="true" />
+                        )}
+                      </span>
+                      <span className="cc-mf-step-label">Connecting</span>
+                    </li>
+
+                    <li className={`cc-mf-line ${matchStage === 'ready' ? 'is-done' : ''}`} aria-hidden="true" />
+
+                    <li className={`cc-mf-step ${matchStage === 'ready' ? 'is-done' : 'is-pending'}`}>
+                      <span className="cc-mf-step-dot">
+                        {matchStage === 'ready' ? (
+                          <Check size={17} strokeWidth={3} aria-hidden="true" />
+                        ) : (
+                          <Code2 size={16} strokeWidth={2.4} aria-hidden="true" />
+                        )}
+                      </span>
+                      <span className="cc-mf-step-label">Battle Ready</span>
+                    </li>
+                  </ol>
+
+                  {/* Honest Indeterminate Loading Section (No Fake %) */}
+                  <div className={`cc-mf-loading ${matchRevealActive ? 'is-active' : ''}`}>
+                    <p className="cc-mf-loading-title">
+                      {matchStage === 'ready' ? 'Battle Ready — Launching Arena...' : 'Entering Battle Room...'}
+                    </p>
+                    <div className="cc-mf-bar-track" role="progressbar" aria-label="Entering Battle Room">
+                      <div className="cc-mf-bar-indeterminate" />
+                    </div>
+                    <span className="cc-mf-loading-sub">
+                      {matchStage === 'preparing' && 'Confirming arena room details...'}
+                      {matchStage === 'connecting' && 'Connecting to your battle room...'}
+                      {matchStage === 'ready' && `Redirecting in ${matchCountdown}s`}
+                    </span>
+                  </div>
+
+                  {/* Glowing Stadium Pedestal Base */}
+                  <div className="cc-mf-platform" aria-hidden="true" />
                 </div>
               )}
 
