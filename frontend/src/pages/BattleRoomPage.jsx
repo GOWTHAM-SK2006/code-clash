@@ -27,7 +27,6 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import Navbar from '../components/Navbar';
 import MonacoEditor from '../components/MonacoEditor';
 import { api, API_BASE, WS_BASE } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -1173,8 +1172,6 @@ export default function BattleRoomPage() {
         <div className="cc-brx-pennant is-orange">&lt;/&gt;</div>
       </div>
 
-      <Navbar activePage="battle" />
-
       <main className="page-content cc-brx-main">
         <div className="cc-brx-container">
           {/* Top Battle Arena Hero + Player Cards */}
@@ -1281,36 +1278,37 @@ export default function BattleRoomPage() {
                 </div>
               </div>
 
-              {/* Countdown Timer Pill */}
-              <div className={`cc-brx-timer ${isLowTime ? 'is-low' : ''}`} aria-live="off">
-                <Timer size={18} strokeWidth={2.4} aria-hidden="true" />
-                <span>
-                  {mm} : {ss}
-                </span>
-              </div>
-
-              {/* Reaction Bar */}
-              <div className="cc-brx-react-wrap">
-                <div className="cc-brx-react-bar" role="group" aria-label="Send battle reaction">
-                  <span className="cc-brx-react-label">REACT:</span>
-                  {BATTLE_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      className={`cc-brx-emoji-btn ${sentEmojiTip === em ? 'is-sent' : ''}`}
-                      onClick={() => handleSendEmoji(em)}
-                      title={`Send ${em}`}
-                      aria-label={`Send ${em} reaction`}
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
-                {sentEmojiTip && (
-                  <span className="cc-brx-sent-chip" role="status">
-                    Sent {sentEmojiTip}
+              {/* Compact Timer & Reaction Bar Row */}
+              <div className="cc-brx-hud-bar">
+                <div className={`cc-brx-timer ${isLowTime ? 'is-low' : ''}`} aria-live="off">
+                  <Timer size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <span>
+                    {mm} : {ss}
                   </span>
-                )}
+                </div>
+
+                <div className="cc-brx-react-wrap">
+                  <div className="cc-brx-react-bar" role="group" aria-label="Send battle reaction">
+                    <span className="cc-brx-react-label">REACT:</span>
+                    {BATTLE_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        className={`cc-brx-emoji-btn ${sentEmojiTip === em ? 'is-sent' : ''}`}
+                        onClick={() => handleSendEmoji(em)}
+                        title={`Send ${em}`}
+                        aria-label={`Send ${em} reaction`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                  {sentEmojiTip && (
+                    <span className="cc-brx-sent-chip" role="status">
+                      Sent {sentEmojiTip}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1516,7 +1514,7 @@ export default function BattleRoomPage() {
                 <MonacoEditor
                   value={code}
                   language={language}
-                  height={editorExpanded ? '66vh' : '500px'}
+                  height="100%"
                   themeOverride={editorTheme}
                   fontSize={editorFontSize}
                   wordWrap={editorWordWrap}
