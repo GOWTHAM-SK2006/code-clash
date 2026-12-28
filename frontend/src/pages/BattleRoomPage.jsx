@@ -279,6 +279,93 @@ function RoomVsShield() {
   );
 }
 
+function FullscreenExitArt() {
+  return (
+    <svg
+      className="cc-fsw-art-svg"
+      width="270"
+      height="136"
+      viewBox="0 0 270 136"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="fswScreen" x1="68" y1="22" x2="188" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#5B21B6" />
+          <stop offset="52%" stopColor="#43188E" />
+          <stop offset="100%" stopColor="#2A0F5C" />
+        </linearGradient>
+        <linearGradient id="fswLid" x1="60" y1="16" x2="196" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C4B5FD" />
+          <stop offset="100%" stopColor="#7C3AED" />
+        </linearGradient>
+        <linearGradient id="fswBase" x1="48" y1="100" x2="206" y2="116" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E9D5FF" />
+          <stop offset="55%" stopColor="#C4B5FD" />
+          <stop offset="100%" stopColor="#9373E8" />
+        </linearGradient>
+        <linearGradient id="fswTri" x1="186" y1="42" x2="224" y2="112" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF7A24" />
+          <stop offset="52%" stopColor="#F93D19" />
+          <stop offset="100%" stopColor="#DC2626" />
+        </linearGradient>
+      </defs>
+
+      {/* Soft ground shadow pad */}
+      <ellipse cx="132" cy="115" rx="96" ry="14" fill="rgba(129, 72, 232, 0.18)" />
+
+      {/* Orange flanking burst dashes */}
+      <g>
+        <rect x="24" y="42" width="18" height="5" rx="2.5" transform="rotate(28 33 44.5)" fill="#FF922B" />
+        <rect x="18" y="60" width="22" height="5" rx="2.5" transform="rotate(8 29 62.5)" fill="#FF6B00" />
+        <rect x="28" y="77" width="16" height="4.5" rx="2.25" transform="rotate(-18 36 79.2)" fill="#FBBF24" />
+        <rect x="228" y="40" width="18" height="5" rx="2.5" transform="rotate(-28 237 42.5)" fill="#FF922B" />
+        <rect x="231" y="58" width="21" height="5" rx="2.5" transform="rotate(-8 241 60.5)" fill="#FF6B00" />
+        <rect x="226" y="76" width="15" height="4.5" rx="2.25" transform="rotate(18 233.5 78.2)" fill="#FBBF24" />
+        <circle cx="46" cy="28" r="3" fill="#C084FC" />
+        <circle cx="216" cy="28" r="3" fill="#FF9E44" />
+      </g>
+
+      {/* Laptop Lid & Screen */}
+      <rect x="64" y="18" width="128" height="82" rx="12" fill="url(#fswLid)" stroke="#6D28D9" strokeWidth="2" />
+      <rect x="70" y="24" width="116" height="70" rx="8" fill="url(#fswScreen)" />
+
+      {/* 4 Diagonal Fullscreen Exit Arrows inside screen */}
+      <g stroke="#FFFFFF" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
+        {/* Top-left arrow */}
+        <path d="M104 42 L117 55" />
+        <path d="M104 53 L104 42 L115 42" />
+        {/* Top-right arrow */}
+        <path d="M152 42 L139 55" />
+        <path d="M152 53 L152 42 L141 42" />
+        {/* Bottom-left arrow */}
+        <path d="M104 76 L117 63" />
+        <path d="M104 65 L104 76 L115 76" />
+        {/* Bottom-right arrow */}
+        <path d="M152 76 L139 63" />
+        <path d="M152 65 L152 76 L141 76" />
+      </g>
+
+      {/* Laptop Base */}
+      <path d="M48 100 H208 L216 109 C217 112 214 115 208 115 H48 C42 115 39 112 40 109 Z" fill="url(#fswBase)" stroke="#7C3AED" strokeWidth="1.5" />
+      <rect x="110" y="102" width="36" height="3.5" rx="1.75" fill="#7C3AED" opacity="0.45" />
+
+      {/* Tilted Glossy Red-Orange Warning Triangle */}
+      <g className="cc-fsw-tri" transform="rotate(8 198 82)">
+        <path
+          d="M198 44 L232 104 C234.5 108.5 231.2 114 226 114 H170 C164.8 114 161.5 108.5 164 104 Z"
+          fill="url(#fswTri)"
+          stroke="#FFFFFF"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+        <rect x="194" y="64" width="8" height="25" rx="4" fill="#FFFFFF" />
+        <circle cx="198" cy="100" r="4.6" fill="#FFFFFF" />
+      </g>
+    </svg>
+  );
+}
+
 function TermsBrandBolt() {
   return (
     <svg width="18" height="20" viewBox="0 0 24 28" fill="none" aria-hidden="true">
@@ -414,6 +501,7 @@ export default function BattleRoomPage() {
   const [startingTerms, setStartingTerms] = useState(false);
   const [confirmExitTerms, setConfirmExitTerms] = useState(false);
   const [fullscreenWarning, setFullscreenWarning] = useState(false);
+  const [fsViolation, setFsViolation] = useState(false);
   const [editorExpanded, setEditorExpanded] = useState(false);
   const [editorTheme, setEditorTheme] = useState('dark');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -612,6 +700,7 @@ export default function BattleRoomPage() {
     const triggerFsPenalty = async () => {
       if (guardsRef.current.penaltyApplied || !guardsRef.current.fullscreen) return;
       guardsRef.current.penaltyApplied = true;
+      setFsViolation(true);
       setFullscreenWarning(true);
       try {
         const res = await api.cancelBattle(battleId);
@@ -1470,30 +1559,105 @@ export default function BattleRoomPage() {
         </div>
       )}
 
-      {fullscreenWarning && (
+      {(fullscreenWarning || (fsViolation && resultData)) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            background: 'rgba(0,0,0,0.92)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            gap: '1rem',
-          }}
+          className="cc-fsw-backdrop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="ccFsExitHeading"
         >
-          <div style={{ fontSize: '3.5rem' }}>⚠️</div>
-          <h2 style={{ color: '#FF6B00', fontSize: '1.8rem', fontWeight: 800 }}>Fullscreen Exit Detected!</h2>
-          <p style={{ color: '#ccc', maxWidth: '480px' }}>
-            You must stay in fullscreen during a battle. Returning to lobby...
-          </p>
+          <div className="cc-fsw-shell">
+            {/* Floating 3D Laptop + Warning Triangle Art */}
+            <div className="cc-fsw-art-wrap" aria-hidden="true">
+              <FullscreenExitArt />
+            </div>
+
+            <div className="cc-fsw-card">
+              <svg className="cc-fsw-wave-tl" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+                <path d="M0 0 H145 C120 42, 76 48, 42 82 C20 100, 10 112, 0 120 Z" fill="url(#fswWaveTL)" />
+                <defs>
+                  <linearGradient id="fswWaveTL" x1="0" y1="0" x2="150" y2="120" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.62" />
+                    <stop offset="100%" stopColor="#E9D5FF" stopOpacity="0.14" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <svg className="cc-fsw-wave-bl" viewBox="0 0 160 90" fill="none" aria-hidden="true">
+                <path d="M0 90 H130 C92 78, 66 56, 36 42 C18 32, 8 18, 0 6 Z" fill="url(#fswWaveBL)" />
+                <defs>
+                  <linearGradient id="fswWaveBL" x1="0" y1="10" x2="130" y2="90" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#9333EA" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.22" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <svg className="cc-fsw-wave-br" viewBox="0 0 190 95" fill="none" aria-hidden="true">
+                <path d="M190 95 H36 C82 86, 114 58, 150 44 C170 36, 182 22, 190 6 Z" fill="url(#fswWaveBR)" />
+                <defs>
+                  <linearGradient id="fswWaveBR" x1="40" y1="95" x2="190" y2="6" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#FF7900" stopOpacity="0.72" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <div className="cc-fsw-body">
+                <h2 id="ccFsExitHeading" className="cc-fsw-title">
+                  Fullscreen Exit <span>Detected!</span>
+                </h2>
+
+                <p className="cc-fsw-msg">
+                  You must stay in fullscreen during a battle.
+                  <br />
+                  <span>Returning to lobby...</span>
+                </p>
+
+                {fsViolation && resultData && (
+                  <div className="cc-fsw-outcome">
+                    <strong>{resultData.title}</strong>
+                    <span>{resultData.desc}</span>
+                  </div>
+                )}
+
+                {/* Real Circular Countdown Ring (uses actual autoExitSec when result resolved) */}
+                <div className="cc-fsw-ring-wrap" aria-live="polite">
+                  <svg className="cc-fsw-ring-svg" width="90" height="90" viewBox="0 0 90 90" aria-hidden="true">
+                    <circle className="cc-fsw-ring-track" cx="45" cy="45" r="36" fill="none" strokeWidth="7" />
+                    <circle
+                      className={`cc-fsw-ring-progress ${resultData ? '' : 'is-spinning'}`}
+                      cx="45"
+                      cy="45"
+                      r="36"
+                      fill="none"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      strokeDasharray={226.19}
+                      strokeDashoffset={resultData ? 226.19 * (1 - Math.max(0, Math.min(5, autoExitSec)) / 5) : 158}
+                    />
+                  </svg>
+                  <span className="cc-fsw-ring-num">
+                    {resultData ? autoExitSec : '!'}
+                  </span>
+                </div>
+
+                {fsViolation && resultData && (
+                  <button
+                    type="button"
+                    className="cc-fsw-lobby-btn"
+                    onClick={() => navigate('/battle-mode')}
+                  >
+                    Return to Lobby
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
-      {resultData && (
+      {resultData && !fsViolation && (
         <div className="cc-result-backdrop">
           <div className={`cc-result-card ${resultData.theme}`}>
             {resultData.theme === 'result-win' && (

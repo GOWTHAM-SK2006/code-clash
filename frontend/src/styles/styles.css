@@ -24615,3 +24615,283 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     animation: none !important;
   }
 }
+
+/* =====================================================================
+   FULLSCREEN EXIT DETECTED WARNING MODAL (.cc-fsw-*)
+   Matches reference image with real autoExitSec circular progress ring
+   ===================================================================== */
+
+.cc-fsw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 22% 20%, rgba(129, 72, 232, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 80% 82%, rgba(255, 121, 0, 0.24) 0%, transparent 46%),
+    rgba(16, 14, 34, 0.58);
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  animation: ccBtmFade 0.22s ease both;
+}
+
+.cc-fsw-shell {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding-top: 66px;
+  animation: ccBtmPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cc-fsw-art-wrap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(270px, 80vw);
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.cc-fsw-art-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 24px rgba(129, 72, 232, 0.36));
+}
+
+.cc-fsw-tri {
+  transform-origin: 198px 82px;
+  animation: ccFswTriPulse 1.8s ease-in-out infinite;
+}
+
+.cc-fsw-card {
+  position: relative;
+  border-radius: 30px;
+  padding: 2.5px;
+  background: linear-gradient(145deg, #c084fc 0%, #ffffff 48%, #ff7900 100%);
+  box-shadow:
+    0 28px 68px -16px rgba(10, 12, 28, 0.65),
+    0 0 42px rgba(129, 72, 232, 0.42),
+    0 0 38px rgba(255, 121, 0, 0.34);
+}
+
+.cc-fsw-body {
+  position: relative;
+  z-index: 2;
+  border-radius: 28px;
+  padding: 74px 34px 32px;
+  text-align: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(129, 72, 232, 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 88% 92%, rgba(255, 121, 0, 0.16) 0%, transparent 46%),
+    #16192a;
+}
+
+.cc-fsw-wave-tl,
+.cc-fsw-wave-bl,
+.cc-fsw-wave-br {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cc-fsw-wave-tl { top: 2.5px; left: 2.5px; width: 155px; border-top-left-radius: 28px; opacity: 0.72; }
+.cc-fsw-wave-bl { bottom: 2.5px; left: 2.5px; width: 145px; border-bottom-left-radius: 28px; opacity: 0.76; }
+.cc-fsw-wave-br { bottom: 2.5px; right: 2.5px; width: 170px; border-bottom-right-radius: 28px; opacity: 0.78; }
+
+.cc-fsw-title {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  font-size: clamp(1.65rem, 4.4vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.16;
+  color: #ffffff;
+}
+
+.cc-fsw-title span {
+  color: #ff6b00;
+}
+
+.cc-fsw-msg {
+  position: relative;
+  z-index: 4;
+  margin: 12px auto 20px;
+  max-width: 400px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.cc-fsw-msg span {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.cc-fsw-outcome {
+  position: relative;
+  z-index: 4;
+  margin: -6px auto 18px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-size: 0.84rem;
+}
+
+.cc-fsw-outcome strong {
+  color: #fca5a5;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.cc-fsw-outcome span {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+/* Circular Countdown Ring */
+.cc-fsw-ring-wrap {
+  position: relative;
+  z-index: 4;
+  width: 90px;
+  height: 90px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.cc-fsw-ring-svg {
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 6px 16px rgba(255, 107, 0, 0.35));
+}
+
+.cc-fsw-ring-track {
+  stroke: rgba(196, 181, 253, 0.25);
+}
+
+.cc-fsw-ring-progress {
+  stroke: #ff7900;
+  transition: stroke-dashoffset 0.85s linear;
+}
+
+.cc-fsw-ring-progress.is-spinning {
+  transform-origin: 45px 45px;
+  animation: cc-b1x-spin 1.1s linear infinite;
+}
+
+.cc-fsw-ring-num {
+  position: absolute;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.cc-fsw-lobby-btn {
+  position: relative;
+  z-index: 4;
+  margin-top: 18px;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(167, 139, 250, 0.55);
+  background: rgba(129, 72, 232, 0.16);
+  color: #ede9fe;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.cc-fsw-lobby-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(129, 72, 232, 0.28);
+  border-color: #c084fc;
+}
+
+/* Light Mode — Reference Match */
+[data-theme="light"] .cc-fsw-body {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(226, 214, 255, 0.55) 0%, transparent 46%),
+    radial-gradient(circle at 88% 92%, rgba(255, 224, 192, 0.48) 0%, transparent 46%),
+    #fcfbff;
+}
+
+[data-theme="light"] .cc-fsw-wave-tl,
+[data-theme="light"] .cc-fsw-wave-bl,
+[data-theme="light"] .cc-fsw-wave-br {
+  opacity: 0.96;
+}
+
+[data-theme="light"] .cc-fsw-title,
+[data-theme="light"] .cc-fsw-ring-num {
+  color: #151b39;
+}
+
+[data-theme="light"] .cc-fsw-msg {
+  color: #3a415d;
+}
+
+[data-theme="light"] .cc-fsw-msg span {
+  color: #1f2542;
+}
+
+[data-theme="light"] .cc-fsw-outcome {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+[data-theme="light"] .cc-fsw-outcome strong { color: #dc2626; }
+[data-theme="light"] .cc-fsw-outcome span { color: #475569; }
+
+[data-theme="light"] .cc-fsw-ring-track {
+  stroke: #e9e2fa;
+}
+
+[data-theme="light"] .cc-fsw-lobby-btn {
+  background: #faf8ff;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+}
+
+[data-theme="light"] .cc-fsw-lobby-btn:hover {
+  background: #f0eaff;
+  border-color: #8148e8;
+}
+
+@keyframes ccFswTriPulse {
+  0%, 100% { transform: rotate(8deg) scale(1); }
+  50% { transform: rotate(5deg) scale(1.06); }
+}
+
+@media (max-width: 540px) {
+  .cc-fsw-shell { padding-top: 56px; }
+  .cc-fsw-body { padding: 62px 20px 26px; }
+  .cc-fsw-wave-tl,
+  .cc-fsw-wave-bl,
+  .cc-fsw-wave-br { width: 112px; }
+  .cc-fsw-msg { font-size: 0.92rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-fsw-backdrop,
+  .cc-fsw-shell,
+  .cc-fsw-tri,
+  .cc-fsw-ring-progress.is-spinning {
+    animation: none !important;
+  }
+}
