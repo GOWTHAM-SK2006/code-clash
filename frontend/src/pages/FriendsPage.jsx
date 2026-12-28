@@ -1,12 +1,43 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Crown,
+  Lock,
+  Mail,
+  MessageCircle,
+  Search,
+  Send,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api, WS_BASE } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const MAX_FRIENDS = 3;
+
+const AVATAR_GRADIENTS = [
+  'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
+  'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
+  'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+  'linear-gradient(135deg, #0d9488 0%, #115e59 100%)',
+  'linear-gradient(135deg, #be185d 0%, #831843 100%)',
+  'linear-gradient(135deg, #4338ca 0%, #312e81 100%)',
+];
+
+function getAvatarBg(key = '') {
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+}
 
 function formatMsgTime(iso) {
   if (!iso) return '';
@@ -28,6 +59,81 @@ function formatConvTime(iso) {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+function EmptyInboxArt() {
+  return (
+    <svg width="78" height="62" viewBox="0 0 92 74" fill="none" aria-hidden="true" className="cc-frx-empty-svg">
+      {/* Accent Burst Lines */}
+      <path d="M24 22L17 15" stroke="#FF9B3D" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M68 22L75 15" stroke="#FF9B3D" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M46 16V8" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M18 35L11 33" stroke="#C4B5FD" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M74 35L81 33" stroke="#C4B5FD" strokeWidth="2.8" strokeLinecap="round" />
+      {/* Inbox Base */}
+      <path
+        d="M23 29C23 26.2 25.2 24 28 24H64C66.8 24 69 26.2 69 29L73 46V59C73 62.3 70.3 65 67 65H25C21.7 65 19 62.3 19 59V46L23 29Z"
+        fill="url(#frxInboxBody)"
+      />
+      {/* Inner Slot */}
+      <path d="M26.5 29H65.5L68.5 45H55C54 49 50.4 52 46 52C41.6 52 38 49 37 45H23.5L26.5 29Z" fill="#EFE7FF" />
+      {/* Subtle Paper Edge */}
+      <rect x="31" y="34" width="30" height="4" rx="2" fill="#FFFFFF" opacity="0.9" />
+      {/* Bottom Shading */}
+      <path
+        d="M19 46H37C38 50.5 41.6 53.5 46 53.5C50.4 53.5 54 50.5 55 46H73V59C73 62.3 70.3 65 67 65H25C21.7 65 19 62.3 19 59V46Z"
+        fill="url(#frxInboxFront)"
+      />
+      <defs>
+        <linearGradient id="frxInboxBody" x1="19" y1="24" x2="73" y2="65" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#A78BFA" />
+          <stop offset="100%" stopColor="#7C3AED" />
+        </linearGradient>
+        <linearGradient id="frxInboxFront" x1="19" y1="46" x2="73" y2="65" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#9061F9" />
+          <stop offset="100%" stopColor="#6D28D9" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+function UserAvatar({ name, username, avatarUrl, size = 44, isOnline }) {
+  const [failed, setFailed] = useState(false);
+  const label = (name || username || 'U').trim();
+  const initial = label.charAt(0).toUpperCase();
+  const showImg = Boolean(avatarUrl) && !failed;
+
+  return (
+    <span className="cc-frx-avatar-wrap" style={{ width: size, height: size }}>
+      <span
+        className="cc-frx-avatar"
+        style={{
+          width: size,
+          height: size,
+          fontSize: Math.round(size * 0.42),
+          background: showImg ? 'transparent' : getAvatarBg(username || label),
+        }}
+      >
+        {showImg ? (
+          <img
+            src={avatarUrl}
+            alt={label}
+            className="cc-avatar-img"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          initial
+        )}
+      </span>
+      {typeof isOnline === 'boolean' && (
+        <span
+          className={`cc-frx-status-dot ${isOnline ? 'is-online' : 'is-offline'}`}
+          title={isOnline ? 'Online' : 'Offline'}
+        />
+      )}
+    </span>
+  );
+}
+
 export default function FriendsPage() {
   const { user } = useAuth();
   const [overview, setOverview] = useState(() => {
@@ -42,12 +148,14 @@ export default function FriendsPage() {
     );
   });
   const [activeTab, setActiveTab] = useState('squad');
-  const [allUsersOpen, setAllUsersOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [alertMsg, setAlertMsg] = useState(null);
   const [loading, setLoading] = useState(() => !api.peekCache('/friends/overview'));
   const [errorMsg, setErrorMsg] = useState('');
   const [busyKey, setBusyKey] = useState('');
+
+  const searchInputRef = useRef(null);
 
   // 1-to-1 Friend Chat & Messages Tab State
   const [conversations, setConversations] = useState(() => api.peekCache('/messages/conversations') || []);
@@ -289,12 +397,23 @@ export default function FriendsPage() {
   const allUsers = overview.allUsers;
   const limitReached = friends.length >= MAX_FRIENDS;
 
+  const userAvatarMap = useMemo(() => {
+    const map = new Map();
+    for (const u of allUsers) {
+      map.set(u.userId, u.avatarUrl || null);
+    }
+    for (const f of friends) {
+      if (f.avatarUrl) map.set(f.userId, f.avatarUrl);
+    }
+    return map;
+  }, [allUsers, friends]);
+
   const handleAction = async (key, fn, successText) => {
     setBusyKey(key);
     try {
       await fn();
       if (successText) showMessage(successText, 'success');
-      await loadOverview();
+      await Promise.all([loadOverview(), loadConversations()]);
       window.dispatchEvent(new CustomEvent('cc:friendsUpdated'));
     } catch (err) {
       showMessage(err.message || 'Action failed', 'error');
@@ -303,469 +422,781 @@ export default function FriendsPage() {
     }
   };
 
-  const filteredUsers = allUsers.filter((u) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      String(u.displayName || '')
-        .toLowerCase()
-        .includes(q) || String(u.username || '').toLowerCase().includes(q)
-    );
-  });
+  const focusSearch = () => {
+    setShowAllSuggestions(true);
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
+  };
 
-  const getInitial = (u) => (u.displayName || u.username || 'U').trim().charAt(0).toUpperCase();
+  const q = searchQuery.trim().toLowerCase();
+  const filteredUsers = useMemo(() => {
+    if (!q && !showAllSuggestions) return [];
+    return allUsers.filter((u) => {
+      if (!q) return true;
+      return (
+        String(u.displayName || '').toLowerCase().includes(q) ||
+        String(u.username || '').toLowerCase().includes(q)
+      );
+    });
+  }, [allUsers, q, showAllSuggestions]);
+
+  const suggestedUsers = useMemo(
+    () => allUsers.filter((u) => u.relation === 'NONE'),
+    [allUsers]
+  );
+
+  const visibleSuggestions = showAllSuggestions ? suggestedUsers : suggestedUsers.slice(0, 3);
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
   const filteredConversations = conversations.filter((c) => {
-    const q = convSearch.trim().toLowerCase();
-    if (!q) return true;
+    const cq = convSearch.trim().toLowerCase();
+    if (!cq) return true;
     return (
-      String(c.username || '').toLowerCase().includes(q) ||
-      String(c.displayName || '').toLowerCase().includes(q)
+      String(c.username || '').toLowerCase().includes(cq) ||
+      String(c.displayName || '').toLowerCase().includes(cq)
     );
   });
 
+  const renderUserRelationAction = (u) => {
+    if (u.relation === 'FRIEND') {
+      return (
+        <span className="cc-frx-chip-btn is-friends">
+          <Check size={13} aria-hidden="true" /> Friends
+        </span>
+      );
+    }
+    if (u.relation === 'SENT') {
+      if (u.requestId) {
+        return (
+          <button
+            type="button"
+            className="cc-frx-chip-btn is-danger"
+            disabled={busyKey === `cancel-${u.requestId}`}
+            onClick={() =>
+              handleAction(
+                `cancel-${u.requestId}`,
+                () => api.cancelFriendRequest(u.requestId),
+                'Friend request cancelled'
+              )
+            }
+          >
+            <X size={13} aria-hidden="true" /> Cancel
+          </button>
+        );
+      }
+      return (
+        <span className="cc-frx-chip-btn is-pending">
+          <Clock size={13} aria-hidden="true" /> Sent
+        </span>
+      );
+    }
+    if (u.relation === 'RECEIVED') {
+      return (
+        <div className="cc-frx-inline-btns">
+          <button
+            type="button"
+            className="cc-frx-chip-btn is-accept"
+            disabled={limitReached || busyKey === `accept-${u.requestId}`}
+            onClick={() =>
+              handleAction(
+                `accept-${u.requestId}`,
+                () => api.acceptFriendRequest(u.requestId),
+                'Friend request accepted'
+              )
+            }
+          >
+            <Check size={13} aria-hidden="true" /> Accept
+          </button>
+          <button
+            type="button"
+            className="cc-frx-chip-btn is-danger"
+            disabled={busyKey === `reject-${u.requestId}`}
+            onClick={() =>
+              handleAction(
+                `reject-${u.requestId}`,
+                () => api.rejectFriendRequest(u.requestId),
+                'Friend request rejected'
+              )
+            }
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className="cc-frx-chip-btn is-add"
+        disabled={limitReached || busyKey === `add-${u.userId}`}
+        onClick={() =>
+          handleAction(
+            `add-${u.userId}`,
+            () => api.sendFriendRequest(u.userId),
+            'Friend request sent successfully'
+          )
+        }
+      >
+        <UserPlus size={14} aria-hidden="true" />
+        <span>{busyKey === `add-${u.userId}` ? '...' : limitReached ? 'Full' : 'Add'}</span>
+      </button>
+    );
+  };
+
   return (
-    <div className="cc-fr-page">
+    <div className="cc-frx-page">
+      {/* Decorative Pastel Top Wave */}
+      <div className="cc-frx-wave-top" aria-hidden="true">
+        <svg viewBox="0 0 1440 240" preserveAspectRatio="none">
+          <path
+            d="M0 100 C240 215, 520 55, 860 150 C1140 220, 1320 75, 1440 120 L1440 240 L0 240 Z"
+            fill="url(#frxWaveTopGrad)"
+          />
+          <defs>
+            <linearGradient id="frxWaveTopGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#efe7ff" stopOpacity="0.88" />
+              <stop offset="50%" stopColor="#fff2e6" stopOpacity="0.82" />
+              <stop offset="100%" stopColor="#e8dcff" stopOpacity="0.9" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
       <Navbar activePage="friends" />
 
-      <main className="page-content cc-fr-main">
-        <PageContainer>
-          {/* Hero Header */}
-          <header className="cc-fr-hero">
-            <div>
-              <div className="cc-fr-title-row">
-                <span className="cc-fr-hero-icon" aria-hidden="true">
-                  👥
-                </span>
-                <div>
-                  <h1 className="cc-fr-title">
-                    Squad &amp; <span>Friends</span>
-                  </h1>
-                  <p className="cc-fr-subtitle">Build your 2v2 coding squad (up to {MAX_FRIENDS} friends)</p>
-                  <div className="cc-fr-accent-bar"></div>
-                </div>
-              </div>
+      <main className="page-content cc-frx-main">
+        <PageContainer className="cc-frx-container">
+          {/* Hero Section */}
+          <header className="cc-frx-hero">
+            <div className="cc-frx-hero-left">
+              <span className="cc-frx-pill">
+                <Users size={14} aria-hidden="true" />
+                <span>Squad &amp; Friends</span>
+              </span>
+              <h1 className="cc-frx-title">
+                Squad &amp; <span>Friends</span>
+              </h1>
+              <p className="cc-frx-subtitle">
+                Build your squad, add friends, chat and compete together in team battles.
+              </p>
+              <div className="cc-frx-accent-bar" />
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary cc-fr-add-btn"
-              disabled={limitReached}
-              onClick={() => setAllUsersOpen((o) => !o)}
-            >
-              {limitReached ? '🔒 Squad Full' : '👥 Add Friend'}
-            </button>
+            <div className="cc-frx-hero-art">
+              <img
+                src="/images/friends-squad-hero.png"
+                alt="Three diverse developers celebrating coding battles together with a laptop and golden trophy"
+                className="cc-frx-hero-img"
+              />
+            </div>
+
+            <div className="cc-frx-hero-cta">
+              <button
+                type="button"
+                className="cc-frx-add-btn"
+                disabled={limitReached}
+                onClick={focusSearch}
+              >
+                {limitReached ? <Lock size={17} aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
+                <span>{limitReached ? 'Squad Full' : 'Add Friend'}</span>
+              </button>
+            </div>
           </header>
 
           {alertMsg && (
-            <div className={`alert alert-${alertMsg.type}`} style={{ display: 'block', marginBottom: '1rem' }}>
-              {alertMsg.text}
+            <div
+              className={`cc-frx-toast ${alertMsg.type === 'error' ? 'is-error' : 'is-success'}`}
+              role="status"
+            >
+              <span>{alertMsg.text}</span>
+              <button type="button" onClick={() => setAlertMsg(null)} aria-label="Dismiss notification">
+                <X size={14} />
+              </button>
             </div>
           )}
 
-          {/* 3 Summary Stat Cards */}
-          <div className="cc-fr-stats-grid">
-            <div className="cc-fr-stat-card cc-fr-stat-purple">
-              <div className="cc-fr-stat-icon">👥</div>
-              <div>
-                <div className="cc-fr-stat-val">{friends.length}</div>
-                <div className="cc-fr-stat-lbl">Squad Members</div>
-              </div>
-            </div>
-            <div className="cc-fr-stat-card cc-fr-stat-orange">
-              <div className="cc-fr-stat-icon">✉️</div>
-              <div>
-                <div className="cc-fr-stat-val">{received.length}</div>
-                <div className="cc-fr-stat-lbl">Incoming</div>
-              </div>
-            </div>
-            <div className="cc-fr-stat-card cc-fr-stat-green">
-              <div className="cc-fr-stat-icon">✈️</div>
-              <div>
-                <div className="cc-fr-stat-val">{sent.length}</div>
-                <div className="cc-fr-stat-lbl">Sent</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Add Friend Search Panel */}
-          {allUsersOpen && (
-            <div className="cc-fr-panel mb-5">
-              <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-                <h3 className="text-lg font-bold text-white">Find Players</h3>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Search players..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAllUsersOpen(false)}>
-                    ✕
-                  </button>
-                </div>
-              </div>
-
-              {limitReached ? (
-                <div className="empty-gaming">
-                  <div className="empty-icon">🚫</div>
-                  <div className="empty-text">Squad is full (3/3)</div>
-                  <div className="empty-hint">You've reached the maximum number of friends</div>
-                </div>
-              ) : filteredUsers.length === 0 ? (
-                <div className="empty-gaming">
-                  <div className="empty-icon">🔎</div>
-                  <div className="empty-text">No players found</div>
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {filteredUsers.map((u) => (
-                    <div key={u.userId} className="request-row">
-                      <div className="cc-fr-avatar-wrap">
-                        <div className="gamer-avatar">
-                          {u.avatarUrl ? (
-                            <img src={u.avatarUrl} alt={u.displayName || u.username} className="cc-avatar-img" />
-                          ) : (
-                            getInitial(u)
-                          )}
-                        </div>
-                        {typeof u.isOnline === 'boolean' && (
-                          <span className={`cc-fr-status-dot ${u.isOnline ? 'online' : 'offline'}`}></span>
-                        )}
-                      </div>
-                      <div className="req-info">
-                        <div className="req-name">{u.displayName || u.username}</div>
-                        <div className="req-meta">
-                          @{u.username}
-                          {typeof u.isOnline === 'boolean' && (
-                            <>
-                              {' • '}
-                              <span className={u.isOnline ? 'text-green-400' : 'text-gray-500'}>
-                                {u.isOnline ? 'Online' : 'Offline'}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      <div className="req-actions flex gap-2">
-                        {u.relation === 'FRIEND' ? (
-                          <button className="btn-gamer btn-gamer-friends" disabled>
-                            ✓ Friends
-                          </button>
-                        ) : u.relation === 'SENT' ? (
-                          u.requestId ? (
-                            <button
-                              className="btn-gamer btn-gamer-cancel"
-                              disabled={busyKey === `cancel-${u.requestId}`}
-                              onClick={() =>
-                                handleAction(
-                                  `cancel-${u.requestId}`,
-                                  () => api.cancelFriendRequest(u.requestId),
-                                  'Friend request cancelled'
-                                )
-                              }
-                            >
-                              ✕ Cancel
-                            </button>
-                          ) : (
-                            <button className="btn-gamer btn-gamer-pending" disabled>
-                              ⏳ Requested
-                            </button>
-                          )
-                        ) : u.relation === 'RECEIVED' ? (
-                          <>
-                            <button
-                              className="btn-gamer btn-gamer-accept"
-                              disabled={busyKey === `accept-${u.requestId}`}
-                              onClick={() =>
-                                handleAction(
-                                  `accept-${u.requestId}`,
-                                  () => api.acceptFriendRequest(u.requestId),
-                                  'Friend request accepted'
-                                )
-                              }
-                            >
-                              ✓ Accept
-                            </button>
-                            <button
-                              className="btn-gamer btn-gamer-reject"
-                              disabled={busyKey === `reject-${u.requestId}`}
-                              onClick={() =>
-                                handleAction(
-                                  `reject-${u.requestId}`,
-                                  () => api.rejectFriendRequest(u.requestId),
-                                  'Friend request declined'
-                                )
-                              }
-                            >
-                              ✕ Decline
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            className="btn-gamer btn-gamer-add"
-                            disabled={busyKey === `add-${u.userId}`}
-                            onClick={() =>
-                              handleAction(
-                                `add-${u.userId}`,
-                                () => api.sendFriendRequest(u.userId),
-                                'Friend request sent successfully'
-                              )
-                            }
-                          >
-                            {busyKey === `add-${u.userId}` ? 'Sending...' : '＋ Add'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Filter Tabs */}
-          <div className="cc-fr-tabs">
-            <button
-              type="button"
-              className={`cc-fr-tab ${activeTab === 'squad' ? 'active' : ''}`}
-              onClick={() => setActiveTab('squad')}
-            >
-              👥 Squad ({friends.length})
-            </button>
-            <button
-              type="button"
-              className={`cc-fr-tab ${activeTab === 'received' ? 'active' : ''}`}
-              onClick={() => setActiveTab('received')}
-            >
-              ✉️ Received ({received.length})
-            </button>
-            <button
-              type="button"
-              className={`cc-fr-tab ${activeTab === 'sent' ? 'active' : ''}`}
-              onClick={() => setActiveTab('sent')}
-            >
-              ✈️ Sent ({sent.length})
-            </button>
-            <button
-              type="button"
-              className={`cc-fr-tab ${activeTab === 'messages' ? 'active' : ''}`}
-              onClick={() => setActiveTab('messages')}
-            >
-              💬 Messages
-              {totalUnread > 0 && <span className="cc-msg-tab-badge">{totalUnread}</span>}
-            </button>
-          </div>
-
-          {/* Main Content + Optional Active Chat Split */}
-          <div className={`cc-fr-workspace ${activeChatFriend ? 'has-chat' : ''}`}>
-            <div className="cc-fr-panel">
-              {loading ? (
-                <div className="loading-spinner"></div>
-              ) : errorMsg ? (
-                <div className="empty-gaming">
-                  <div className="empty-icon">⚠️</div>
-                  <div className="empty-text">Could not load squad data</div>
-                  <div className="empty-hint">{errorMsg}</div>
-                </div>
-              ) : activeTab === 'squad' ? (
-                <>
-                  <div className="cc-fr-panel-head">
-                    <h2>👥 Your Squad</h2>
-                    <span className="cc-fr-count-pill">
-                      {friends.length} / {MAX_FRIENDS} Members
-                    </span>
+          {/* Main 2-Column Layout: Left Workspace + Right Sidebar */}
+          <div className="cc-frx-layout">
+            {/* LEFT: 3 Stats + Tabs + Active Tab Panel + Chat Window */}
+            <div className="cc-frx-primary">
+              {/* 3 Statistics Cards */}
+              <section className="cc-frx-stats-grid" aria-label="Squad statistics">
+                <article className="cc-frx-stat-card cc-frx-stat-purple">
+                  <span className="cc-frx-stat-icon">
+                    <Users size={26} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <div className="cc-frx-stat-meta">
+                    <strong>{friends.length}</strong>
+                    <span>Squad Members</span>
                   </div>
+                </article>
 
-                  {friends.length === 0 ? (
-                    <div className="empty-gaming">
-                      <div className="empty-icon">🎮</div>
-                      <div className="empty-text">No squad members yet</div>
-                      <div className="empty-hint">Click "Add Friend" to recruit players to your crew</div>
+                <article className="cc-frx-stat-card cc-frx-stat-orange">
+                  <span className="cc-frx-stat-icon">
+                    <Mail size={25} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <div className="cc-frx-stat-meta">
+                    <strong>{received.length}</strong>
+                    <span>Incoming Requests</span>
+                  </div>
+                </article>
+
+                <article className="cc-frx-stat-card cc-frx-stat-indigo">
+                  <span className="cc-frx-stat-icon">
+                    <Send size={24} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <div className="cc-frx-stat-meta">
+                    <strong>{sent.length}</strong>
+                    <span>Sent Requests</span>
+                  </div>
+                </article>
+              </section>
+
+              {/* 4 Pill Navigation Tabs */}
+              <div className="cc-frx-tabs" role="tablist" aria-label="Friends sections">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'squad'}
+                  className={`cc-frx-tab ${activeTab === 'squad' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('squad')}
+                >
+                  <Users size={16} aria-hidden="true" />
+                  <span>Your Squad</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'received'}
+                  className={`cc-frx-tab ${activeTab === 'received' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('received')}
+                >
+                  <Mail size={16} aria-hidden="true" />
+                  <span>Received ({received.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'sent'}
+                  className={`cc-frx-tab ${activeTab === 'sent' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('sent')}
+                >
+                  <Send size={15} aria-hidden="true" />
+                  <span>Sent ({sent.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'messages'}
+                  className={`cc-frx-tab ${activeTab === 'messages' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('messages')}
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>Messages</span>
+                  {totalUnread > 0 && <span className="cc-frx-tab-badge">{totalUnread}</span>}
+                </button>
+              </div>
+
+              {/* Active Tab Panel */}
+              <section className="cc-frx-panel">
+                {loading ? (
+                  <div className="cc-frx-loading">
+                    <div className="loading-spinner" />
+                    <span>Loading squad data...</span>
+                  </div>
+                ) : errorMsg ? (
+                  <div className="cc-frx-empty">
+                    <Users size={30} aria-hidden="true" />
+                    <h3>Could not load squad data</h3>
+                    <p>{errorMsg}</p>
+                    <button type="button" className="cc-frx-chip-btn is-add" onClick={loadOverview}>
+                      Retry
+                    </button>
+                  </div>
+                ) : activeTab === 'squad' ? (
+                  <>
+                    <div className="cc-frx-panel-head">
+                      <h2>
+                        <Users size={20} className="is-purple" aria-hidden="true" />
+                        <span>Your Squad</span>
+                      </h2>
+                      <span className="cc-frx-capacity-pill">
+                        {friends.length} / {MAX_FRIENDS} Members
+                      </span>
                     </div>
-                  ) : (
-                    <div className="cc-fr-squad-list">
-                      {friends.map((friend) => {
-                        const isChatting = activeChatFriend?.userId === friend.userId;
-                        return (
-                          <div
-                            key={friend.userId}
-                            className={`cc-fr-member-row ${isChatting ? 'active-chat' : ''}`}
-                          >
-                            <div className="cc-fr-member-left">
-                              <div className="cc-fr-avatar-wrap">
-                                <span className="cc-fr-avatar">
-                                  {friend.avatarUrl ? (
-                                    <img src={friend.avatarUrl} alt={friend.displayName || friend.username} className="cc-avatar-img" />
-                                  ) : (
-                                    getInitial(friend)
-                                  )}
-                                </span>
-                                <span
-                                  className={`cc-fr-status-dot ${friend.isOnline ? 'online' : 'offline'}`}
-                                  title={friend.isOnline ? 'Online' : 'Offline'}
-                                ></span>
-                              </div>
-                              <div className="cc-fr-member-info">
-                                <div className="cc-fr-member-name">{friend.displayName || friend.username}</div>
-                                <div className="cc-fr-member-handle">
-                                  @{friend.username} •{' '}
-                                  <span className={friend.isOnline ? 'text-green-400' : 'text-gray-500'}>
-                                    {friend.isOnline ? 'Online' : 'Offline'}
+
+                    {friends.length === 0 ? (
+                      <div className="cc-frx-empty">
+                        <Users size={32} aria-hidden="true" />
+                        <h3>No squad members yet</h3>
+                        <p>Search in Find Friends or click Add Friend to recruit your coding duo.</p>
+                      </div>
+                    ) : (
+                      <div className="cc-frx-member-list">
+                        {friends.map((friend) => {
+                          const isChatting = activeChatFriend?.userId === friend.userId;
+                          return (
+                            <article
+                              key={friend.userId}
+                              className={`cc-frx-member-row ${isChatting ? 'is-active' : ''}`}
+                            >
+                              <div className="cc-frx-member-left">
+                                <UserAvatar
+                                  name={friend.displayName}
+                                  username={friend.username}
+                                  avatarUrl={friend.avatarUrl}
+                                  size={48}
+                                  isOnline={Boolean(friend.isOnline)}
+                                />
+                                <div className="cc-frx-member-meta">
+                                  <strong>{friend.displayName || friend.username}</strong>
+                                  <span>
+                                    @{friend.username}
+                                    <span className={`cc-frx-dot-text ${friend.isOnline ? 'is-online' : ''}`}>
+                                      <i />
+                                      {friend.isOnline ? 'Online' : 'Offline'}
+                                    </span>
                                   </span>
                                 </div>
+                                <span className="cc-frx-role-badge">
+                                  <Crown size={14} strokeWidth={2.3} aria-hidden="true" />
+                                  <span>Squad Member</span>
+                                </span>
                               </div>
-                              <span className="cc-fr-role-badge">👑 Squad Member</span>
-                            </div>
 
-                            <div className="cc-fr-member-actions">
+                              <div className="cc-frx-member-actions">
+                                <button
+                                  type="button"
+                                  className={`cc-frx-chat-btn ${isChatting ? 'active' : ''}`}
+                                  onClick={() => setActiveChatFriend(isChatting ? null : friend)}
+                                >
+                                  <MessageCircle size={15} aria-hidden="true" />
+                                  <span>Chat</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="cc-frx-remove-btn"
+                                  disabled={busyKey === `remove-${friend.userId}`}
+                                  onClick={() =>
+                                    handleAction(
+                                      `remove-${friend.userId}`,
+                                      () => api.removeFriend(friend.userId),
+                                      'Removed from squad'
+                                    )
+                                  }
+                                >
+                                  <X size={15} aria-hidden="true" />
+                                  <span>Remove</span>
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                ) : activeTab === 'received' ? (
+                  <>
+                    <div className="cc-frx-panel-head">
+                      <h2>
+                        <Mail size={20} className="is-orange" aria-hidden="true" />
+                        <span>Received Requests</span>
+                      </h2>
+                      <span className="cc-frx-capacity-pill">{received.length} Pending</span>
+                    </div>
+
+                    {received.length === 0 ? (
+                      <div className="cc-frx-empty">
+                        <EmptyInboxArt />
+                        <h3>No incoming requests</h3>
+                        <p>When someone sends you a friend request, it will appear here.</p>
+                      </div>
+                    ) : (
+                      <div className="cc-frx-member-list">
+                        {received.map((req) => (
+                          <article key={req.requestId} className="cc-frx-req-row">
+                            <div className="cc-frx-member-left">
+                              <UserAvatar
+                                name={req.fromDisplayName}
+                                username={req.fromUsername}
+                                avatarUrl={userAvatarMap.get(req.fromUserId)}
+                                size={44}
+                              />
+                              <div className="cc-frx-member-meta">
+                                <strong>{req.fromDisplayName || req.fromUsername}</strong>
+                                <span>@{req.fromUsername}</span>
+                              </div>
+                            </div>
+                            <div className="cc-frx-member-actions">
                               <button
                                 type="button"
-                                className={`cc-fr-chat-btn ${isChatting ? 'active' : ''}`}
-                                onClick={() => setActiveChatFriend(isChatting ? null : friend)}
-                              >
-                                💬 Chat
-                              </button>
-                              <button
-                                type="button"
-                                className="cc-fr-remove-btn"
-                                disabled={busyKey === `remove-${friend.userId}`}
+                                className="cc-frx-chip-btn is-accept"
+                                disabled={limitReached || busyKey === `accept-${req.requestId}`}
                                 onClick={() =>
                                   handleAction(
-                                    `remove-${friend.userId}`,
-                                    () => api.removeFriend(friend.userId),
-                                    'Removed from squad'
+                                    `accept-${req.requestId}`,
+                                    () => api.acceptFriendRequest(req.requestId),
+                                    'Friend request accepted'
                                   )
                                 }
                               >
-                                ✕ Remove
+                                <Check size={14} aria-hidden="true" />
+                                <span>{limitReached ? 'Limit Reached' : 'Accept'}</span>
                               </button>
+                              <button
+                                type="button"
+                                className="cc-frx-remove-btn"
+                                disabled={busyKey === `reject-${req.requestId}`}
+                                onClick={() =>
+                                  handleAction(
+                                    `reject-${req.requestId}`,
+                                    () => api.rejectFriendRequest(req.requestId),
+                                    'Friend request rejected'
+                                  )
+                                }
+                              >
+                                <X size={14} aria-hidden="true" />
+                                <span>Reject</span>
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : activeTab === 'sent' ? (
+                  <>
+                    <div className="cc-frx-panel-head">
+                      <h2>
+                        <Send size={19} className="is-indigo" aria-hidden="true" />
+                        <span>Sent Requests</span>
+                      </h2>
+                      <span className="cc-frx-capacity-pill">{sent.length} Pending</span>
+                    </div>
+
+                    {sent.length === 0 ? (
+                      <div className="cc-frx-empty">
+                        <Clock size={32} aria-hidden="true" />
+                        <h3>No sent requests</h3>
+                        <p>Find players on the right to invite them to your squad.</p>
+                      </div>
+                    ) : (
+                      <div className="cc-frx-member-list">
+                        {sent.map((req) => (
+                          <article key={req.requestId} className="cc-frx-req-row">
+                            <div className="cc-frx-member-left">
+                              <UserAvatar
+                                name={req.toDisplayName}
+                                username={req.toUsername}
+                                avatarUrl={userAvatarMap.get(req.toUserId)}
+                                size={44}
+                              />
+                              <div className="cc-frx-member-meta">
+                                <strong>{req.toDisplayName || req.toUsername}</strong>
+                                <span>@{req.toUsername}</span>
+                              </div>
+                            </div>
+                            <div className="cc-frx-member-actions">
+                              <span className="cc-frx-chip-btn is-pending">
+                                <Clock size={13} aria-hidden="true" /> Pending
+                              </span>
+                              <button
+                                type="button"
+                                className="cc-frx-remove-btn"
+                                disabled={busyKey === `cancel-${req.requestId}`}
+                                onClick={() =>
+                                  handleAction(
+                                    `cancel-${req.requestId}`,
+                                    () => api.cancelFriendRequest(req.requestId),
+                                    'Friend request cancelled'
+                                  )
+                                }
+                              >
+                                <X size={14} aria-hidden="true" />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="cc-frx-panel-head">
+                      <h2>
+                        <MessageCircle size={20} className="is-purple" aria-hidden="true" />
+                        <span>Messages</span>
+                      </h2>
+                      <span className="cc-frx-capacity-pill">
+                        {conversations.length} Conversations
+                      </span>
+                    </div>
+
+                    <div className="cc-frx-search-box is-wide">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        type="text"
+                        placeholder="Search conversations by username..."
+                        value={convSearch}
+                        onChange={(e) => setConvSearch(e.target.value)}
+                      />
+                    </div>
+
+                    {convLoading ? (
+                      <div className="cc-frx-loading">
+                        <div className="loading-spinner" />
+                        <span>Loading conversations...</span>
+                      </div>
+                    ) : conversations.length === 0 ? (
+                      <div className="cc-frx-empty">
+                        <MessageCircle size={32} aria-hidden="true" />
+                        <h3>No conversations yet</h3>
+                        <p>Add squad friends to start chatting in real time.</p>
+                      </div>
+                    ) : filteredConversations.length === 0 ? (
+                      <div className="cc-frx-empty">
+                        <Search size={28} aria-hidden="true" />
+                        <h3>No matching conversations</h3>
+                        <p>Try searching by another username.</p>
+                      </div>
+                    ) : (
+                      <div className="cc-frx-conv-list">
+                        {filteredConversations.map((conv) => {
+                          const isChatting = activeChatFriend?.userId === conv.friendId;
+                          const isSentByMe = conv.lastMessageSenderId === user?.userId;
+                          const preview = conv.lastMessage
+                            ? `${isSentByMe ? 'You: ' : ''}${conv.lastMessage}`
+                            : 'No messages yet — say hello!';
+                          return (
+                            <button
+                              key={conv.friendId}
+                              type="button"
+                              className={`cc-frx-conv-row ${isChatting ? 'is-active' : ''} ${
+                                conv.unreadCount > 0 ? 'has-unread' : ''
+                              }`}
+                              onClick={() =>
+                                setActiveChatFriend({
+                                  userId: conv.friendId,
+                                  username: conv.username,
+                                  displayName: conv.displayName,
+                                  avatarUrl: conv.avatarUrl || userAvatarMap.get(conv.friendId) || null,
+                                  isOnline: conv.isOnline,
+                                })
+                              }
+                            >
+                              <div className="cc-frx-member-left">
+                                <UserAvatar
+                                  name={conv.displayName}
+                                  username={conv.username}
+                                  avatarUrl={conv.avatarUrl || userAvatarMap.get(conv.friendId)}
+                                  size={44}
+                                  isOnline={Boolean(conv.isOnline)}
+                                />
+                                <div className="cc-frx-member-meta">
+                                  <div className="cc-frx-conv-name-line">
+                                    <strong>{conv.displayName || conv.username}</strong>
+                                    <small>@{conv.username}</small>
+                                  </div>
+                                  <span className="cc-frx-conv-preview">{preview}</span>
+                                </div>
+                              </div>
+                              <div className="cc-frx-conv-meta">
+                                {conv.lastMessageAt && (
+                                  <time>{formatConvTime(conv.lastMessageAt)}</time>
+                                )}
+                                {conv.unreadCount > 0 && (
+                                  <span className="cc-frx-unread-pill">{conv.unreadCount}</span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+
+              {/* Active 1-to-1 Friend Chat Panel */}
+              {activeChatFriend && (
+                <section className="cc-frx-chat-card" aria-label="Friend Chat">
+                  <header className="cc-frx-chat-head">
+                    <div className="cc-frx-member-left">
+                      <UserAvatar
+                        name={activeChatFriend.displayName}
+                        username={activeChatFriend.username}
+                        avatarUrl={activeChatFriend.avatarUrl || userAvatarMap.get(activeChatFriend.userId)}
+                        size={40}
+                        isOnline={Boolean(activeChatFriend.isOnline)}
+                      />
+                      <div className="cc-frx-member-meta">
+                        <strong>{activeChatFriend.displayName || activeChatFriend.username}</strong>
+                        <span>
+                          @{activeChatFriend.username} • {activeChatFriend.isOnline ? 'Online' : 'Offline'}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="cc-frx-chat-close"
+                      onClick={() => setActiveChatFriend(null)}
+                      aria-label="Close chat"
+                    >
+                      <X size={16} />
+                    </button>
+                  </header>
+
+                  <div className="cc-frx-chat-body">
+                    {chatLoading ? (
+                      <div className="cc-frx-chat-empty">Loading conversation...</div>
+                    ) : chatError ? (
+                      <div className="cc-frx-chat-empty is-error">{chatError}</div>
+                    ) : messages.length === 0 ? (
+                      <div className="cc-frx-chat-empty">
+                        No messages yet. Say hello to start the conversation!
+                      </div>
+                    ) : (
+                      messages.map((msg) => {
+                        const isSent =
+                          msg.senderId === user?.userId || msg.senderUsername === user?.username;
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`cc-frx-msg-wrap ${isSent ? 'is-sent' : 'is-recv'}`}
+                          >
+                            <div className={`cc-frx-bubble ${isSent ? 'is-sent' : 'is-recv'}`}>
+                              <p>{msg.content}</p>
+                              <time>{formatMsgTime(msg.createdAt)}</time>
                             </div>
                           </div>
                         );
-                      })}
-                    </div>
-                  )}
-                </>
-              ) : activeTab === 'messages' ? (
-                <>
-                  <div className="cc-fr-panel-head">
-                    <h2>💬 Messages</h2>
-                    <span className="cc-fr-count-pill">{conversations.length} Conversations</span>
+                      })
+                    )}
+                    <div ref={messagesEndRef} />
                   </div>
 
-                  <div className="cc-msg-search-wrap">
+                  <form className="cc-frx-chat-form" onSubmit={handleSendMessage}>
                     <input
                       type="text"
-                      className="cc-msg-search"
-                      placeholder="Search conversations by username..."
-                      value={convSearch}
-                      onChange={(e) => setConvSearch(e.target.value)}
+                      placeholder={`Message ${activeChatFriend.displayName || activeChatFriend.username}...`}
+                      value={messageInput}
+                      onChange={(e) => setMessageInput(e.target.value)}
+                      maxLength={2000}
+                      disabled={sendingMsg}
                     />
-                  </div>
+                    <button
+                      type="submit"
+                      className="cc-frx-send-btn"
+                      disabled={sendingMsg || !messageInput.trim()}
+                    >
+                      <Send size={15} aria-hidden="true" />
+                      <span>{sendingMsg ? '...' : 'Send'}</span>
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
 
-                  {convLoading ? (
-                    <div className="loading-spinner"></div>
-                  ) : conversations.length === 0 ? (
-                    <div className="empty-gaming">
-                      <div className="empty-icon">💬</div>
-                      <div className="empty-text">No conversations yet</div>
-                      <div className="empty-hint">Add squad friends to start chatting in real time</div>
-                    </div>
-                  ) : filteredConversations.length === 0 ? (
-                    <div className="empty-gaming">
-                      <div className="empty-icon">🔎</div>
-                      <div className="empty-text">No matching conversations</div>
-                    </div>
-                  ) : (
-                    <div className="cc-msg-list">
-                      {filteredConversations.map((conv) => {
-                        const isChatting = activeChatFriend?.userId === conv.friendId;
-                        const isSentByMe = conv.lastMessageSenderId === user?.userId;
-                        const previewText = conv.lastMessage
-                          ? `${isSentByMe ? 'You: ' : ''}${conv.lastMessage}`
-                          : 'No messages yet — say hello!';
-                        return (
-                          <button
-                            key={conv.friendId}
-                            type="button"
-                            className={`cc-msg-row ${isChatting ? 'active-chat' : ''} ${
-                              conv.unreadCount > 0 ? 'has-unread' : ''
-                            }`}
-                            onClick={() =>
-                              setActiveChatFriend({
-                                userId: conv.friendId,
-                                username: conv.username,
-                                displayName: conv.displayName,
-                                isOnline: conv.isOnline,
-                              })
-                            }
-                          >
-                            <div className="cc-msg-row-left">
-                              <div className="cc-fr-avatar-wrap">
-                                <span className="cc-fr-avatar">
-                                  {conv.avatarUrl ? (
-                                    <img src={conv.avatarUrl} alt={conv.displayName || conv.username} className="cc-avatar-img" />
-                                  ) : (
-                                    getInitial(conv)
-                                  )}
-                                </span>
-                                <span
-                                  className={`cc-fr-status-dot ${conv.isOnline ? 'online' : 'offline'}`}
-                                  title={conv.isOnline ? 'Online' : 'Offline'}
-                                ></span>
-                              </div>
-                              <div className="cc-msg-info">
-                                <div className="cc-msg-name-line">
-                                  <span className="cc-fr-member-name">
-                                    {conv.displayName || conv.username}
-                                  </span>
-                                  <span className="cc-msg-handle">@{conv.username}</span>
-                                  <span className={`cc-msg-online-pill ${conv.isOnline ? 'online' : 'offline'}`}>
-                                    {conv.isOnline ? 'Online' : 'Offline'}
-                                  </span>
-                                </div>
-                                <div className="cc-msg-preview">{previewText}</div>
-                              </div>
-                            </div>
+            {/* RIGHT SIDEBAR: Find Friends + Friend Requests + People You May Know */}
+            <aside className="cc-frx-sidebar" aria-label="Discover friends and requests">
+              {/* Find Friends */}
+              <section className="cc-frx-side-card">
+                <div className="cc-frx-side-head">
+                  <h2>
+                    <Users size={18} className="is-purple" aria-hidden="true" />
+                    <span>Find Friends</span>
+                  </h2>
+                </div>
 
-                            <div className="cc-msg-meta">
-                              {conv.lastMessageAt && (
-                                <span className="cc-msg-time">{formatConvTime(conv.lastMessageAt)}</span>
-                              )}
-                              {conv.unreadCount > 0 && (
-                                <span className="cc-msg-unread-badge">{conv.unreadCount}</span>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div className="cc-frx-search-box">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder="Search by username..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="Search friends by username"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="cc-frx-search-clear"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                    >
+                      <X size={13} />
+                    </button>
                   )}
-                </>
-              ) : activeTab === 'received' ? (
-                received.length === 0 ? (
-                  <div className="empty-gaming">
-                    <div className="empty-icon">📭</div>
-                    <div className="empty-text">No incoming requests</div>
+                </div>
+
+                {(q || showAllSuggestions) && (
+                  <div className="cc-frx-search-results">
+                    {filteredUsers.length === 0 ? (
+                      <p className="cc-frx-side-muted">No players match &ldquo;{searchQuery}&rdquo;.</p>
+                    ) : (
+                      filteredUsers.slice(0, 6).map((u) => (
+                        <div key={u.userId} className="cc-frx-side-user">
+                          <div className="cc-frx-side-user-left">
+                            <UserAvatar
+                              name={u.displayName}
+                              username={u.username}
+                              avatarUrl={u.avatarUrl}
+                              size={36}
+                              isOnline={typeof u.isOnline === 'boolean' ? u.isOnline : undefined}
+                            />
+                            <div className="cc-frx-side-user-meta">
+                              <strong>{u.displayName || u.username}</strong>
+                              <span>@{u.username}</span>
+                            </div>
+                          </div>
+                          {renderUserRelationAction(u)}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* Friend Requests Sidebar Card */}
+              <section className="cc-frx-side-card">
+                <div className="cc-frx-side-head">
+                  <h2>
+                    <Mail size={18} className="is-purple" aria-hidden="true" />
+                    <span>Friend Requests</span>
+                  </h2>
+                  <span className="cc-frx-count-circle">{received.length}</span>
+                </div>
+
+                {received.length === 0 ? (
+                  <div className="cc-frx-side-empty">
+                    <EmptyInboxArt />
+                    <strong>No friend requests yet</strong>
+                    <p>When someone sends you a request, it will appear here.</p>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    {received.map((req) => (
-                      <div key={req.requestId} className="request-row">
-                        <div className="gamer-avatar" style={{ width: '42px', height: '42px', fontSize: '1rem' }}>
-                          {(req.fromDisplayName || req.fromUsername || 'U').charAt(0).toUpperCase()}
+                  <div className="cc-frx-search-results">
+                    {received.slice(0, 3).map((req) => (
+                      <div key={req.requestId} className="cc-frx-side-user">
+                        <div className="cc-frx-side-user-left">
+                          <UserAvatar
+                            name={req.fromDisplayName}
+                            username={req.fromUsername}
+                            avatarUrl={userAvatarMap.get(req.fromUserId)}
+                            size={36}
+                          />
+                          <div className="cc-frx-side-user-meta">
+                            <strong>{req.fromDisplayName || req.fromUsername}</strong>
+                            <span>@{req.fromUsername}</span>
+                          </div>
                         </div>
-                        <div className="req-info">
-                          <div className="req-name">{req.fromDisplayName || req.fromUsername}</div>
-                          <div className="req-meta">@{req.fromUsername}</div>
-                        </div>
-                        <div className="req-actions flex gap-2">
+                        <div className="cc-frx-inline-btns">
                           <button
                             type="button"
-                            className="btn-gamer btn-gamer-accept"
+                            className="cc-frx-chip-btn is-accept"
                             disabled={limitReached || busyKey === `accept-${req.requestId}`}
                             onClick={() =>
                               handleAction(
@@ -774,149 +1205,106 @@ export default function FriendsPage() {
                                 'Friend request accepted'
                               )
                             }
+                            aria-label={`Accept ${req.fromUsername}`}
                           >
-                            {limitReached ? 'Limit Reached' : '✓ Accept'}
+                            <Check size={13} />
                           </button>
                           <button
                             type="button"
-                            className="btn-gamer btn-gamer-reject"
+                            className="cc-frx-chip-btn is-danger"
                             disabled={busyKey === `reject-${req.requestId}`}
                             onClick={() =>
                               handleAction(
                                 `reject-${req.requestId}`,
                                 () => api.rejectFriendRequest(req.requestId),
-                                'Friend request declined'
+                                'Friend request rejected'
                               )
                             }
+                            aria-label={`Reject ${req.fromUsername}`}
                           >
-                            ✕ Decline
+                            <X size={13} />
                           </button>
                         </div>
                       </div>
                     ))}
+                    {received.length > 3 && (
+                      <button
+                        type="button"
+                        className="cc-frx-view-all"
+                        onClick={() => setActiveTab('received')}
+                      >
+                        View all {received.length} requests <ArrowRight size={13} />
+                      </button>
+                    )}
                   </div>
-                )
-              ) : sent.length === 0 ? (
-                <div className="empty-gaming">
-                  <div className="empty-icon">🕐</div>
-                  <div className="empty-text">No pending requests</div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {sent.map((req) => (
-                    <div key={req.requestId} className="request-row">
-                      <div className="gamer-avatar" style={{ width: '42px', height: '42px', fontSize: '1rem' }}>
-                        {(req.toDisplayName || req.toUsername || 'U').charAt(0).toUpperCase()}
-                      </div>
-                      <div className="req-info">
-                        <div className="req-name">{req.toDisplayName || req.toUsername}</div>
-                        <div className="req-meta">@{req.toUsername}</div>
-                      </div>
-                      <div className="req-actions flex gap-2">
-                        <span className="btn-gamer btn-gamer-pending">⏳ Pending</span>
-                        <button
-                          type="button"
-                          className="btn-gamer btn-gamer-cancel"
-                          disabled={busyKey === `cancel-${req.requestId}`}
-                          onClick={() =>
-                            handleAction(
-                              `cancel-${req.requestId}`,
-                              () => api.cancelFriendRequest(req.requestId),
-                              'Friend request cancelled'
-                            )
-                          }
-                        >
-                          ✕ Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                )}
+              </section>
 
-            {/* 1-to-1 Friend Chat Panel */}
-            {activeChatFriend && (
-              <section className="cc-chat-panel" aria-label="Friend Chat">
-                <header className="cc-chat-header">
-                  <div className="cc-chat-peer">
-                    <div className="cc-fr-avatar-wrap">
-                      <span className="cc-fr-avatar cc-fr-avatar-sm">
-                        {activeChatFriend.avatarUrl ? (
-                          <img src={activeChatFriend.avatarUrl} alt={activeChatFriend.displayName || activeChatFriend.username} className="cc-avatar-img" />
-                        ) : (
-                          getInitial(activeChatFriend)
-                        )}
-                      </span>
-                      <span
-                        className={`cc-fr-status-dot ${activeChatFriend.isOnline ? 'online' : 'offline'}`}
-                      ></span>
-                    </div>
-                    <div>
-                      <div className="cc-chat-peer-name">
-                        {activeChatFriend.displayName || activeChatFriend.username}
-                      </div>
-                      <div className="cc-chat-peer-status">
-                        @{activeChatFriend.username} • {activeChatFriend.isOnline ? 'Online' : 'Offline'}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setActiveChatFriend(null)}
-                    aria-label="Close chat"
-                  >
-                    ✕
-                  </button>
-                </header>
+              {/* People You May Know (REAL backend users only) */}
+              <section className="cc-frx-side-card">
+                <div className="cc-frx-side-head">
+                  <h2>
+                    <Users size={18} className="is-purple" aria-hidden="true" />
+                    <span>People You May Know</span>
+                  </h2>
+                  {suggestedUsers.length > 0 && (
+                    <button
+                      type="button"
+                      className="cc-frx-view-all"
+                      onClick={() => setShowAllSuggestions((v) => !v)}
+                    >
+                      {showAllSuggestions ? 'Show Less' : 'View All'}{' '}
+                      <ArrowRight size={13} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
 
-                <div className="cc-chat-messages">
-                  {chatLoading ? (
-                    <div className="cc-chat-empty">Loading conversation...</div>
-                  ) : chatError ? (
-                    <div className="cc-chat-empty text-red-400">{chatError}</div>
-                  ) : messages.length === 0 ? (
-                    <div className="cc-chat-empty">No messages yet. Say hello to start the conversation!</div>
-                  ) : (
-                    messages.map((msg) => {
-                      const isSent = msg.senderId === user?.userId || msg.senderUsername === user?.username;
-                      return (
-                        <div key={msg.id} className={`cc-chat-msg-wrap ${isSent ? 'sent' : 'received'}`}>
-                          <div className={`cc-chat-bubble ${isSent ? 'sent' : 'received'}`}>
-                            <div className="cc-chat-text">{msg.content}</div>
-                            <div className="cc-chat-time">{formatMsgTime(msg.createdAt)}</div>
+                {suggestedUsers.length === 0 ? (
+                  <p className="cc-frx-side-muted">No new players to suggest right now.</p>
+                ) : (
+                  <div className="cc-frx-search-results">
+                    {visibleSuggestions.map((u) => (
+                      <div key={u.userId} className="cc-frx-side-user">
+                        <div className="cc-frx-side-user-left">
+                          <UserAvatar
+                            name={u.displayName}
+                            username={u.username}
+                            avatarUrl={u.avatarUrl}
+                            size={38}
+                            isOnline={typeof u.isOnline === 'boolean' ? u.isOnline : undefined}
+                          />
+                          <div className="cc-frx-side-user-meta">
+                            <strong>{u.displayName || u.username}</strong>
+                            <span>@{u.username}</span>
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                <form className="cc-chat-input-bar" onSubmit={handleSendMessage}>
-                  <input
-                    type="text"
-                    className="cc-chat-input"
-                    placeholder={`Message ${activeChatFriend.displayName || activeChatFriend.username}...`}
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    maxLength={2000}
-                    disabled={sendingMsg}
-                  />
-                  <button
-                    type="submit"
-                    className="btn btn-primary btn-sm cc-chat-send-btn"
-                    disabled={sendingMsg || !messageInput.trim()}
-                  >
-                    {sendingMsg ? '...' : 'Send'}
-                  </button>
-                </form>
+                        {renderUserRelationAction(u)}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
-            )}
+            </aside>
           </div>
         </PageContainer>
       </main>
+
+      {/* Bottom Pastel Wave Accent */}
+      <div className="cc-frx-wave-bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 130" preserveAspectRatio="none">
+          <path
+            d="M0 45 C220 110, 460 15, 760 80 C1040 135, 1260 50, 1440 25 L1440 130 L0 130 Z"
+            fill="url(#frxWaveBotGrad)"
+          />
+          <defs>
+            <linearGradient id="frxWaveBotGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#ffc996" stopOpacity="0.62" />
+              <stop offset="48%" stopColor="#e2d1ff" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#ffd7ad" stopOpacity="0.6" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
     </div>
   );
 }
