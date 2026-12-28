@@ -22836,3 +22836,547 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
     display: none;
   }
 }
+
+/* =====================================================================
+   BATTLE TERMS & CONDITIONS MODAL (.cc-btm-*)
+   Matches reference image with Light Mode & Dark Mode polish
+   ===================================================================== */
+
+.cc-btm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(129, 72, 232, 0.34) 0%, transparent 44%),
+    radial-gradient(circle at 82% 84%, rgba(255, 121, 0, 0.24) 0%, transparent 44%),
+    rgba(12, 14, 28, 0.78);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  animation: ccBtmFade 0.25s ease both;
+}
+
+.cc-btm-shell {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding-top: 66px;
+  animation: ccBtmPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Floating 3D Crest partially above the modal border */
+.cc-btm-crest-wrap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  width: min(320px, 88vw);
+  display: flex;
+  justify-content: center;
+}
+
+.cc-btm-crest-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 26px rgba(129, 72, 232, 0.38));
+  animation: ccB1mFloat 4s ease-in-out infinite;
+}
+
+.cc-btm-crest-scroll {
+  transform-origin: 58px 80px;
+  animation: ccBtmTiltL 4.4s ease-in-out infinite;
+}
+
+.cc-btm-crest-trophy {
+  transform-origin: 264px 78px;
+  animation: ccBtmTiltR 4.2s ease-in-out infinite;
+}
+
+/* Modal Card with glowing purple-orange rim */
+.cc-btm-card {
+  position: relative;
+  border-radius: 30px;
+  padding: 2px;
+  background: linear-gradient(145deg, rgba(167, 139, 250, 0.95) 0%, rgba(255, 255, 255, 0.9) 46%, rgba(255, 138, 43, 0.95) 100%);
+  box-shadow:
+    0 28px 70px -16px rgba(10, 12, 28, 0.65),
+    0 0 38px rgba(129, 72, 232, 0.32),
+    0 0 34px rgba(255, 121, 0, 0.24);
+}
+
+.cc-btm-body {
+  position: relative;
+  z-index: 2;
+  border-radius: 28px;
+  padding: 76px 34px 32px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(129, 72, 232, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 90% 92%, rgba(255, 121, 0, 0.16) 0%, transparent 46%),
+    #151828;
+  text-align: center;
+  overflow: hidden;
+}
+
+.cc-btm-wave-tl,
+.cc-btm-wave-br {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cc-btm-wave-tl {
+  top: 2px;
+  left: 2px;
+  width: 170px;
+  height: auto;
+  border-top-left-radius: 28px;
+  opacity: 0.72;
+}
+
+.cc-btm-wave-br {
+  bottom: 2px;
+  right: 2px;
+  width: 175px;
+  height: auto;
+  border-bottom-right-radius: 28px;
+  opacity: 0.72;
+}
+
+.cc-btm-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+.cc-btm-particles span {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: ccBtmDrift 5.5s ease-in-out infinite;
+}
+
+.cc-btm-particles .p1 { width: 6px; height: 6px; top: 26%; left: 7%; background: #c084fc; }
+.cc-btm-particles .p2 { width: 5px; height: 5px; top: 44%; right: 6%; background: #ff9e44; animation-delay: -1.4s; }
+.cc-btm-particles .p3 { width: 7px; height: 7px; bottom: 20%; left: 9%; background: #fbbf24; animation-delay: -2.6s; }
+.cc-btm-particles .p4 { width: 5px; height: 5px; top: 18%; right: 16%; background: #818cf8; animation-delay: -3.2s; }
+
+/* Circular Close Button */
+.cc-btm-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 7;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.cc-btm-close:hover {
+  transform: scale(1.06);
+  border-color: rgba(255, 121, 0, 0.65);
+  background: rgba(255, 121, 0, 0.16);
+  color: #ffffff;
+}
+
+.cc-btm-close:focus-visible,
+.cc-btm-agree-btn:focus-visible,
+.cc-btm-btn-stay:focus-visible,
+.cc-btm-btn-leave:focus-visible {
+  outline: 2px solid #ff7900;
+  outline-offset: 2px;
+}
+
+/* Brand Row */
+.cc-btm-brand-row {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.cc-btm-brand-line {
+  width: 48px;
+  height: 1.5px;
+  background: rgba(196, 181, 253, 0.35);
+}
+
+.cc-btm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cc-btm-code { color: #ffffff; }
+.cc-btm-clash { color: #ff7900; }
+
+/* Heading & Subtitle */
+.cc-btm-title {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.cc-btm-title span {
+  color: #ff7900;
+}
+
+.cc-btm-subtitle {
+  position: relative;
+  z-index: 4;
+  margin: 10px auto 22px;
+  max-width: 440px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+/* Rule Cards */
+.cc-btm-rules {
+  position: relative;
+  z-index: 4;
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.cc-btm-rule {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  background: rgba(129, 72, 232, 0.12);
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cc-btm-rule:hover {
+  transform: translateY(-1px);
+  border-color: rgba(196, 181, 253, 0.42);
+  background: rgba(129, 72, 232, 0.18);
+}
+
+.cc-btm-rule-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cc-btm-rule-icon.is-purple {
+  background: rgba(129, 72, 232, 0.24);
+  color: #c4b5fd;
+}
+
+.cc-btm-rule-icon.is-orange {
+  background: rgba(255, 121, 0, 0.22);
+  color: #fdba74;
+}
+
+.cc-btm-rule-text {
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: #eef2ff;
+}
+
+/* Exit Confirm Bar */
+.cc-btm-exit-confirm {
+  position: relative;
+  z-index: 4;
+  margin: -6px 0 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cc-btm-exit-confirm p {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #fecaca;
+}
+
+.cc-btm-exit-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.cc-btm-btn-stay,
+.cc-btm-btn-leave {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.cc-btm-btn-stay {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.cc-btm-btn-leave {
+  border: 0;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* Agree & Start Battle Button */
+.cc-btm-agree-btn {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 400px;
+  height: 54px;
+  margin: 0 auto;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(95deg, #ff942e 0%, #ff6b00 58%, #ff5500 100%);
+  color: #ffffff;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow:
+    0 14px 30px -6px rgba(255, 107, 0, 0.56),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.36);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.cc-btm-agree-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 36px -6px rgba(255, 107, 0, 0.68),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.44);
+  filter: brightness(1.03);
+}
+
+.cc-btm-agree-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.cc-btm-agree-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* Light Mode — Reference Match */
+[data-theme="light"] .cc-btm-body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(221, 207, 255, 0.44) 0%, transparent 45%),
+    radial-gradient(circle at 90% 92%, rgba(255, 214, 173, 0.44) 0%, transparent 46%),
+    #fcfbff;
+}
+
+[data-theme="light"] .cc-btm-wave-tl,
+[data-theme="light"] .cc-btm-wave-br {
+  opacity: 0.92;
+}
+
+[data-theme="light"] .cc-btm-close {
+  background: #ffffff;
+  border: 1px solid #e4e0f2;
+  color: #151b39;
+  box-shadow: 0 6px 18px rgba(21, 27, 57, 0.14);
+}
+
+[data-theme="light"] .cc-btm-close:hover {
+  background: #fff5ec;
+  border-color: rgba(255, 121, 0, 0.55);
+  color: #e85d00;
+}
+
+[data-theme="light"] .cc-btm-brand-line {
+  background: #dad4ea;
+}
+
+[data-theme="light"] .cc-btm-code,
+[data-theme="light"] .cc-btm-title {
+  color: #151b39;
+}
+
+[data-theme="light"] .cc-btm-clash,
+[data-theme="light"] .cc-btm-title span {
+  color: #ff6b00;
+}
+
+[data-theme="light"] .cc-btm-subtitle {
+  color: #363d5a;
+}
+
+[data-theme="light"] .cc-btm-rule {
+  background: linear-gradient(90deg, #f3efff 0%, #f8f5ff 100%);
+  border: 1px solid #e8e1fa;
+}
+
+[data-theme="light"] .cc-btm-rule:hover {
+  background: #eee7ff;
+  border-color: #d4c4fb;
+}
+
+[data-theme="light"] .cc-btm-rule-icon.is-purple {
+  background: #ede6ff;
+  color: #7c3aed;
+}
+
+[data-theme="light"] .cc-btm-rule-icon.is-orange {
+  background: #ffeede;
+  color: #ea580c;
+}
+
+[data-theme="light"] .cc-btm-rule-text {
+  color: #1a2140;
+}
+
+[data-theme="light"] .cc-btm-exit-confirm {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+[data-theme="light"] .cc-btm-exit-confirm p {
+  color: #991b1b;
+}
+
+[data-theme="light"] .cc-btm-btn-stay {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+@keyframes ccBtmFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ccBtmPop {
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ccBtmTiltL {
+  0%, 100% { transform: rotate(-14deg) translateY(0); }
+  50% { transform: rotate(-10deg) translateY(-4px); }
+}
+
+@keyframes ccBtmTiltR {
+  0%, 100% { transform: rotate(14deg) translateY(0); }
+  50% { transform: rotate(10deg) translateY(-4px); }
+}
+
+@keyframes ccBtmDrift {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  50% { transform: translateY(-8px); opacity: 0.85; }
+}
+
+/* Responsive */
+@media (max-width: 560px) {
+  .cc-btm-backdrop {
+    padding: 20px 12px;
+  }
+
+  .cc-btm-shell {
+    padding-top: 56px;
+  }
+
+  .cc-btm-body {
+    padding: 64px 20px 24px;
+    border-radius: 24px;
+  }
+
+  .cc-btm-card {
+    border-radius: 26px;
+  }
+
+  .cc-btm-title {
+    font-size: 1.55rem;
+  }
+
+  .cc-btm-subtitle {
+    font-size: 0.86rem;
+    margin-bottom: 18px;
+  }
+
+  .cc-btm-rule {
+    padding: 10px 12px;
+    gap: 11px;
+  }
+
+  .cc-btm-rule-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cc-btm-rule-text {
+    font-size: 0.86rem;
+  }
+
+  .cc-btm-agree-btn {
+    height: 48px;
+    font-size: 0.98rem;
+  }
+
+  .cc-btm-wave-tl,
+  .cc-btm-wave-br {
+    width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-btm-backdrop,
+  .cc-btm-shell,
+  .cc-btm-crest-svg,
+  .cc-btm-crest-scroll,
+  .cc-btm-crest-trophy,
+  .cc-btm-particles span {
+    animation: none !important;
+  }
+}

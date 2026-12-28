@@ -2,10 +2,203 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
+import { AlertCircle, ArrowRight, Monitor, Play, Trophy, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import MonacoEditor from '../components/MonacoEditor';
 import { api, API_BASE, WS_BASE } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
+function BattleTermsCrest() {
+  return (
+    <svg
+      className="cc-btm-crest-svg"
+      width="320"
+      height="136"
+      viewBox="0 0 320 136"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="btmCrown" x1="140" y1="8" x2="180" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF08A" />
+          <stop offset="52%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id="btmShield" x1="120" y1="28" x2="200" y2="122" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="48%" stopColor="#8148E8" />
+          <stop offset="100%" stopColor="#5B21B6" />
+        </linearGradient>
+        <linearGradient id="btmShieldRim" x1="118" y1="26" x2="202" y2="124" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="48%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+        <linearGradient id="btmLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#EA8C00" />
+        </linearGradient>
+        <linearGradient id="btmScroll" x1="20" y1="44" x2="88" y2="108" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="55%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#6D28D9" />
+        </linearGradient>
+        <linearGradient id="btmTrophy" x1="234" y1="42" x2="294" y2="106" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFE066" />
+          <stop offset="55%" stopColor="#FF9E1F" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+        <linearGradient id="btmBlade" x1="134" y1="44" x2="186" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#CBD5E1" />
+        </linearGradient>
+      </defs>
+
+      {/* Left Floating Purple </> Scroll */}
+      <g className="cc-btm-crest-scroll" transform="rotate(-14 58 80)">
+        <rect x="30" y="54" width="54" height="48" rx="8" fill="url(#btmScroll)" stroke="#5B21B6" strokeWidth="2" />
+        <rect x="24" y="48" width="66" height="12" rx="6" fill="#DDD6FE" stroke="#6D28D9" strokeWidth="2" />
+        <rect x="24" y="96" width="66" height="11" rx="5.5" fill="#A78BFA" stroke="#5B21B6" strokeWidth="2" />
+        <text
+          x="57"
+          y="85"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="19"
+          fontWeight="900"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          &lt;/&gt;
+        </text>
+      </g>
+
+      {/* Right Floating Golden Trophy */}
+      <g className="cc-btm-crest-trophy" transform="rotate(14 264 78)">
+        <path
+          d="M244 56 C234 56 234 72 246 74"
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M284 56 C294 56 294 72 282 74"
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M246 48 H282 V66 C282 79 274 87 264 87 C254 87 246 79 246 66 Z"
+          fill="url(#btmTrophy)"
+          stroke="#B45309"
+          strokeWidth="2"
+        />
+        <rect x="260" y="87" width="8" height="10" rx="2" fill="#D97706" />
+        <rect x="249" y="95" width="30" height="8" rx="4" fill="#B45309" />
+        <path
+          d="M264 56 l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2-4.5-4.4 6.2-.9z"
+          fill="#FFFBEB"
+        />
+      </g>
+
+      {/* Subtle golden sparkles */}
+      <g fill="#FCD34D">
+        <path d="M110 22l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" />
+        <path d="M214 20l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" />
+        <circle cx="96" cy="48" r="2.6" fill="#C084FC" />
+        <circle cx="225" cy="46" r="2.6" fill="#FF8E24" />
+      </g>
+
+      {/* Left Golden Laurel */}
+      <g fill="url(#btmLaurel)">
+        <path d="M110 112 C88 96, 80 74, 92 48" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        <ellipse cx="83" cy="92" rx="9" ry="4.2" transform="rotate(-48 83 92)" />
+        <ellipse cx="100" cy="96" rx="8" ry="3.8" transform="rotate(24 100 96)" />
+        <ellipse cx="80" cy="76" rx="9.5" ry="4.4" transform="rotate(-32 80 76)" />
+        <ellipse cx="96" cy="80" rx="8" ry="3.8" transform="rotate(34 96 80)" />
+        <ellipse cx="82" cy="59" rx="9" ry="4.2" transform="rotate(-16 82 59)" />
+        <ellipse cx="98" cy="64" rx="7.8" ry="3.6" transform="rotate(42 98 64)" />
+        <ellipse cx="91" cy="47" rx="8" ry="3.6" transform="rotate(26 91 47)" />
+      </g>
+
+      {/* Right Golden Laurel */}
+      <g transform="translate(320 0) scale(-1 1)" fill="url(#btmLaurel)">
+        <path d="M110 112 C88 96, 80 74, 92 48" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        <ellipse cx="83" cy="92" rx="9" ry="4.2" transform="rotate(-48 83 92)" />
+        <ellipse cx="100" cy="96" rx="8" ry="3.8" transform="rotate(24 100 96)" />
+        <ellipse cx="80" cy="76" rx="9.5" ry="4.4" transform="rotate(-32 80 76)" />
+        <ellipse cx="96" cy="80" rx="8" ry="3.8" transform="rotate(34 96 80)" />
+        <ellipse cx="82" cy="59" rx="9" ry="4.2" transform="rotate(-16 82 59)" />
+        <ellipse cx="98" cy="64" rx="7.8" ry="3.6" transform="rotate(42 98 64)" />
+        <ellipse cx="91" cy="47" rx="8" ry="3.6" transform="rotate(26 91 47)" />
+      </g>
+
+      {/* Royal Golden Crown */}
+      <g>
+        <path
+          d="M137 32 L141 12 L153 22 L160 7 L167 22 L179 12 L183 32 Z"
+          fill="url(#btmCrown)"
+          stroke="#B45309"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <rect x="137" y="28" width="46" height="6" rx="3" fill="#F59E0B" stroke="#B45309" strokeWidth="1.4" />
+        <circle cx="141" cy="11" r="2.8" fill="#FEF08A" />
+        <circle cx="160" cy="6" r="3.4" fill="#FEF08A" />
+        <circle cx="179" cy="11" r="2.8" fill="#FEF08A" />
+      </g>
+
+      {/* Center Bevelled Purple Shield */}
+      <path
+        d="M160 30 L201 44 V75 C201 98 183 114 160 123 C137 114 119 98 119 75 V44 L160 30 Z"
+        fill="url(#btmShield)"
+        stroke="url(#btmShieldRim)"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M160 37 L193 49 V74 C193 93 178 107 160 115 C142 107 127 93 127 74 V49 L160 37 Z"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeOpacity="0.28"
+        strokeWidth="2.2"
+      />
+
+      {/* Crossed White/Silver Swords */}
+      <g>
+        <path d="M136 51 L145 51 L176 83 L168 91 L136 59 Z" fill="url(#btmBlade)" stroke="#475569" strokeWidth="1.2" strokeLinejoin="round" />
+        <rect x="165" y="81" width="22" height="5.5" rx="2.75" transform="rotate(-45 176 83.75)" fill="#FBBF24" stroke="#92400E" strokeWidth="1.1" />
+        <rect x="175" y="86.5" width="6" height="13" rx="2.6" transform="rotate(-45 178 93)" fill="#D97706" />
+        <circle cx="183.5" cy="99" r="3.4" fill="#FDE047" stroke="#92400E" strokeWidth="1.1" />
+      </g>
+      <g>
+        <path d="M184 51 L175 51 L144 83 L152 91 L184 59 Z" fill="url(#btmBlade)" stroke="#475569" strokeWidth="1.2" strokeLinejoin="round" />
+        <rect x="133" y="81" width="22" height="5.5" rx="2.75" transform="rotate(45 144 83.75)" fill="#FBBF24" stroke="#92400E" strokeWidth="1.1" />
+        <rect x="139" y="86.5" width="6" height="13" rx="2.6" transform="rotate(45 142 93)" fill="#D97706" />
+        <circle cx="136.5" cy="99" r="3.4" fill="#FDE047" stroke="#92400E" strokeWidth="1.1" />
+      </g>
+    </svg>
+  );
+}
+
+function TermsBrandBolt() {
+  return (
+    <svg width="18" height="20" viewBox="0 0 24 28" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="btmBoltGrad" x1="12" y1="1" x2="10" y2="27" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFD233" />
+          <stop offset="55%" stopColor="#FF7900" />
+          <stop offset="100%" stopColor="#FF4800" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M15.4 1.5L3.8 15.1c-.45.52-.08 1.32.61 1.32h6.3L8.6 26.2c-.15.69.7 1.12 1.17.58l10.65-12.5c.45-.52.08-1.32-.61-1.32h-6.1l2.8-10.8c.18-.69-.64-1.17-1.11-.66z"
+        fill="url(#btmBoltGrad)"
+      />
+    </svg>
+  );
+}
 
 function stripQuote(value) {
   const text = String(value || '');
@@ -122,6 +315,7 @@ export default function BattleRoomPage() {
 
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [startingTerms, setStartingTerms] = useState(false);
+  const [confirmExitTerms, setConfirmExitTerms] = useState(false);
   const [fullscreenWarning, setFullscreenWarning] = useState(false);
 
   const [battle, setBattle] = useState(null);
@@ -845,34 +1039,147 @@ export default function BattleRoomPage() {
 
       {!termsAccepted && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 100000,
-            background: 'rgba(0,0,0,0.94)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
+          className="cc-btm-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ccBattleTermsHeading"
         >
-          <div className="card" style={{ maxWidth: '620px', width: '100%', padding: '1.5rem 1.3rem' }}>
-            <h2 className="text-xl font-extrabold text-white mb-3">Battle Terms &amp; Conditions</h2>
-            <p className="text-gray-400 mb-3">To ensure fair play, this battle is monitored in fullscreen mode.</p>
-            <ul className="text-gray-400 list-disc ml-5 mb-4 space-y-1">
-              <li>Fullscreen is mandatory throughout the battle.</li>
-              <li>Exiting fullscreen is treated as a rule violation.</li>
-              <li>On violation, you are disqualified and your opponent is declared winner.</li>
-            </ul>
-            <button
-              type="button"
-              className="btn btn-primary btn-lg w-full"
-              disabled={startingTerms}
-              onClick={handleAgreeTerms}
-            >
-              {startingTerms ? 'Starting Battle...' : 'Agree & Start Battle'}
-            </button>
+          <div className="cc-btm-shell">
+            {/* Floating 3D Shield / Crown / Scroll / Trophy Crest */}
+            <div className="cc-btm-crest-wrap" aria-hidden="true">
+              <BattleTermsCrest />
+            </div>
+
+            <div className="cc-btm-card">
+              {/* Soft decorative corner waves inside card */}
+              <svg className="cc-btm-wave-tl" viewBox="0 0 220 150" fill="none" aria-hidden="true">
+                <path
+                  d="M0 0 H155 C135 55, 86 58, 52 94 C28 118, 12 132, 0 150 Z"
+                  fill="url(#btmWaveTL)"
+                />
+                <defs>
+                  <linearGradient id="btmWaveTL" x1="0" y1="0" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#DDD6FE" stopOpacity="0.16" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <svg className="cc-btm-wave-br" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+                <path
+                  d="M220 120 H40 C85 110, 120 76, 165 62 C192 52, 208 32, 220 10 Z"
+                  fill="url(#btmWaveBR)"
+                />
+                <defs>
+                  <linearGradient id="btmWaveBR" x1="60" y1="120" x2="220" y2="10" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#FF7900" stopOpacity="0.58" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              {/* Floating subtle decorative particles */}
+              <div className="cc-btm-particles" aria-hidden="true">
+                <span className="p1" />
+                <span className="p2" />
+                <span className="p3" />
+                <span className="p4" />
+              </div>
+
+              {/* Top-Right Close Button (never bypasses terms acceptance) */}
+              <button
+                type="button"
+                className="cc-btm-close"
+                aria-label="Close terms dialog"
+                onClick={() => setConfirmExitTerms((v) => !v)}
+              >
+                <X size={18} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+
+              <div className="cc-btm-body">
+                {/* Brand Row */}
+                <div className="cc-btm-brand-row">
+                  <span className="cc-btm-brand-line" aria-hidden="true" />
+                  <span className="cc-btm-brand">
+                    <TermsBrandBolt />
+                    <strong className="cc-btm-code">Code</strong>
+                    <strong className="cc-btm-clash">Clash</strong>
+                  </span>
+                  <span className="cc-btm-brand-line" aria-hidden="true" />
+                </div>
+
+                {/* Heading */}
+                <h2 id="ccBattleTermsHeading" className="cc-btm-title">
+                  Battle <span>Terms &amp; Conditions</span>
+                </h2>
+                <p className="cc-btm-subtitle">
+                  To ensure fair play, this battle is monitored in fullscreen mode.
+                </p>
+
+                {/* Three Rule Cards */}
+                <ul className="cc-btm-rules">
+                  <li className="cc-btm-rule">
+                    <span className="cc-btm-rule-icon is-purple" aria-hidden="true">
+                      <Monitor size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="cc-btm-rule-text">
+                      Fullscreen is mandatory throughout the battle.
+                    </span>
+                  </li>
+                  <li className="cc-btm-rule">
+                    <span className="cc-btm-rule-icon is-orange" aria-hidden="true">
+                      <AlertCircle size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="cc-btm-rule-text">
+                      Exiting fullscreen is treated as a rule violation.
+                    </span>
+                  </li>
+                  <li className="cc-btm-rule">
+                    <span className="cc-btm-rule-icon is-purple" aria-hidden="true">
+                      <Trophy size={20} strokeWidth={2.2} />
+                    </span>
+                    <span className="cc-btm-rule-text">
+                      On violation, you are disqualified and your opponent is declared winner.
+                    </span>
+                  </li>
+                </ul>
+
+                {/* Safe Exit Confirmation (prevents accidental bypass) */}
+                {confirmExitTerms && (
+                  <div className="cc-btm-exit-confirm" role="alert">
+                    <p>You must agree to the fullscreen rules to enter the arena.</p>
+                    <div className="cc-btm-exit-actions">
+                      <button
+                        type="button"
+                        className="cc-btm-btn-stay"
+                        onClick={() => setConfirmExitTerms(false)}
+                      >
+                        Stay Here
+                      </button>
+                      <button
+                        type="button"
+                        className="cc-btm-btn-leave"
+                        onClick={() => navigate('/battle-mode')}
+                      >
+                        Return to Lobby
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Agree & Start Battle Button */}
+                <button
+                  type="button"
+                  className="cc-btm-agree-btn"
+                  disabled={startingTerms}
+                  onClick={handleAgreeTerms}
+                >
+                  <Play size={16} fill="#FFFFFF" color="#FFFFFF" aria-hidden="true" />
+                  <span>{startingTerms ? 'Starting Battle...' : 'Agree & Start Battle'}</span>
+                  <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
