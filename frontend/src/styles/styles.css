@@ -24672,17 +24672,96 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 
 .cc-brx-hero {
   flex-shrink: 0;
-  grid-template-columns: minmax(110px, 175px) minmax(0, 1fr) minmax(110px, 175px);
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 3.2vw, 56px);
+  padding: 2px 12px 0;
+}
+
+.cc-brx-side-art {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cc-brx-side-art::before {
+  content: '';
+  position: absolute;
+  inset: 8% -10% 4%;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(26px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.cc-brx-side-art.is-left::before {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.55) 0%, rgba(196, 181, 253, 0.22) 55%, transparent 75%);
+}
+
+.cc-brx-side-art.is-right::before {
+  background: radial-gradient(circle, rgba(255, 121, 0, 0.5) 0%, rgba(253, 186, 116, 0.22) 55%, transparent 75%);
 }
 
 .cc-brx-char-img {
-  max-width: 158px;
-  max-height: 132px;
+  width: clamp(205px, 16.5vw, 290px);
+  max-width: 290px;
+  max-height: 204px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.cc-brx-side-art.is-left .cc-brx-char-img {
+  filter:
+    drop-shadow(0 14px 24px rgba(109, 40, 217, 0.34))
+    drop-shadow(0 0 18px rgba(167, 139, 250, 0.26));
+}
+
+.cc-brx-side-art.is-right .cc-brx-char-img {
+  filter:
+    drop-shadow(0 14px 24px rgba(234, 88, 12, 0.32))
+    drop-shadow(0 0 18px rgba(253, 186, 116, 0.28));
 }
 
 .cc-brx-center-col {
+  flex: 0 1 700px;
+  min-width: 0;
   gap: 8px;
+}
+
+@media (max-width: 1420px) {
+  .cc-brx-hero {
+    gap: clamp(14px, 2vw, 32px);
+  }
+  .cc-brx-char-img {
+    width: clamp(180px, 14.8vw, 236px);
+    max-height: 176px;
+  }
+}
+
+@media (max-height: 820px) {
+  .cc-brx-char-img {
+    max-height: 158px;
+    width: auto;
+    max-width: 225px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .cc-brx-hero {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cc-brx-center-col {
+    flex: none;
+    width: 100%;
+  }
 }
 
 .cc-brx-crest-svg {
