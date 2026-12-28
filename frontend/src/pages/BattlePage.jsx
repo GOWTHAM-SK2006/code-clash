@@ -79,6 +79,80 @@ function CrossedSwordsLaurel() {
   );
 }
 
+function ShieldSwordsLaurel() {
+  return (
+    <svg width="196" height="86" viewBox="0 0 210 92" fill="none" aria-hidden="true" className="cc-b1x-emblem-svg">
+      <defs>
+        <linearGradient id="b2xLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFE066" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id="b2xShield" x1="72" y1="8" x2="138" y2="82" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#A855F7" />
+          <stop offset="50%" stopColor="#7C3AED" />
+          <stop offset="100%" stopColor="#4C1D95" />
+        </linearGradient>
+        <linearGradient id="b2xRim" x1="70" y1="6" x2="140" y2="84" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFE484" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+      </defs>
+
+      {/* Left Golden Laurel */}
+      <g fill="url(#b2xLaurel)">
+        <path d="M56 76 C34 62, 26 42, 36 18" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" fill="none" />
+        <ellipse cx="29" cy="58" rx="8" ry="3.8" transform="rotate(-48 29 58)" />
+        <ellipse cx="44" cy="62" rx="7" ry="3.4" transform="rotate(24 44 62)" />
+        <ellipse cx="24" cy="44" rx="8.5" ry="4" transform="rotate(-32 24 44)" />
+        <ellipse cx="39" cy="48" rx="7" ry="3.4" transform="rotate(34 39 48)" />
+        <ellipse cx="26" cy="29" rx="8" ry="3.8" transform="rotate(-16 26 29)" />
+        <ellipse cx="41" cy="34" rx="6.8" ry="3.2" transform="rotate(42 41 34)" />
+        <ellipse cx="35" cy="18" rx="7" ry="3.2" transform="rotate(24 35 18)" />
+      </g>
+
+      {/* Right Golden Laurel */}
+      <g transform="translate(210 0) scale(-1 1)" fill="url(#b2xLaurel)">
+        <path d="M56 76 C34 62, 26 42, 36 18" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" fill="none" />
+        <ellipse cx="29" cy="58" rx="8" ry="3.8" transform="rotate(-48 29 58)" />
+        <ellipse cx="44" cy="62" rx="7" ry="3.4" transform="rotate(24 44 62)" />
+        <ellipse cx="24" cy="44" rx="8.5" ry="4" transform="rotate(-32 24 44)" />
+        <ellipse cx="39" cy="48" rx="7" ry="3.4" transform="rotate(34 39 48)" />
+        <ellipse cx="26" cy="29" rx="8" ry="3.8" transform="rotate(-16 26 29)" />
+        <ellipse cx="41" cy="34" rx="6.8" ry="3.2" transform="rotate(42 41 34)" />
+        <ellipse cx="35" cy="18" rx="7" ry="3.2" transform="rotate(24 35 18)" />
+      </g>
+
+      {/* Purple & Gold Shield */}
+      <path
+        d="M105 8 L138 19 V44 C138 63 123 76 105 84 C87 76 72 63 72 44 V19 L105 8 Z"
+        fill="url(#b2xShield)"
+        stroke="url(#b2xRim)"
+        strokeWidth="4.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M105 14 L132 23 V44 C132 59 120 70 105 77"
+        stroke="#FFFFFF"
+        strokeOpacity="0.22"
+        strokeWidth="2"
+        fill="none"
+      />
+
+      {/* Crossed White/Silver Swords inside Shield */}
+      <g>
+        <path d="M88 26 L94 26 L118 50 L113 55 L88 31 Z" fill="#F8FAFC" />
+        <rect x="108" y="48" width="16" height="4.4" rx="2.2" transform="rotate(-45 116 50.2)" fill="#FBBF24" />
+        <rect x="116" y="52.5" width="4.6" height="10" rx="2" transform="rotate(-45 118.3 57.5)" fill="#F59E0B" />
+
+        <path d="M122 26 L116 26 L92 50 L97 55 L122 31 Z" fill="#FFFFFF" />
+        <rect x="86" y="48" width="16" height="4.4" rx="2.2" transform="rotate(45 94 50.2)" fill="#FBBF24" />
+        <rect x="89.4" y="52.5" width="4.6" height="10" rx="2" transform="rotate(45 91.7 57.5)" fill="#F59E0B" />
+      </g>
+    </svg>
+  );
+}
+
 const DIFFICULTIES = [
   { key: 'Easy', letter: 'E', coins: 15, variant: 'easy' },
   { key: 'Medium', letter: 'M', coins: 20, variant: 'medium' },
@@ -104,6 +178,7 @@ export default function BattlePage() {
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friends, setFriends] = useState([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
+  const [invitingFriendId, setInvitingFriendId] = useState(null);
   const [pulseOverlay, setPulseOverlay] = useState(false);
 
   const searchIntervalRef = useRef(null);
@@ -234,11 +309,14 @@ export default function BattlePage() {
   };
 
   const recruitFriend = async (friendId) => {
+    if (invitingFriendId || pulseOverlay) return;
+    setInvitingFriendId(friendId);
     const cleanup = () => {
       if (rePingIntervalRef.current) {
         clearInterval(rePingIntervalRef.current);
         rePingIntervalRef.current = null;
       }
+      setInvitingFriendId(null);
       setPulseOverlay(false);
     };
 
@@ -260,6 +338,16 @@ export default function BattlePage() {
     await performPing();
     rePingIntervalRef.current = setInterval(performPing, 10000);
   };
+
+  const is2v2 = mode === '2v2';
+  const leftHeroImg = is2v2 ? '/images/battle-2v2-team-a.png' : '/images/battle-1v1-left-purple.png';
+  const rightHeroImg = is2v2 ? '/images/battle-2v2-team-b.png' : '/images/battle-1v1-right-orange.png';
+  const leftHeroAlt = is2v2
+    ? 'Team A purple coding duo working together on laptops'
+    : 'Purple team developer typing intently on a coding laptop';
+  const rightHeroAlt = is2v2
+    ? 'Team B orange coding duo competing together with a trophy and laptop'
+    : 'Orange team developer celebrating victory with a trophy and laptop';
 
   return (
     <div className="cc-b1x-page">
@@ -284,14 +372,13 @@ export default function BattlePage() {
 
       <main className="page-content cc-b1x-main">
         <PageContainer className="cc-b1x-container">
-          {/* Hero Section with Left Purple Rival + Center Title + Right Orange Rival */}
-          <header className="cc-b1x-hero">
+          {/* Hero Section with Rival Coders / Teams + Center Title */}
+          <header className={`cc-b1x-hero ${is2v2 ? 'is-2v2' : ''}`}>
             <div className="cc-b1x-rival is-left">
-              <img
-                src="/images/battle-1v1-left-purple.png"
-                alt="Purple team developer typing intently on a coding laptop"
-                className="cc-b1x-rival-img"
-              />
+              <div className="cc-b1x-rival-stack">
+                <img src={leftHeroImg} alt={leftHeroAlt} className="cc-b1x-rival-img" />
+                {is2v2 && <span className="cc-b2x-team-pill is-team-a">Team A</span>}
+              </div>
             </div>
 
             <div className="cc-b1x-hero-center">
@@ -300,6 +387,8 @@ export default function BattlePage() {
                   <span className="cc-b1x-bug-badge">
                     <Bug size={44} strokeWidth={2.2} aria-hidden="true" />
                   </span>
+                ) : is2v2 ? (
+                  <ShieldSwordsLaurel />
                 ) : (
                   <CrossedSwordsLaurel />
                 )}
@@ -310,7 +399,7 @@ export default function BattlePage() {
                   <>
                     Error <span>Battle Arena</span>
                   </>
-                ) : mode === '2v2' ? (
+                ) : is2v2 ? (
                   <>
                     2vs2 <span>Battle Arena</span>
                   </>
@@ -322,18 +411,19 @@ export default function BattlePage() {
               </h1>
 
               <p className="cc-b1x-subtitle">
-                Enter the arena, outsmart your opponent, and claim your victory in a high-stakes coding duel.
+                {is2v2
+                  ? 'Team up with a partner, outsmart the opposing team, and claim victory in an intense coding battle.'
+                  : 'Enter the arena, outsmart your opponent, and claim your victory in a high-stakes coding duel.'}
               </p>
 
               <div className="cc-b1x-accent-bar" />
             </div>
 
             <div className="cc-b1x-rival is-right">
-              <img
-                src="/images/battle-1v1-right-orange.png"
-                alt="Orange team developer celebrating victory with a trophy and laptop"
-                className="cc-b1x-rival-img"
-              />
+              <div className="cc-b1x-rival-stack">
+                <img src={rightHeroImg} alt={rightHeroAlt} className="cc-b1x-rival-img" />
+                {is2v2 && <span className="cc-b2x-team-pill is-team-b">Team B</span>}
+              </div>
             </div>
           </header>
 
@@ -346,7 +436,11 @@ export default function BattlePage() {
                     <h2>
                       Choose Your <span>Challenge</span>
                     </h2>
-                    <p>SELECT DIFFICULTY TO FIND AN OPPONENT</p>
+                    <p>
+                      {is2v2
+                        ? 'SELECT DIFFICULTY TO FIND AN OPPONENT TEAM'
+                        : 'SELECT DIFFICULTY TO FIND AN OPPONENT'}
+                    </p>
                   </div>
 
                   <div className="cc-b1x-diff-grid">
@@ -568,7 +662,15 @@ export default function BattlePage() {
                     <div className="friend-info">
                       <div className="friend-avatar-container">
                         <span className="friend-avatar">
-                          {(friend.displayName ? friend.displayName[0] : friend.username[0]).toUpperCase()}
+                          {friend.avatarUrl ? (
+                            <img
+                              src={friend.avatarUrl}
+                              alt={friend.displayName || friend.username}
+                              className="cc-avatar-img"
+                            />
+                          ) : (
+                            (friend.displayName ? friend.displayName[0] : friend.username[0]).toUpperCase()
+                          )}
                         </span>
                         <span className={`status-indicator ${friend.isOnline ? 'online' : 'offline'}`} />
                       </div>
@@ -581,9 +683,10 @@ export default function BattlePage() {
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
+                        disabled={invitingFriendId !== null}
                         onClick={() => recruitFriend(friend.userId)}
                       >
-                        Invite
+                        {invitingFriendId === friend.userId ? 'Inviting...' : 'Invite'}
                       </button>
                     ) : (
                       <button type="button" className="btn btn-disabled btn-sm" disabled>
@@ -615,6 +718,7 @@ export default function BattlePage() {
                   clearInterval(rePingIntervalRef.current);
                   rePingIntervalRef.current = null;
                 }
+                setInvitingFriendId(null);
                 setPulseOverlay(false);
               }}
             >
