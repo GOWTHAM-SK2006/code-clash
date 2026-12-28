@@ -18832,17 +18832,32 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   flex: 1;
   position: relative;
   z-index: 1;
-  padding: calc(64px + 1.6rem) 0 4.2rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(64px + 1.6rem) 0 2.6rem;
   background: transparent !important;
 }
 
 .cc-b1x-container {
   width: 94% !important;
   max-width: 1380px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+  margin: auto !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
+}
+
+@media (max-height: 740px) {
+  .cc-b1x-main {
+    justify-content: flex-start;
+    padding-top: calc(64px + 1.5rem);
+  }
+  .cc-b1x-container {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
 }
 
 /* Hero Section */
