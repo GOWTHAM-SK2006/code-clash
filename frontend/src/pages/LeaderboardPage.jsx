@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Award,
+  BarChart3,
   Calendar,
   Check,
   ChevronDown,
@@ -8,11 +10,14 @@ import {
   Crown,
   Info,
   Layers,
+  Loader2,
   Search,
   SearchX,
   Star,
   Swords,
+  Target,
   Trophy,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -200,6 +205,136 @@ function RankBadge({ rank }) {
   return <span className="cc-lbx-rank-num">{rank}</span>;
 }
 
+function ProfileModalCrown() {
+  return (
+    <svg width="48" height="34" viewBox="0 0 48 34" fill="none" aria-hidden="true" className="cc-lpm-top-crown">
+      <defs>
+        <linearGradient id="lpmCrownGrad" x1="8" y1="6" x2="40" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF08A" />
+          <stop offset="55%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M6 25L10 9L19 17L24 5L29 17L38 9L42 25Z"
+        fill="url(#lpmCrownGrad)"
+        stroke="#B45309"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <rect x="6" y="23" width="36" height="5.5" rx="2.75" fill="#F59E0B" stroke="#B45309" strokeWidth="1.3" />
+      <circle cx="10" cy="8" r="2.6" fill="#FEF08A" />
+      <circle cx="24" cy="4" r="3.1" fill="#FEF08A" />
+      <circle cx="38" cy="8" r="2.6" fill="#FEF08A" />
+    </svg>
+  );
+}
+
+function GlobalRankBadge({ rank }) {
+  const tier = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'standard';
+  const fillId = `lpmMed_${tier}`;
+  const stops =
+    tier === 'gold'
+      ? ['#FFF08A', '#FBBF24', '#D97706']
+      : tier === 'silver'
+      ? ['#F8FAFC', '#CBD5E1', '#64748B']
+      : tier === 'bronze'
+      ? ['#FED7AA', '#EA8A3C', '#9A3412']
+      : ['#DDD6FE', '#A78BFA', '#6D28D9'];
+
+  return (
+    <div className="cc-lpm-rank-emblem" aria-label={`Global Rank ${rank}`}>
+      <svg width="114" height="82" viewBox="0 0 114 82" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={fillId} x1="34" y1="8" x2="80" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={stops[0]} />
+            <stop offset="52%" stopColor={stops[1]} />
+            <stop offset="100%" stopColor={stops[2]} />
+          </linearGradient>
+          <linearGradient id="lpmLaurel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFE066" />
+            <stop offset="100%" stopColor="#E58C00" />
+          </linearGradient>
+          <linearGradient id="lpmRibbon" x1="16" y1="52" x2="98" y2="66" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#7C3AED" />
+            <stop offset="50%" stopColor="#9333EA" />
+            <stop offset="100%" stopColor="#6D28D9" />
+          </linearGradient>
+        </defs>
+
+        {/* Left Golden Laurel */}
+        <g fill="url(#lpmLaurel)">
+          <path d="M32 52 C18 42, 14 28, 22 10" stroke="#F59E0B" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+          <ellipse cx="16" cy="39" rx="5.2" ry="2.4" transform="rotate(-48 16 39)" />
+          <ellipse cx="26" cy="42" rx="4.6" ry="2.1" transform="rotate(24 26 42)" />
+          <ellipse cx="14" cy="28" rx="5.4" ry="2.5" transform="rotate(-32 14 28)" />
+          <ellipse cx="24" cy="31" rx="4.6" ry="2.1" transform="rotate(34 24 31)" />
+          <ellipse cx="16" cy="18" rx="5" ry="2.3" transform="rotate(-16 16 18)" />
+          <ellipse cx="26" cy="21" rx="4.4" ry="2" transform="rotate(42 26 21)" />
+          <ellipse cx="21" cy="10" rx="4.5" ry="2" transform="rotate(26 21 10)" />
+        </g>
+
+        {/* Right Golden Laurel */}
+        <g transform="translate(114 0) scale(-1 1)" fill="url(#lpmLaurel)">
+          <path d="M32 52 C18 42, 14 28, 22 10" stroke="#F59E0B" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+          <ellipse cx="16" cy="39" rx="5.2" ry="2.4" transform="rotate(-48 16 39)" />
+          <ellipse cx="26" cy="42" rx="4.6" ry="2.1" transform="rotate(24 26 42)" />
+          <ellipse cx="14" cy="28" rx="5.4" ry="2.5" transform="rotate(-32 14 28)" />
+          <ellipse cx="24" cy="31" rx="4.6" ry="2.1" transform="rotate(34 24 31)" />
+          <ellipse cx="16" cy="18" rx="5" ry="2.3" transform="rotate(-16 16 18)" />
+          <ellipse cx="26" cy="21" rx="4.4" ry="2" transform="rotate(42 26 21)" />
+          <ellipse cx="21" cy="10" rx="4.5" ry="2" transform="rotate(26 21 10)" />
+        </g>
+
+        {/* Center Medal Disc */}
+        <circle cx="57" cy="31" r="22" fill={`url(#${fillId})`} stroke="#FFFFFF" strokeWidth="2.2" />
+        <circle cx="57" cy="31" r="18" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.2" />
+        <text
+          x="57"
+          y="37"
+          textAnchor="middle"
+          fill={tier === 'standard' ? '#FFFFFF' : '#1E1B3A'}
+          fontSize="16.5"
+          fontWeight="900"
+          fontFamily="Inter, sans-serif"
+        >
+          #{rank}
+        </text>
+
+        {/* Purple Ribbon */}
+        <path d="M12 58 L28 53 L26 67 L10 69 L16 63 Z" fill="#6D28D9" />
+        <path d="M102 58 L86 53 L88 67 L104 69 L98 63 Z" fill="#6D28D9" />
+        <rect x="20" y="51" width="74" height="19" rx="6" fill="url(#lpmRibbon)" />
+        <text
+          x="57"
+          y="63.8"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="9.4"
+          fontWeight="800"
+          fontFamily="Inter, sans-serif"
+        >
+          Global Rank
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function ModalCoinStack() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 24" fill="none" aria-hidden="true">
+      <ellipse cx="13" cy="18.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="17" rx="10" ry="3.8" fill="#FBBF24" />
+      <ellipse cx="13" cy="13.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="12" rx="10" ry="3.8" fill="#FCD34D" />
+      <ellipse cx="13" cy="8.5" rx="10" ry="3.8" fill="#D97706" />
+      <ellipse cx="13" cy="7" rx="10" ry="3.8" fill="#FFE87C" />
+      <ellipse cx="13" cy="7" rx="6.5" ry="2.2" stroke="#D97706" strokeWidth="1.1" />
+    </svg>
+  );
+}
+
 function PlayerAvatar({ user, index, size = 40 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const label = user?.displayName || user?.username || 'U';
@@ -240,7 +375,49 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(() => !api.peekCache('/leaderboard'));
   const [error, setError] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalClosing, setModalClosing] = useState(false);
   const filterRef = useRef(null);
+  const closeTimerRef = useRef(null);
+
+  const openPlayerModal = useCallback(async (u) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setModalClosing(false);
+    setSelectedUser(u);
+    setModalLoading(true);
+    try {
+      const freshList = await api.getLeaderboard();
+      const freshRanked = rankUsers(freshList);
+      setRanked(freshRanked);
+      const updated = freshRanked.find((entry) => entry.username === u.username);
+      if (updated) {
+        setSelectedUser((cur) => (cur && cur.username === u.username ? updated : cur));
+      }
+    } catch {
+      // keep existing live row data if refresh fails
+    } finally {
+      setModalLoading(false);
+    }
+  }, []);
+
+  const closePlayerModal = useCallback(() => {
+    if (!selectedUser || modalClosing) return;
+    setModalClosing(true);
+    closeTimerRef.current = setTimeout(() => {
+      setSelectedUser(null);
+      setModalClosing(false);
+      closeTimerRef.current = null;
+    }, 170);
+  }, [selectedUser, modalClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   const loadLeaderboard = useCallback(async () => {
     if (!api.peekCache('/leaderboard')) setLoading(true);
@@ -268,7 +445,7 @@ export default function LeaderboardPage() {
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
         setFilterOpen(false);
-        setSelectedUser(null);
+        closePlayerModal();
       }
     };
     document.addEventListener('click', handleOutside);
@@ -277,7 +454,7 @@ export default function LeaderboardPage() {
       document.removeEventListener('click', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
-  }, []);
+  }, [closePlayerModal]);
 
   const stats = useMemo(() => {
     let problemsSolved = 0;
@@ -603,7 +780,7 @@ export default function LeaderboardPage() {
                             key={u.username}
                             className={`cc-lbx-row ${rowTier}`}
                             style={{ animationDelay: `${Math.min(idx, 12) * 32}ms` }}
-                            onClick={() => setSelectedUser(u)}
+                            onClick={() => openPlayerModal(u)}
                           >
                             <td className="col-rank">
                               <RankBadge rank={rank} />
@@ -670,7 +847,7 @@ export default function LeaderboardPage() {
                         key={u.username}
                         type="button"
                         className={`cc-lbx-mcard ${cardTier}`}
-                        onClick={() => setSelectedUser(u)}
+                        onClick={() => openPlayerModal(u)}
                       >
                         <div className="cc-lbx-mcard-top">
                           <div className="cc-lbx-mcard-left">
@@ -743,66 +920,177 @@ export default function LeaderboardPage() {
         </svg>
       </div>
 
-      {/* Player Profile Preview Modal */}
+      {/* Redesigned Player Profile Popup Modal */}
       {selectedUser && (
-        <div className="cc-lbx-modal-overlay" role="dialog" aria-modal="true" onClick={() => setSelectedUser(null)}>
-          <div className="cc-lbx-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="cc-lbx-modal-head">
-              <div className="cc-lbx-modal-user">
-                <PlayerAvatar user={selectedUser} index={selectedUser.rank - 1} size={50} />
-                <div>
-                  <h3>{selectedUser.displayName || selectedUser.username}</h3>
-                  <p>
-                    @{selectedUser.username}
-                    {selectedUser.department ? ` · ${selectedUser.department}` : ''}
-                    {selectedUser.section ? ` · Sec ${selectedUser.section}` : ''}
-                  </p>
+        <div
+          className={`cc-lpm-overlay ${modalClosing ? 'is-closing' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ccPlayerProfileTitle"
+          onClick={closePlayerModal}
+        >
+          <div className={`cc-lpm-shell ${modalClosing ? 'is-closing' : ''}`} onClick={(e) => e.stopPropagation()}>
+            {/* Floating Crown + Player Profile Pill */}
+            <div className="cc-lpm-header-tab" aria-hidden="true">
+              <ProfileModalCrown />
+              <div className="cc-lpm-tab-pill">
+                <User size={15} strokeWidth={2.5} />
+                <span>Player Profile</span>
+              </div>
+            </div>
+
+            <div className="cc-lpm-card">
+              <div className="cc-lpm-body">
+                {/* Soft pastel interior corner waves */}
+                <svg className="cc-lpm-wave-tl" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+                  <path d="M0 0 H145 C120 42, 76 48, 42 82 C20 100, 10 112, 0 120 Z" fill="url(#lpmWaveTL)" />
+                  <defs>
+                    <linearGradient id="lpmWaveTL" x1="0" y1="0" x2="150" y2="120" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.62" />
+                      <stop offset="100%" stopColor="#E9D5FF" stopOpacity="0.14" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <svg className="cc-lpm-wave-bl" viewBox="0 0 160 90" fill="none" aria-hidden="true">
+                  <path d="M0 90 H130 C92 78, 66 56, 36 42 C18 32, 8 18, 0 6 Z" fill="url(#lpmWaveBL)" />
+                  <defs>
+                    <linearGradient id="lpmWaveBL" x1="0" y1="10" x2="130" y2="90" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#9333EA" stopOpacity="0.7" />
+                      <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.2" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <svg className="cc-lpm-wave-br" viewBox="0 0 190 95" fill="none" aria-hidden="true">
+                  <path d="M190 95 H36 C82 86, 114 58, 150 44 C170 36, 182 22, 190 6 Z" fill="url(#lpmWaveBR)" />
+                  <defs>
+                    <linearGradient id="lpmWaveBR" x1="40" y1="95" x2="190" y2="6" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.26" />
+                      <stop offset="100%" stopColor="#FF7900" stopOpacity="0.72" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                {/* Top-Right Close Button */}
+                <button
+                  type="button"
+                  className="cc-lpm-close"
+                  aria-label="Close profile modal"
+                  onClick={closePlayerModal}
+                >
+                  <X size={18} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+
+                {/* Hero Player Identity Row */}
+                <div className="cc-lpm-hero">
+                  <div className="cc-lpm-identity">
+                    <div className="cc-lpm-avatar-ring">
+                      <span className="cc-lpm-avatar-crown" aria-hidden="true">
+                        <Crown size={14} fill="#FFFFFF" color="#FFFFFF" />
+                      </span>
+                      <PlayerAvatar user={selectedUser} index={(selectedUser.rank || 1) - 1} size={84} />
+                    </div>
+
+                    <div className="cc-lpm-user-meta">
+                      <h3 id="ccPlayerProfileTitle">{selectedUser.displayName || selectedUser.username}</h3>
+                      <p className="cc-lpm-handle">
+                        @{selectedUser.username}
+                        {selectedUser.department ? ` · ${selectedUser.department}` : ''}
+                        {selectedUser.section ? ` · Sec ${selectedUser.section}` : ''}
+                      </p>
+                      <div className="cc-lpm-badges">
+                        <span className="cc-lpm-lvl-badge">
+                          <Star size={13} fill="#FFE066" color="#FFE066" aria-hidden="true" />
+                          <span>LVL {selectedUser.level}</span>
+                        </span>
+                        {modalLoading && (
+                          <span className="cc-lpm-syncing" role="status">
+                            <Loader2 size={12} className="cc-lpm-spin" aria-hidden="true" />
+                            Updating...
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <GlobalRankBadge rank={selectedUser.rank} />
                 </div>
-              </div>
-              <button
-                type="button"
-                className="cc-lbx-modal-close"
-                aria-label="Close profile modal"
-                onClick={() => setSelectedUser(null)}
-              >
-                <X size={18} />
-              </button>
-            </div>
 
-            <div className="cc-lbx-modal-grid">
-              <div className="cc-lbx-modal-stat">
-                <span>Rank</span>
-                <strong className="is-orange">#{selectedUser.rank}</strong>
-              </div>
-              <div className="cc-lbx-modal-stat">
-                <span>Level</span>
-                <strong>LVL {selectedUser.level}</strong>
-              </div>
-              <div className="cc-lbx-modal-stat">
-                <span>Coins</span>
-                <strong>{(selectedUser.totalCoins || 0).toLocaleString()}</strong>
-              </div>
-              <div className="cc-lbx-modal-stat">
-                <span>Solved</span>
-                <strong>{selectedUser.problemsSolved || 0}</strong>
-              </div>
-              <div className="cc-lbx-modal-stat">
-                <span>Battles Played</span>
-                <strong>{modalPlayed}</strong>
-              </div>
-              <div className="cc-lbx-modal-stat">
-                <span>Battles Won</span>
-                <strong className="is-green">{modalWon}</strong>
-              </div>
-            </div>
+                {/* 6 Gaming Statistic Cards */}
+                <div className="cc-lpm-grid">
+                  <div className="cc-lpm-stat is-rank">
+                    <span className="cc-lpm-stat-ico">
+                      <Trophy size={24} fill="#FBBF24" color="#D97706" aria-hidden="true" />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Rank</span>
+                      <strong>#{selectedUser.rank}</strong>
+                    </div>
+                  </div>
 
-            <div className="cc-lbx-winrate">
-              <div className="cc-lbx-winrate-head">
-                <span>Win Rate</span>
-                <strong>{modalWinRate}%</strong>
-              </div>
-              <div className="cc-lbx-winrate-track">
-                <div className="cc-lbx-winrate-fill" style={{ width: `${modalWinRate}%` }} />
+                  <div className="cc-lpm-stat is-level">
+                    <span className="cc-lpm-stat-ico">
+                      <BarChart3 size={24} strokeWidth={2.5} aria-hidden="true" />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Level</span>
+                      <strong>LVL {selectedUser.level}</strong>
+                    </div>
+                  </div>
+
+                  <div className="cc-lpm-stat is-coins">
+                    <span className="cc-lpm-stat-ico">
+                      <ModalCoinStack />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Coins</span>
+                      <strong>{(selectedUser.totalCoins || 0).toLocaleString()}</strong>
+                    </div>
+                  </div>
+
+                  <div className="cc-lpm-stat is-solved">
+                    <span className="cc-lpm-stat-ico">
+                      <Code2 size={24} strokeWidth={2.6} aria-hidden="true" />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Solved</span>
+                      <strong>{selectedUser.problemsSolved || 0}</strong>
+                    </div>
+                  </div>
+
+                  <div className="cc-lpm-stat is-played">
+                    <span className="cc-lpm-stat-ico">
+                      <Swords size={24} strokeWidth={2.4} aria-hidden="true" />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Battles Played</span>
+                      <strong>{modalPlayed}</strong>
+                    </div>
+                  </div>
+
+                  <div className="cc-lpm-stat is-won">
+                    <span className="cc-lpm-stat-ico">
+                      <Award size={25} strokeWidth={2.3} aria-hidden="true" />
+                    </span>
+                    <div className="cc-lpm-stat-copy">
+                      <span>Battles Won</span>
+                      <strong>{modalWon}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Win Rate Progress Section */}
+                <div className="cc-lpm-winrate">
+                  <div className="cc-lpm-winrate-head">
+                    <span className="cc-lpm-winrate-label">
+                      <Target size={19} strokeWidth={2.4} aria-hidden="true" />
+                      <span>Win Rate</span>
+                    </span>
+                    <span className="cc-lpm-winrate-pct">{modalWinRate}%</span>
+                  </div>
+                  <div className="cc-lpm-winrate-track" role="progressbar" aria-valuenow={modalWinRate} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="cc-lpm-winrate-fill" style={{ width: `${modalWinRate}%` }} />
+                  </div>
+                </div>
               </div>
             </div>
           </div>

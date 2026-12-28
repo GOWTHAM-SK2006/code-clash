@@ -25606,3 +25606,524 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   }
   .cc-res-confetti { display: none; }
 }
+
+/* =====================================================================
+   LEADERBOARD PLAYER PROFILE POPUP (.cc-lpm-*)
+   Matches reference image with purple-orange rim, 6 pastel cards & win rate
+   ===================================================================== */
+
+.cc-lpm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 22% 20%, rgba(129, 72, 232, 0.34) 0%, transparent 45%),
+    radial-gradient(circle at 80% 82%, rgba(255, 121, 0, 0.24) 0%, transparent 45%),
+    rgba(16, 14, 34, 0.62);
+  backdrop-filter: blur(8px) saturate(125%);
+  -webkit-backdrop-filter: blur(8px) saturate(125%);
+  animation: ccBtmFade 0.22s ease both;
+}
+
+.cc-lpm-overlay.is-closing {
+  animation: ccLpmFadeOut 0.17s ease forwards;
+}
+
+.cc-lpm-shell {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  padding-top: 40px;
+  animation: ccBtmPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cc-lpm-shell.is-closing {
+  animation: ccLpmPopOut 0.17s ease forwards;
+}
+
+/* Overlapping Crown + Player Profile Pill */
+.cc-lpm-header-tab {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.cc-lpm-top-crown {
+  margin-bottom: -10px;
+  filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.45));
+  animation: ccResCrownBob 3s ease-in-out infinite;
+}
+
+.cc-lpm-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 30px;
+  border-radius: 999px;
+  border: 2.5px solid #ffffff;
+  background: linear-gradient(95deg, #6d28d9 0%, #8b5cf6 46%, #ff7900 100%);
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 24px -6px rgba(129, 72, 232, 0.48), 0 6px 18px -6px rgba(255, 121, 0, 0.32);
+  white-space: nowrap;
+}
+
+/* Card with glowing purple-to-orange rim border */
+.cc-lpm-card {
+  position: relative;
+  border-radius: 28px;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #a855f7 0%, #e9d5ff 46%, #ff7900 100%);
+  box-shadow:
+    0 28px 68px -16px rgba(10, 12, 28, 0.65),
+    0 0 40px rgba(129, 72, 232, 0.38),
+    0 0 36px rgba(255, 121, 0, 0.3);
+}
+
+.cc-lpm-body {
+  position: relative;
+  z-index: 2;
+  border-radius: 26px;
+  padding: 40px 28px 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(129, 72, 232, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 88% 90%, rgba(255, 121, 0, 0.16) 0%, transparent 45%),
+    #16192a;
+}
+
+.cc-lpm-wave-tl,
+.cc-lpm-wave-bl,
+.cc-lpm-wave-br {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cc-lpm-wave-tl { top: 2px; left: 2px; width: 155px; border-top-left-radius: 26px; opacity: 0.72; }
+.cc-lpm-wave-bl { bottom: 2px; left: 2px; width: 145px; border-bottom-left-radius: 26px; opacity: 0.76; }
+.cc-lpm-wave-br { bottom: 2px; right: 2px; width: 170px; border-bottom-right-radius: 26px; opacity: 0.78; }
+
+.cc-lpm-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 7;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.cc-lpm-close:hover {
+  transform: scale(1.07);
+  border-color: rgba(255, 121, 0, 0.65);
+  background: rgba(255, 121, 0, 0.18);
+  color: #ffffff;
+}
+
+.cc-lpm-close:focus-visible {
+  outline: 2px solid #ff7900;
+  outline-offset: 2px;
+}
+
+/* Player Identity + Rank Medal Row */
+.cc-lpm-hero {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-right: 18px;
+}
+
+.cc-lpm-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cc-lpm-avatar-ring {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  padding: 4px;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #c084fc, #7c3aed, #ff7900);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2), 0 0 28px rgba(129, 72, 232, 0.45);
+  display: grid;
+  place-items: center;
+}
+
+.cc-lpm-avatar-ring .cc-lbx-avatar {
+  border: 3px solid #ffffff;
+  font-size: 2rem;
+}
+
+.cc-lpm-avatar-crown {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  border: 2.5px solid #ffffff;
+  display: grid;
+  place-items: center;
+  transform: rotate(12deg);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
+}
+
+.cc-lpm-user-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cc-lpm-user-meta h3 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-lpm-handle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-lpm-badges {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cc-lpm-lvl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6d28d9, #9333ea);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 6px 14px -4px rgba(129, 72, 232, 0.55);
+}
+
+.cc-lpm-syncing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #a5b4fc;
+}
+
+.cc-lpm-spin {
+  animation: cc-b1x-spin 0.9s linear infinite;
+}
+
+.cc-lpm-rank-emblem {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 18px rgba(245, 158, 11, 0.25));
+}
+
+/* 6 Pastel Statistic Cards */
+.cc-lpm-grid {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cc-lpm-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.cc-lpm-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(129, 72, 232, 0.35);
+}
+
+.cc-lpm-stat-ico {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cc-lpm-stat.is-level .cc-lpm-stat-ico { color: #38bdf8; }
+.cc-lpm-stat.is-solved .cc-lpm-stat-ico { color: #4ade80; }
+.cc-lpm-stat.is-played .cc-lpm-stat-ico { color: #a78bfa; }
+.cc-lpm-stat.is-won .cc-lpm-stat-ico { color: #fb7185; }
+
+.cc-lpm-stat-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cc-lpm-stat-copy span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-lpm-stat-copy strong {
+  font-size: 1.24rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+/* Win Rate Section */
+.cc-lpm-winrate {
+  position: relative;
+  z-index: 4;
+}
+
+.cc-lpm-winrate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.cc-lpm-winrate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.cc-lpm-winrate-label svg {
+  color: #a78bfa;
+}
+
+.cc-lpm-winrate-pct {
+  padding: 3px 13px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  background: rgba(129, 72, 232, 0.24);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.cc-lpm-winrate-track {
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(196, 181, 253, 0.2);
+  overflow: hidden;
+}
+
+.cc-lpm-winrate-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6b00 0%, #ff9e24 62%, #fbbf24 100%);
+  box-shadow: 0 0 14px rgba(255, 121, 0, 0.45);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Light Mode — Reference Match */
+[data-theme="light"] .cc-lpm-body {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(226, 214, 255, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 88% 90%, rgba(255, 224, 192, 0.48) 0%, transparent 45%),
+    #fcfbff;
+}
+
+[data-theme="light"] .cc-lpm-wave-tl,
+[data-theme="light"] .cc-lpm-wave-bl,
+[data-theme="light"] .cc-lpm-wave-br {
+  opacity: 0.95;
+}
+
+[data-theme="light"] .cc-lpm-close {
+  background: #ffffff;
+  border-color: #e4e0f2;
+  color: #151b39;
+  box-shadow: 0 6px 16px rgba(21, 27, 57, 0.14);
+}
+
+[data-theme="light"] .cc-lpm-close:hover {
+  background: #fff5ec;
+  border-color: rgba(255, 121, 0, 0.55);
+  color: #e85d00;
+}
+
+[data-theme="light"] .cc-lpm-user-meta h3,
+[data-theme="light"] .cc-lpm-stat-copy strong,
+[data-theme="light"] .cc-lpm-winrate-label {
+  color: #151b39;
+}
+
+[data-theme="light"] .cc-lpm-handle,
+[data-theme="light"] .cc-lpm-stat-copy span {
+  color: #4b5470;
+}
+
+[data-theme="light"] .cc-lpm-syncing {
+  color: #6d28d9;
+}
+
+[data-theme="light"] .cc-lpm-stat.is-rank {
+  background: linear-gradient(135deg, #f3ecff 0%, #f9f6ff 100%);
+  border-color: #e7dcff;
+}
+
+[data-theme="light"] .cc-lpm-stat.is-level {
+  background: linear-gradient(135deg, #eaf4ff 0%, #f5faff 100%);
+  border-color: #d3e7ff;
+}
+[data-theme="light"] .cc-lpm-stat.is-level .cc-lpm-stat-ico { color: #2563eb; }
+
+[data-theme="light"] .cc-lpm-stat.is-coins {
+  background: linear-gradient(135deg, #fff6e4 0%, #fffbf2 100%);
+  border-color: #fde6ba;
+}
+
+[data-theme="light"] .cc-lpm-stat.is-solved {
+  background: linear-gradient(135deg, #ebfaef 0%, #f5fdf7 100%);
+  border-color: #c8f1d4;
+}
+[data-theme="light"] .cc-lpm-stat.is-solved .cc-lpm-stat-ico { color: #16a34a; }
+
+[data-theme="light"] .cc-lpm-stat.is-played {
+  background: linear-gradient(135deg, #f3ecff 0%, #faf6ff 100%);
+  border-color: #e5d9ff;
+}
+[data-theme="light"] .cc-lpm-stat.is-played .cc-lpm-stat-ico { color: #7c3aed; }
+
+[data-theme="light"] .cc-lpm-stat.is-won {
+  background: linear-gradient(135deg, #fff0f1 0%, #fff8f8 100%);
+  border-color: #fbd5da;
+}
+[data-theme="light"] .cc-lpm-stat.is-won .cc-lpm-stat-ico { color: #e11d48; }
+
+[data-theme="light"] .cc-lpm-winrate-label svg { color: #7c3aed; }
+
+[data-theme="light"] .cc-lpm-winrate-pct {
+  background: #ede6ff;
+  border-color: #d8c8ff;
+  color: #5b21b6;
+}
+
+[data-theme="light"] .cc-lpm-winrate-track {
+  background: #e2e0ee;
+}
+
+@keyframes ccLpmFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes ccLpmPopOut {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to { opacity: 0; transform: scale(0.95) translateY(10px); }
+}
+
+/* Responsive */
+@media (max-width: 620px) {
+  .cc-lpm-body {
+    padding: 40px 18px 22px;
+  }
+  .cc-lpm-hero {
+    flex-direction: column;
+    text-align: center;
+    padding-right: 0;
+  }
+  .cc-lpm-identity {
+    flex-direction: column;
+  }
+  .cc-lpm-user-meta {
+    align-items: center;
+  }
+  .cc-lpm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .cc-lpm-grid {
+    grid-template-columns: 1fr;
+  }
+  .cc-lpm-wave-tl,
+  .cc-lpm-wave-bl,
+  .cc-lpm-wave-br {
+    width: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-lpm-overlay,
+  .cc-lpm-shell,
+  .cc-lpm-top-crown,
+  .cc-lpm-spin {
+    animation: none !important;
+  }
+}
