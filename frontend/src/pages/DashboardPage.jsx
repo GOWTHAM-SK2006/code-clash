@@ -1,10 +1,79 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarDays,
+  Clock,
+  Code2,
+  Flag,
+  Flame,
+  Star,
+  Swords,
+  Target,
+  Trophy,
+  Users,
+  Zap,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { promptLoginRequired } from '../components/GlobalOverlays';
+
+function CoinGlyph({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" fill="#FDE68A" stroke="#F59E0B" strokeWidth="1.9" />
+      <circle cx="12" cy="12" r="6" fill="#FBBF24" stroke="#D97706" strokeWidth="1.3" />
+      <circle cx="12" cy="12" r="2.2" fill="#FEF3C7" />
+    </svg>
+  );
+}
+
+function MiniTrophyGlyph({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="dxTrophyGrad" x1="12" y1="8" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFE97D" />
+          <stop offset="50%" stopColor="#FFB300" />
+          <stop offset="100%" stopColor="#E66A00" />
+        </linearGradient>
+      </defs>
+      <path d="M13 13H8.5C6.5 13 6 16.5 7 19.5C8 22.8 11 24.5 14.5 24.5" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M35 13H39.5C41.5 13 42 16.5 41 19.5C40 22.8 37 24.5 33.5 24.5" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M12.5 9H35.5V21C35.5 28.4 30.3 33.5 24 33.5C17.7 33.5 12.5 28.4 12.5 21V9Z" fill="url(#dxTrophyGrad)" />
+      <ellipse cx="24" cy="9" rx="11.5" ry="2.6" fill="#FFE885" />
+      <rect x="21" y="33" width="6" height="6" rx="1.2" fill="#F59E0B" />
+      <rect x="14.5" y="38.5" width="19" height="5" rx="2.5" fill="#D97706" />
+    </svg>
+  );
+}
+
+function ArenaCardWave({ variant }) {
+  const colors = {
+    orange: ['#ffdcb8', '#ffeede'],
+    purple: ['#e4d2ff', '#f3ebff'],
+    blue: ['#cfe8ff', '#eaf5ff'],
+    green: ['#c7f3db', '#e7fbf0'],
+  };
+  const [c1, c2] = colors[variant] || colors.orange;
+  return (
+    <svg className="cc-dx-arena-wave" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M0 55 C70 20, 145 88, 225 46 C265 25, 295 36, 320 26 L320 0 L0 0 Z"
+        fill={c1}
+        opacity="0.58"
+      />
+      <path
+        d="M0 78 C85 38, 170 104, 260 58 C288 44, 305 48, 320 42 L320 0 L0 0 Z"
+        fill={c2}
+        opacity="0.45"
+      />
+    </svg>
+  );
+}
 
 export default function DashboardPage() {
   const { user, isLoggedIn, updateUser } = useAuth();
@@ -15,6 +84,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [claiming, setClaiming] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const parseTimerSeconds = (timerStr) => {
     if (!timerStr || timerStr === 'READY') return 0;
@@ -57,6 +127,7 @@ export default function DashboardPage() {
     try {
       const data = await api.getDashboard();
       setDash(data);
+      setAvatarFailed(false);
       setCountdownSeconds(parseTimerSeconds(data.checkInTimer));
       if (data.displayName || data.username) {
         updateUser({
@@ -119,7 +190,10 @@ export default function DashboardPage() {
   const displayName = !isLoggedIn
     ? 'Guest Explorer'
     : dash?.displayName || dash?.username || user?.displayName || user?.username || '...';
+  const avatarSrc = dash?.avatarUrl || user?.avatarUrl || '';
+  const showAvatarImg = Boolean(avatarSrc) && !avatarFailed;
   const avatarInitial = displayName !== '...' ? displayName.trim().charAt(0).toUpperCase() : 'U';
+
   const level = dash?.level ?? 1;
   const currentXp = dash?.currentLevelXp ?? 0;
   const nextXp = dash?.nextLevelXp ?? 250;
@@ -138,7 +212,9 @@ export default function DashboardPage() {
   const missions = [
     {
       id: 'missionCheckIn',
-      icon: '🪙',
+      icon: CoinGlyph,
+      isGlyph: true,
+      color: 'amber',
       name: 'Daily Check-in',
       reward: '+30 Coins',
       done: dash ? dash.checkInTimer !== 'READY' : false,
@@ -147,7 +223,8 @@ export default function DashboardPage() {
     },
     {
       id: 'missionBattle',
-      icon: '⚔️',
+      icon: Swords,
+      color: 'purple',
       name: 'Arena Contender',
       reward: '+50 XP',
       done: (dash?.totalBattles || 0) >= 1,
@@ -156,7 +233,8 @@ export default function DashboardPage() {
     },
     {
       id: 'missionProblem',
-      icon: '💻',
+      icon: Code2,
+      color: 'blue',
       name: 'Algorithm Solver',
       reward: '+100 XP',
       done: (dash?.problemsSolved || 0) >= 1,
@@ -165,7 +243,8 @@ export default function DashboardPage() {
     },
     {
       id: 'missionSquad',
-      icon: '👥',
+      icon: Users,
+      color: 'indigo',
       name: 'Squad Network',
       reward: '+20 XP',
       done: (dash?.friendsCount || 0) >= 1,
@@ -175,22 +254,39 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="dashboard-page">
+    <div className="cc-dx-page">
+      {/* Decorative Pastel Background Waves */}
+      <div className="cc-dx-wave-top" aria-hidden="true">
+        <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
+          <path
+            d="M0 70 C180 20, 290 250, 480 210 C700 165, 920 120, 1180 185 C1320 220, 1390 130, 1440 80 L1440 420 L0 420 Z"
+            fill="url(#dxBgLeft)"
+          />
+          <defs>
+            <linearGradient id="dxBgLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#e8dcff" stopOpacity="0.6" />
+              <stop offset="48%" stopColor="#f8f5ff" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#ffe4c8" stopOpacity="0.62" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
       <Navbar activePage="dashboard" />
 
-      <main className="page-content cc-dash-main">
-        <PageContainer>
+      <main className="page-content cc-dx-main">
+        <PageContainer className="cc-dx-container">
           {!isLoggedIn && (
-            <div className="cc-public-banner" role="region" aria-label="Public Preview">
+            <div className="cc-dx-public-banner" role="region" aria-label="Public Preview">
               <div>
                 <strong>Public Dashboard Preview</strong> — Log in or create an account to track your coins, XP,
                 battles, and daily missions.
               </div>
-              <div className="cc-public-banner-actions">
-                <Link to="/login" className="btn btn-ghost btn-sm">
+              <div className="cc-dx-banner-actions">
+                <Link to="/login" className="cc-dx-btn-outline-sm">
                   Log In
                 </Link>
-                <Link to="/register" className="btn btn-primary btn-sm">
+                <Link to="/register" className="cc-dx-btn-orange-sm">
                   Sign Up
                 </Link>
               </div>
@@ -198,177 +294,207 @@ export default function DashboardPage() {
           )}
 
           {error && isLoggedIn && (
-            <div className="cc-dash-error" role="alert">
+            <div className="cc-dx-error" role="alert">
               <span>{error}</span>
-              <button className="btn btn-sm btn-primary" type="button" onClick={loadDashboard}>
+              <button className="cc-dx-btn-orange-sm" type="button" onClick={loadDashboard}>
                 Retry
               </button>
             </div>
           )}
 
-          {/* 1. Player Profile + Overview Stats Row */}
-          <section className="cc-dash-section cc-top-hero-row" aria-label="Player Overview">
-            <div className="cc-player-identity">
-              <div className="cc-player-avatar-ring">
-                {(dash?.avatarUrl || user?.avatarUrl) ? (
-                  <img src={dash?.avatarUrl || user?.avatarUrl} alt={displayName} className="cc-avatar-img" />
-                ) : (
-                  <span>{avatarInitial}</span>
-                )}
-              </div>
-              <div className="cc-player-meta">
-                <span className="cc-welcome-label">Welcome back,</span>
-                <h1 className="cc-player-name">{displayName}</h1>
-                <span className="cc-level-pill cc-level-pill-sm">LVL {level}</span>
-              </div>
-            </div>
-
-            <div className="cc-overview-grid">
-              <div className="cc-stat-card cc-stat-coins">
-                <div className="cc-stat-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFC107" strokeWidth="2.2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" fill="rgba(255,193,7,0.16)" />
-                    <circle cx="12" cy="12" r="4.5" />
-                  </svg>
-                </div>
-                <div className="cc-stat-body">
-                  <div className="cc-stat-value">{dash ? (dash.totalCoins ?? 0).toLocaleString() : '—'}</div>
-                  <div className="cc-stat-label">Total Coins</div>
+          {/* 1. Player Welcome + 4 Equal Statistics Cards */}
+          <section className="cc-dx-hero-row" aria-label="Player Overview">
+            <div className="cc-dx-identity">
+              <div className="cc-dx-avatar-ring">
+                <div className="cc-dx-avatar-inner">
+                  {showAvatarImg ? (
+                    <img
+                      src={avatarSrc}
+                      alt={displayName}
+                      className="cc-avatar-img"
+                      onError={() => setAvatarFailed(true)}
+                    />
+                  ) : (
+                    <span>{avatarInitial}</span>
+                  )}
                 </div>
               </div>
-              <div className="cc-stat-card cc-stat-rank">
-                <div className="cc-stat-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFC107" aria-hidden="true">
-                    <path d="M18 4h2a1 1 0 0 1 1 1v2a4 4 0 0 1-3.3 3.94A6 6 0 0 1 13 15.92V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-3.08A6 6 0 0 1 6.3 10.94 4 4 0 0 1 3 7V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1zM5 6v1a2 2 0 0 0 1.4 1.9A6 6 0 0 1 6 7V6H5zm14 0h-1v1a6 6 0 0 1-.4 1.9A2 2 0 0 0 19 7V6z" />
-                  </svg>
-                </div>
-                <div className="cc-stat-body">
-                  <div className="cc-stat-value">{rankText}</div>
-                  <div className="cc-stat-label">Current Rank</div>
-                </div>
-              </div>
-              <div className="cc-stat-card cc-stat-xp">
-                <div className="cc-stat-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF9800" aria-hidden="true">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                  </svg>
-                </div>
-                <div className="cc-stat-body">
-                  <div className="cc-stat-value">{dash ? (dash.totalXp ?? 0).toLocaleString() : '—'}</div>
-                  <div className="cc-stat-label">Total XP</div>
-                </div>
-              </div>
-              <div className="cc-stat-card cc-stat-level">
-                <div className="cc-stat-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FACC15" aria-hidden="true">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                </div>
-                <div className="cc-stat-body">
-                  <div className="cc-stat-value">{dash ? level.toLocaleString() : '—'}</div>
-                  <div className="cc-stat-label">Player Level</div>
-                </div>
+              <div className="cc-dx-identity-meta">
+                <span className="cc-dx-welcome">Welcome back,</span>
+                <h1 className="cc-dx-username">{displayName}</h1>
+                <span className="cc-dx-level-pill is-sm">LVL {level}</span>
               </div>
             </div>
-          </section>
 
-          {/* 2. Player Progression (Single Horizontal Bar) */}
-          <section className="cc-dash-section" aria-label="Player Progression">
-            <div className="cc-progression-card">
-              <div className="cc-progression-left">
-                <span className="cc-prog-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF8C32" aria-hidden="true">
-                    <rect x="3" y="13" width="4" height="8" rx="1" />
-                    <rect x="10" y="9" width="4" height="12" rx="1" />
-                    <rect x="17" y="4" width="4" height="17" rx="1" />
-                  </svg>
-                </span>
-                <div>
-                  <h2 className="cc-card-title">Player Progression</h2>
-                  <p className="cc-card-sub">Earn XP from problems and arena battles</p>
+            <div className="cc-dx-stats-grid">
+              <article className="cc-dx-stat-card cc-dx-stat-coins">
+                <div className="cc-dx-stat-icon">
+                  <CoinGlyph size={28} />
                 </div>
-              </div>
-
-              <div className="cc-progression-center">
-                <span className="cc-level-pill">LVL {level}</span>
-                <div className="cc-progress-track">
-                  <div className="cc-progress-fill" style={{ width: `${xpPercent}%` }}></div>
+                <div className="cc-dx-stat-body">
+                  <strong>{dash ? (dash.totalCoins ?? 0).toLocaleString() : '—'}</strong>
+                  <span>Total Coins</span>
                 </div>
-              </div>
+              </article>
 
-              <div className="cc-xp-readout">
-                <span className="cc-xp-current">{currentXp} XP</span>
-                <span className="cc-xp-sep">/</span>
-                <span className="cc-xp-target">{nextXp} XP</span>
-                <span className="cc-xp-needed">
-                  ({xpNeeded} XP to Level {level + 1})
-                </span>
-              </div>
+              <article className="cc-dx-stat-card cc-dx-stat-rank">
+                <div className="cc-dx-stat-icon">
+                  <Trophy size={26} strokeWidth={2.2} fill="#FBBF24" color="#EA9A08" aria-hidden="true" />
+                </div>
+                <div className="cc-dx-stat-body">
+                  <strong>{rankText}</strong>
+                  <span>Current Rank</span>
+                </div>
+              </article>
+
+              <article className="cc-dx-stat-card cc-dx-stat-xp">
+                <div className="cc-dx-stat-icon">
+                  <Zap size={26} strokeWidth={2.2} fill="#FFA726" color="#F36B0B" aria-hidden="true" />
+                </div>
+                <div className="cc-dx-stat-body">
+                  <strong>{dash ? (dash.totalXp ?? 0).toLocaleString() : '—'}</strong>
+                  <span>Total XP</span>
+                </div>
+              </article>
+
+              <article className="cc-dx-stat-card cc-dx-stat-level">
+                <div className="cc-dx-stat-icon">
+                  <Star size={26} strokeWidth={2.1} fill="#FACC15" color="#E59A00" aria-hidden="true" />
+                </div>
+                <div className="cc-dx-stat-body">
+                  <strong>{dash ? level.toLocaleString() : '—'}</strong>
+                  <span>Player Level</span>
+                </div>
+              </article>
             </div>
           </section>
 
-          {/* 3. Battle Arena (4 Color-Themed Centered Cards) */}
-          <section className="cc-dash-section" aria-label="Battle Arena">
-            <div className="cc-section-head">
-              <h2>⚔️ Battle Arena</h2>
-              <span className="cc-section-hint">Choose a mode to deploy</span>
+          {/* 2. Player Progression Bar */}
+          <section className="cc-dx-progression" aria-label="Player Progression">
+            <div className="cc-dx-prog-left">
+              <span className="cc-dx-prog-icon">
+                <BarChart3 size={24} strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Player Progression</h2>
+                <p>Earn XP from problems and arena battles</p>
+              </div>
             </div>
-            <div className="cc-arena-grid">
-              <Link to="/battle" className="cc-arena-card cc-arena-orange">
-                <div className="cc-arena-icon">⚔️</div>
+
+            <div className="cc-dx-prog-center">
+              <span className="cc-dx-level-pill">LVL {level}</span>
+              <div className="cc-dx-xp-track" role="progressbar" aria-valuenow={xpPercent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="cc-dx-xp-fill" style={{ width: `${xpPercent}%` }} />
+              </div>
+            </div>
+
+            <div className="cc-dx-xp-readout">
+              <strong>{currentXp.toLocaleString()} XP</strong>
+              <span className="cc-dx-xp-sep">/</span>
+              <span className="cc-dx-xp-target">{nextXp.toLocaleString()} XP</span>
+              <span className="cc-dx-xp-rem">
+                ({xpNeeded.toLocaleString()} XP to Level {level + 1})
+              </span>
+            </div>
+          </section>
+
+          {/* 3. Battle Arena (4 Color-Themed Cards) */}
+          <section className="cc-dx-section" aria-label="Battle Arena">
+            <div className="cc-dx-sec-head">
+              <div className="cc-dx-sec-title">
+                <Swords size={26} className="cc-dx-head-ic is-purple" aria-hidden="true" />
+                <h2>
+                  Battle <span>Arena</span>
+                </h2>
+              </div>
+              <span className="cc-dx-sec-hint">Choose a mode to deploy</span>
+            </div>
+
+            <div className="cc-dx-arena-grid">
+              <Link to="/battle" className="cc-dx-arena-card cc-dx-arena-orange">
+                <ArenaCardWave variant="orange" />
+                <div className="cc-dx-arena-icon">
+                  <Swords size={30} strokeWidth={2.3} aria-hidden="true" />
+                </div>
                 <h3>1v1 Battle</h3>
                 <p>Head-to-head real-time coding duel.</p>
-                <span className="cc-arena-btn cc-btn-orange">Play 1v1 →</span>
+                <span className="cc-dx-arena-btn is-orange">
+                  Play 1v1 <ArrowRight size={16} aria-hidden="true" />
+                </span>
               </Link>
 
-              <Link to="/battle?mode=2v2" className="cc-arena-card cc-arena-purple">
-                <div className="cc-arena-icon">👥</div>
+              <Link to="/battle?mode=2v2" className="cc-dx-arena-card cc-dx-arena-purple">
+                <ArenaCardWave variant="purple" />
+                <div className="cc-dx-arena-icon">
+                  <Users size={30} strokeWidth={2.3} aria-hidden="true" />
+                </div>
                 <h3>2v2 Team Battle</h3>
                 <p>Team up with a partner against a rival duo.</p>
-                <span className="cc-arena-btn cc-btn-purple">Play 2v2 →</span>
+                <span className="cc-dx-arena-btn is-purple">
+                  Play 2v2 <ArrowRight size={16} aria-hidden="true" />
+                </span>
               </Link>
 
-              <div className="cc-arena-card cc-arena-blue cc-arena-upcoming" aria-disabled="true">
-                <span className="cc-arena-upcoming-badge">Upcoming</span>
-                <div className="cc-arena-icon">🎯</div>
+              <div className="cc-dx-arena-card cc-dx-arena-blue is-upcoming" aria-disabled="true">
+                <ArenaCardWave variant="blue" />
+                <span className="cc-dx-upcoming-badge">UPCOMING</span>
+                <div className="cc-dx-arena-icon">
+                  <Target size={30} strokeWidth={2.3} aria-hidden="true" />
+                </div>
                 <h3>Custom Match</h3>
                 <p>Host a private lobby or challenge friends.</p>
-                <span className="cc-arena-btn cc-btn-blue cc-btn-upcoming">Coming Soon</span>
+                <span className="cc-dx-arena-btn is-upcoming">Coming Soon</span>
               </div>
 
-              <div className="cc-arena-card cc-arena-green cc-arena-upcoming" aria-disabled="true">
-                <span className="cc-arena-upcoming-badge">Upcoming</span>
-                <div className="cc-arena-icon">&lt;/&gt;</div>
+              <div className="cc-dx-arena-card cc-dx-arena-green is-upcoming" aria-disabled="true">
+                <ArenaCardWave variant="green" />
+                <span className="cc-dx-upcoming-badge">UPCOMING</span>
+                <div className="cc-dx-arena-icon">
+                  <Code2 size={30} strokeWidth={2.5} aria-hidden="true" />
+                </div>
                 <h3>Error Battle</h3>
                 <p>Find and fix broken code against the clock.</p>
-                <span className="cc-arena-btn cc-btn-green cc-btn-upcoming">Coming Soon</span>
+                <span className="cc-dx-arena-btn is-upcoming">Coming Soon</span>
               </div>
             </div>
           </section>
 
-          {/* 4. Recent Battles & 5. Events and Daily Missions */}
-          <div className="cc-two-col cc-dash-section">
-            <section className="cc-panel" aria-label="Recent Battles">
-              <div className="cc-section-head">
-                <h2>🕒 Recent Battles</h2>
-                <span className="cc-section-hint">Latest 3 matches</span>
+          {/* 4. Recent Battles & 5. Events & Daily Missions */}
+          <div className="cc-dx-two-col">
+            <section className="cc-dx-panel" aria-label="Recent Battles">
+              <div className="cc-dx-panel-head">
+                <div className="cc-dx-panel-title">
+                  <Clock size={21} aria-hidden="true" />
+                  <h2>
+                    Recent <span>Battles</span>
+                  </h2>
+                </div>
+                <div className="cc-dx-panel-right">
+                  <span className="cc-dx-sec-hint">Latest 3 matches</span>
+                  {isLoggedIn && recentBattles.length > 0 && (
+                    <Link to="/profile" className="cc-dx-link">
+                      History <ArrowRight size={13} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
               </div>
-              <div className="cc-recent-list">
+
+              <div className="cc-dx-recent-list">
                 {!isLoggedIn ? (
-                  <div className="cc-state-box">
+                  <div className="cc-dx-state">
                     <span>Log in to view your personal battle history.</span>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={promptLoginRequired}>
+                    <button type="button" className="cc-dx-btn-orange-sm" onClick={promptLoginRequired}>
                       Log In to View
                     </button>
                   </div>
                 ) : loading && !dash ? (
-                  <div className="cc-state-box">Loading recent battles...</div>
+                  <div className="cc-dx-state">Loading recent battles...</div>
                 ) : error && !dash ? (
-                  <div className="cc-state-box">Could not load recent battles.</div>
+                  <div className="cc-dx-state">Could not load recent battles.</div>
                 ) : recentBattles.length === 0 ? (
-                  <div className="cc-state-box">
+                  <div className="cc-dx-state">
                     <span>No battles fought yet.</span>
-                    <Link to="/battle" className="btn btn-primary btn-sm">
+                    <Link to="/battle" className="cc-dx-btn-orange-sm">
                       Start First Battle
                     </Link>
                   </div>
@@ -377,20 +503,23 @@ export default function DashboardPage() {
                     const isWin = b.result === 'WON';
                     const isDraw = b.result === 'DRAW';
                     const isCancel = b.result === 'CANCELLED';
+                    const isLive = b.result === 'IN_PROGRESS';
                     const badgeClass = isWin
-                      ? 'cc-res-won'
+                      ? 'is-won'
                       : isDraw
-                      ? 'cc-res-draw'
+                      ? 'is-draw'
                       : isCancel
-                      ? 'cc-res-cancel'
-                      : 'cc-res-lost';
+                      ? 'is-cancel'
+                      : isLive
+                      ? 'is-live'
+                      : 'is-lost';
                     const resultLabel = isWin
                       ? 'VICTORY'
                       : isDraw
                       ? 'DRAW'
                       : isCancel
                       ? 'CANCELLED'
-                      : b.result === 'IN_PROGRESS'
+                      : isLive
                       ? 'LIVE'
                       : 'DEFEAT';
                     const dateStr = b.date
@@ -401,51 +530,53 @@ export default function DashboardPage() {
                           minute: '2-digit',
                         })
                       : 'Recently';
-
-                    const itemTheme = isWin
-                      ? 'cc-battle-won'
-                      : isDraw
-                      ? 'cc-battle-draw'
-                      : isCancel
-                      ? 'cc-battle-cancel'
-                      : 'cc-battle-lost';
+                    const modeStr = (b.mode || '1v1').toLowerCase();
 
                     return (
-                      <div
+                      <article
                         key={b.id || idx}
-                        className={`cc-battle-item ${itemTheme}`}
-                        style={{ animationDelay: `${idx * 70}ms` }}
+                        className="cc-dx-battle-row"
+                        style={{ animationDelay: `${idx * 60}ms` }}
                       >
-                        <div className="cc-battle-left">
-                          <span className="cc-battle-mode">{(b.mode || '1v1').toUpperCase()}</span>
-                          <div className="cc-battle-meta">
-                            <div className="cc-battle-opp">vs. {b.opponentName || 'Opponent'}</div>
-                            <div className="cc-battle-date">{dateStr}</div>
+                        <div className="cc-dx-battle-left">
+                          <span className={`cc-dx-mode-chip ${modeStr === '2v2' ? 'is-2v2' : 'is-1v1'}`}>
+                            {modeStr}
+                          </span>
+                          <div className="cc-dx-battle-meta">
+                            <strong>vs. {b.opponentName || 'Opponent'}</strong>
+                            <span>{dateStr}</span>
                           </div>
                         </div>
-                        <span className={`cc-battle-badge ${badgeClass}`}>{resultLabel}</span>
-                      </div>
+                        <span className={`cc-dx-result-pill ${badgeClass}`}>{resultLabel}</span>
+                      </article>
                     );
                   })
                 )}
               </div>
             </section>
 
-            <section className="cc-panel" aria-label="Events and Daily Missions">
-              <div className="cc-section-head">
-                <h2>🚩 Events &amp; Daily Missions</h2>
-                <Link to="/events" className="cc-text-link">
-                  All Events →
+            <section className="cc-dx-panel" aria-label="Events and Daily Missions">
+              <div className="cc-dx-panel-head">
+                <div className="cc-dx-panel-title">
+                  <Flag size={20} className="is-orange" aria-hidden="true" />
+                  <h2>
+                    Events &amp; Daily <span>Missions</span>
+                  </h2>
+                </div>
+                <Link to="/events" className="cc-dx-link">
+                  All Events <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
 
-              <div className="cc-combo-top">
-                <div className={`cc-checkin-box ${isCheckInReady ? 'cc-checkin-ready' : ''}`}>
-                  <div className="cc-checkin-head">
-                    <span className="cc-combo-icon">📅</span>
-                    <div className="cc-checkin-copy">
-                      <div className="cc-combo-label">Daily Check-in</div>
-                      <p className="cc-combo-sub">
+              <div className="cc-dx-combo-grid">
+                <div className={`cc-dx-checkin-card ${isCheckInReady ? 'is-ready' : ''}`}>
+                  <div className="cc-dx-combo-left">
+                    <span className="cc-dx-combo-icon is-purple">
+                      <CalendarDays size={20} aria-hidden="true" />
+                    </span>
+                    <div className="cc-dx-combo-copy">
+                      <strong>Daily Check-in</strong>
+                      <p>
                         {!isLoggedIn
                           ? 'Log in to claim your 30 coins daily reward.'
                           : !dash
@@ -458,14 +589,14 @@ export default function DashboardPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="cc-checkin-action">
+                  <div className="cc-dx-checkin-action">
                     {!isLoggedIn ? (
-                      <button className="btn btn-primary btn-sm" type="button" onClick={promptLoginRequired}>
+                      <button className="cc-dx-btn-orange-sm" type="button" onClick={promptLoginRequired}>
                         Claim 30 Coins
                       </button>
                     ) : isCheckInReady ? (
                       <button
-                        className="btn btn-primary btn-sm"
+                        className="cc-dx-btn-orange-sm"
                         type="button"
                         disabled={claiming}
                         onClick={handleCheckIn}
@@ -475,84 +606,117 @@ export default function DashboardPage() {
                     ) : (
                       dash &&
                       countdownSeconds > 0 && (
-                        <span className="cc-timer-pill">Next : {formatCountdown(countdownSeconds)}</span>
+                        <span className="cc-dx-timer-pill">Next: {formatCountdown(countdownSeconds)}</span>
                       )
                     )}
                   </div>
                 </div>
 
-                <Link to="/events" className="cc-event-box">
-                  <div className="cc-event-head">
-                    <span className="cc-combo-icon">🔥</span>
-                    <div>
-                      <div className="cc-event-top">
-                        <span className="cc-combo-label">{activeEvent?.title || 'Weekly Events'}</span>
+                <Link to="/events" className="cc-dx-event-card">
+                  <div className="cc-dx-combo-left">
+                    <span className="cc-dx-combo-icon is-orange">
+                      <Flame size={20} fill="#FF7900" aria-hidden="true" />
+                    </span>
+                    <div className="cc-dx-combo-copy">
+                      <div className="cc-dx-event-title-row">
+                        <strong>{activeEvent?.title || 'Weekly Events'}</strong>
                         {activeEvent && (
-                          <span
-                            className={`cc-arena-tag ${
-                              activeEvent.userRegistered ? 'cc-tag-orange' : 'cc-tag-neutral'
-                            }`}
-                          >
+                          <span className={`cc-dx-event-tag ${activeEvent.userRegistered ? 'is-reg' : ''}`}>
                             {activeEvent.userRegistered ? 'Registered' : 'Open'}
                           </span>
                         )}
                       </div>
-                      <p className="cc-combo-sub">
+                      <p>
                         {!eventsLoaded
                           ? 'Loading events...'
                           : activeEvent
-                          ? `${eventStatus} • Entry: ${activeEvent.entryFee || 20} 🪙 • Slots: ${
+                          ? `${eventStatus} • Entry: ${activeEvent.entryFee || 20} Coins • Slots: ${
                               activeEvent.maxParticipants || 10
                             }`
                           : 'No upcoming events scheduled.'}
                       </p>
                     </div>
                   </div>
-                  <span className="cc-text-link">View Events →</span>
+                  <span className="cc-dx-link is-compact">
+                    View Events <ArrowRight size={13} aria-hidden="true" />
+                  </span>
                 </Link>
               </div>
 
-              <div className="cc-missions-list">
-                {missions.map((m) => (
-                  <div key={m.id} className={`cc-mission-row ${m.done ? 'cc-mission-done' : ''}`}>
-                    <div className="cc-mission-info">
-                      <span className="cc-mission-icon">{m.icon}</span>
-                      <span className="cc-mission-name">{m.name}</span>
-                      <span className="cc-mission-reward">{m.reward}</span>
-                    </div>
-                    <div className="cc-mission-progress">
-                      <div className="cc-mission-bar">
-                        <div className="cc-mission-fill" style={{ width: m.done ? '100%' : '0%' }}></div>
+              <div className="cc-dx-missions">
+                {missions.map((m) => {
+                  const Icon = m.icon;
+                  const statusLabel = m.done ? m.doneLabel : m.pendingLabel;
+                  const statusClass = m.done
+                    ? 'is-done'
+                    : statusLabel === 'Ready'
+                    ? 'is-ready'
+                    : 'is-pending';
+                  return (
+                    <div key={m.id} className={`cc-dx-mission-row ${m.done ? 'is-done' : ''}`}>
+                      <div className="cc-dx-mission-left">
+                        <span className={`cc-dx-mission-icon is-${m.color}`}>
+                          {m.isGlyph ? <Icon size={18} /> : <Icon size={17} strokeWidth={2.2} aria-hidden="true" />}
+                        </span>
+                        <span className="cc-dx-mission-name">{m.name}</span>
+                        <span className="cc-dx-mission-reward">{m.reward}</span>
                       </div>
-                      <span className="cc-mission-count">{m.done ? '1/1' : '0/1'}</span>
-                      <span className={`cc-mission-badge ${m.done ? 'mission-badge-complete' : ''}`}>
-                        {m.done ? m.doneLabel : m.pendingLabel}
-                      </span>
+
+                      <div className="cc-dx-mission-right">
+                        <div className="cc-dx-mission-track">
+                          <div className="cc-dx-mission-fill" style={{ width: m.done ? '100%' : '0%' }} />
+                        </div>
+                        <span className="cc-dx-mission-count">{m.done ? '1/1' : '0/1'}</span>
+                        <span className={`cc-dx-mission-badge ${statusClass}`}>{statusLabel}</span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </div>
 
-          {/* 6. Leaderboard */}
-          <section className="cc-leaderboard-bar" aria-label="Leaderboard">
-            <div className="cc-lb-left">
-              <span className="cc-lb-icon">🏆</span>
+          {/* 6. Leaderboard Preview Bar */}
+          <section className="cc-dx-lb-bar" aria-label="Leaderboard">
+            <div className="cc-dx-lb-left">
+              <span className="cc-dx-lb-badge">
+                <MiniTrophyGlyph size={30} />
+              </span>
               <div>
-                <h2 className="cc-card-title">Leaderboard</h2>
-                <p className="cc-card-sub">
-                  Current Rank: <strong>{rankText}</strong>{' '}
-                  {dash?.totalUsers != null && <span>of {dash.totalUsers.toLocaleString()} players</span>}
+                <h2>
+                  Leader<span>board</span>
+                </h2>
+                <p>
+                  Current Rank: <strong>{rankText}</strong>
+                  {dash?.totalUsers != null && (
+                    <span> of {dash.totalUsers.toLocaleString()} players</span>
+                  )}
                 </p>
               </div>
             </div>
-            <Link to="/leaderboard" className="btn btn-primary btn-sm">
-              View Full Leaderboard →
+            <Link to="/leaderboard" className="cc-dx-btn-orange-lg">
+              View Full Leaderboard <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </section>
         </PageContainer>
       </main>
+
+      {/* Bottom Pastel Corner Waves */}
+      <div className="cc-dx-wave-bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path
+            d="M0 40 C190 95, 380 12, 620 74 C900 125, 1180 42, 1440 24 L1440 120 L0 120 Z"
+            fill="url(#dxBgBot)"
+          />
+          <defs>
+            <linearGradient id="dxBgBot" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#dfcaff" stopOpacity="0.62" />
+              <stop offset="50%" stopColor="#f8f5ff" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#ffd7ad" stopOpacity="0.62" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
     </div>
   );
 }
