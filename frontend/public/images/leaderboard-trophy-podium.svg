@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 370" fill="none" role="img" aria-label="Golden championship trophy on a 1st, 2nd, and 3rd place winner podium">
+  <defs>
+    <!-- Soft Ambient Glow -->
+    <radialGradient id="lbxHalo" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#FFE48A" stop-opacity="0.65" />
+      <stop offset="48%" stop-color="#FFD6A5" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Base Platform -->
+    <linearGradient id="lbxBaseTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F1ECFF" />
+      <stop offset="50%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#ECE7FF" />
+    </linearGradient>
+    <linearGradient id="lbxBaseSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D8CEF2" />
+      <stop offset="50%" stop-color="#E7E1FA" />
+      <stop offset="100%" stop-color="#CFC3EE" />
+    </linearGradient>
+    <radialGradient id="lbxFloorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8B72C7" stop-opacity="0.22" />
+      <stop offset="70%" stop-color="#A794D8" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#A794D8" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Podium 1 (Gold / Orange) -->
+    <linearGradient id="lbxP1Front" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFE156" />
+      <stop offset="38%" stop-color="#FFB41E" />
+      <stop offset="100%" stop-color="#F27B08" />
+    </linearGradient>
+    <linearGradient id="lbxP1Top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2A6" />
+      <stop offset="55%" stop-color="#FFD449" />
+      <stop offset="100%" stop-color="#FFA91B" />
+    </linearGradient>
+    <linearGradient id="lbxP1Side" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EA7C08" />
+      <stop offset="100%" stop-color="#C85D04" />
+    </linearGradient>
+
+    <!-- Podium 2 (Silver / Lavender) -->
+    <linearGradient id="lbxP2Front" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F5" />
+      <stop offset="45%" stop-color="#BCC5DA" />
+      <stop offset="100%" stop-color="#96A1BC" />
+    </linearGradient>
+    <linearGradient id="lbxP2Top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#E7ECF8" />
+      <stop offset="100%" stop-color="#C9D2E6" />
+    </linearGradient>
+    <linearGradient id="lbxP2Side" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#AAB4CE" />
+      <stop offset="100%" stop-color="#8490AD" />
+    </linearGradient>
+
+    <!-- Podium 3 (Bronze / Warm Orange) -->
+    <linearGradient id="lbxP3Front" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5894F" />
+      <stop offset="45%" stop-color="#C9591D" />
+      <stop offset="100%" stop-color="#9B390B" />
+    </linearGradient>
+    <linearGradient id="lbxP3Top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFC291" />
+      <stop offset="60%" stop-color="#EC8E4D" />
+      <stop offset="100%" stop-color="#C85F22" />
+    </linearGradient>
+    <linearGradient id="lbxP3Side" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A84312" />
+      <stop offset="100%" stop-color="#7D2D08" />
+    </linearGradient>
+
+    <!-- Trophy Gold -->
+    <linearGradient id="lbxCupBody" x1="12%" y1="8%" x2="88%" y2="85%">
+      <stop offset="0%" stop-color="#FFF29C" />
+      <stop offset="22%" stop-color="#FFD43B" />
+      <stop offset="56%" stop-color="#FF9F0A" />
+      <stop offset="86%" stop-color="#E97500" />
+      <stop offset="100%" stop-color="#C95600" />
+    </linearGradient>
+    <linearGradient id="lbxCupRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFE67A" />
+      <stop offset="35%" stop-color="#FFF8C9" />
+      <stop offset="72%" stop-color="#FFBE2E" />
+      <stop offset="100%" stop-color="#E88100" />
+    </linearGradient>
+    <linearGradient id="lbxCupInside" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C96400" />
+      <stop offset="100%" stop-color="#FFAF1A" />
+    </linearGradient>
+    <linearGradient id="lbxCupShine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="lbxHandle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE168" />
+      <stop offset="50%" stop-color="#FFA514" />
+      <stop offset="100%" stop-color="#DF6D00" />
+    </linearGradient>
+    <linearGradient id="lbxStem" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E57B00" />
+      <stop offset="35%" stop-color="#FFE066" />
+      <stop offset="68%" stop-color="#FFAA12" />
+      <stop offset="100%" stop-color="#C95F00" />
+    </linearGradient>
+    <linearGradient id="lbxLaurel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE066" />
+      <stop offset="55%" stop-color="#FFB114" />
+      <stop offset="100%" stop-color="#E07500" />
+    </linearGradient>
+    <linearGradient id="lbxConfetti" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE27A" />
+      <stop offset="100%" stop-color="#FF8C00" />
+    </linearGradient>
+
+    <filter id="lbxSoftDrop" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#5B3A9E" flood-opacity="0.14" />
+    </filter>
+    <filter id="lbxCupGlow" x="-22%" y="-22%" width="144%" height="144%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#FF9800" flood-opacity="0.32" />
+    </filter>
+    <filter id="lbxNumShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.18" />
+    </filter>
+  </defs>
+
+  <!-- Soft Radial Halo Behind Trophy -->
+  <ellipse cx="290" cy="148" rx="220" ry="132" fill="url(#lbxHalo)" />
+
+  <!-- Ground Contact Shadow -->
+  <ellipse cx="290" cy="336" rx="225" ry="22" fill="url(#lbxFloorShadow)" />
+
+  <!-- Floating Confetti Ribbons & Sparks -->
+  <g stroke-linecap="round">
+    <path d="M98 118 C112 104, 130 118, 128 136 C126 144, 114 146, 112 135" stroke="url(#lbxConfetti)" stroke-width="11" fill="none" />
+    <path d="M96 168 L112 182" stroke="#FFD147" stroke-width="9" />
+    <circle cx="145" cy="96" r="5" fill="#FFCE45" />
+    <circle cx="76" cy="148" r="4" fill="#FFAA3B" />
+    <circle cx="164" cy="206" r="4" fill="#FFE072" opacity="0.85" />
+
+    <path d="M482 114 C468 100, 452 116, 455 134 C457 143, 470 144, 472 133" stroke="url(#lbxConfetti)" stroke-width="11" fill="none" />
+    <path d="M486 166 L468 180" stroke="#FFB72B" stroke-width="9" />
+    <circle cx="436" cy="92" r="5.5" fill="#FFCF40" />
+    <circle cx="504" cy="146" r="4.5" fill="#FF9F2E" />
+    <circle cx="422" cy="205" r="4" fill="#FFE072" opacity="0.85" />
+
+    <!-- Top Sparkles -->
+    <path d="M290 12 L293 21 L302 24 L293 27 L290 36 L287 27 L278 24 L287 21 Z" fill="#FFD447" />
+    <path d="M206 38 L208 44 L214 46 L208 48 L206 54 L204 48 L198 46 L204 44 Z" fill="#FFB830" />
+    <path d="M378 36 L380 42 L386 44 L380 46 L378 52 L376 46 L370 44 L376 42 Z" fill="#FFB830" />
+  </g>
+
+  <!-- Elliptical Lavender Base Platform -->
+  <g>
+    <path d="M88 317 C88 302, 178 290, 290 290 C402 290, 492 302, 492 317 L492 325 C492 340, 402 352, 290 352 C178 352, 88 340, 88 325 Z" fill="url(#lbxBaseSide)" />
+    <ellipse cx="290" cy="316" rx="202" ry="26" fill="url(#lbxBaseTop)" stroke="#E3DAF7" stroke-width="1.5" />
+    <!-- Subtle Inner Rim -->
+    <ellipse cx="290" cy="314" rx="188" ry="20" fill="#F8F5FF" opacity="0.7" />
+  </g>
+
+  <!-- Laurel Wreaths Behind Trophy -->
+  <g fill="url(#lbxLaurel)">
+    <!-- Left Branch -->
+    <path d="M188 188 C154 156, 146 112, 162 70 C166 59, 173 51, 180 45" stroke="#EAA00A" stroke-width="4.5" stroke-linecap="round" fill="none" />
+    <ellipse cx="147" cy="148" rx="13" ry="6.5" transform="rotate(-48 147 148)" />
+    <ellipse cx="171" cy="151" rx="12" ry="6" transform="rotate(24 171 151)" />
+    <ellipse cx="141" cy="126" rx="14" ry="6.5" transform="rotate(-38 141 126)" />
+    <ellipse cx="166" cy="130" rx="12.5" ry="6" transform="rotate(30 166 130)" />
+    <ellipse cx="141" cy="103" rx="14" ry="6.5" transform="rotate(-24 141 103)" />
+    <ellipse cx="167" cy="108" rx="12.5" ry="6" transform="rotate(36 167 108)" />
+    <ellipse cx="148" cy="80" rx="13.5" ry="6" transform="rotate(-12 148 80)" />
+    <ellipse cx="172" cy="87" rx="12" ry="5.5" transform="rotate(42 172 87)" />
+    <ellipse cx="161" cy="60" rx="12.5" ry="5.5" transform="rotate(14 161 60)" />
+    <ellipse cx="178" cy="67" rx="10.5" ry="5" transform="rotate(58 178 67)" />
+    <ellipse cx="179" cy="45" rx="10" ry="5" transform="rotate(45 179 45)" />
+
+    <!-- Right Branch (mirrored) -->
+    <g transform="translate(580 0) scale(-1 1)">
+      <path d="M188 188 C154 156, 146 112, 162 70 C166 59, 173 51, 180 45" stroke="#EAA00A" stroke-width="4.5" stroke-linecap="round" fill="none" />
+      <ellipse cx="147" cy="148" rx="13" ry="6.5" transform="rotate(-48 147 148)" />
+      <ellipse cx="171" cy="151" rx="12" ry="6" transform="rotate(24 171 151)" />
+      <ellipse cx="141" cy="126" rx="14" ry="6.5" transform="rotate(-38 141 126)" />
+      <ellipse cx="166" cy="130" rx="12.5" ry="6" transform="rotate(30 166 130)" />
+      <ellipse cx="141" cy="103" rx="14" ry="6.5" transform="rotate(-24 141 103)" />
+      <ellipse cx="167" cy="108" rx="12.5" ry="6" transform="rotate(36 167 108)" />
+      <ellipse cx="148" cy="80" rx="13.5" ry="6" transform="rotate(-12 148 80)" />
+      <ellipse cx="172" cy="87" rx="12" ry="5.5" transform="rotate(42 172 87)" />
+      <ellipse cx="161" cy="60" rx="12.5" ry="5.5" transform="rotate(14 161 60)" />
+      <ellipse cx="178" cy="67" rx="10.5" ry="5" transform="rotate(58 178 67)" />
+      <ellipse cx="179" cy="45" rx="10" ry="5" transform="rotate(45 179 45)" />
+    </g>
+  </g>
+
+  <!-- 3D Winner Podium -->
+  <g filter="url(#lbxSoftDrop)">
+    <!-- 2nd Place (Left, Silver-Lavender) -->
+    <g>
+      <path d="M138 256 L232 256 L232 316 C232 320, 229 322, 225 322 L145 322 C141 322, 138 320, 138 316 Z" fill="url(#lbxP2Front)" />
+      <path d="M138 256 L154 242 L236 242 L232 256 Z" fill="url(#lbxP2Top)" />
+      <rect x="138" y="253" width="94" height="5" rx="2.5" fill="#F1F5FC" opacity="0.88" />
+      <text x="184" y="302" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="38" font-weight="900" filter="url(#lbxNumShadow)">2</text>
+    </g>
+
+    <!-- 3rd Place (Right, Bronze-Orange) -->
+    <g>
+      <path d="M348 268 L442 268 L442 316 C442 320, 439 322, 435 322 L355 322 C351 322, 348 320, 348 316 Z" fill="url(#lbxP3Front)" />
+      <path d="M348 268 L344 254 L426 254 L442 268 Z" fill="url(#lbxP3Top)" />
+      <rect x="348" y="265" width="94" height="5" rx="2.5" fill="#FFD1A6" opacity="0.65" />
+      <text x="395" y="308" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="900" filter="url(#lbxNumShadow)">3</text>
+    </g>
+
+    <!-- 1st Place (Center, Tallest Gold-Orange) -->
+    <g>
+      <!-- Subtle Podium Floor Shadow on Sides -->
+      <rect x="228" y="242" width="6" height="80" fill="#8B72C7" opacity="0.14" />
+      <rect x="346" y="254" width="6" height="68" fill="#7D2D08" opacity="0.16" />
+
+      <path d="M232 204 L348 204 L348 319 C348 324, 344 328, 339 328 L241 328 C236 328, 232 324, 232 319 Z" fill="url(#lbxP1Front)" />
+      <!-- Top Bevel Face -->
+      <path d="M232 204 L248 188 L332 188 L348 204 Z" fill="url(#lbxP1Top)" />
+      <!-- Glossy Front Lip -->
+      <rect x="232" y="201" width="116" height="7" rx="3.5" fill="#FFF3B0" opacity="0.9" />
+      <!-- Specular Vertical Highlight -->
+      <rect x="242" y="212" width="16" height="106" rx="8" fill="#FFFFFF" opacity="0.18" />
+      <!-- Subtle Bottom Rim -->
+      <rect x="232" y="321" width="116" height="6" rx="3" fill="#D46404" opacity="0.32" />
+      <text x="290" y="284" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="60" font-weight="900" filter="url(#lbxNumShadow)">1</text>
+    </g>
+  </g>
+
+  <!-- Large 3D Golden Championship Trophy -->
+  <g filter="url(#lbxCupGlow)">
+    <!-- Trophy Shadow on Podium Top -->
+    <ellipse cx="290" cy="197" rx="46" ry="8" fill="#BA5B00" opacity="0.28" />
+
+    <!-- Tiered Base -->
+    <path d="M248 188 C248 182, 254 178, 262 178 L318 178 C326 178, 332 182, 332 188 L332 195 C332 198, 313 200, 290 200 C267 200, 248 198, 248 195 Z" fill="url(#lbxP1Side)" />
+    <ellipse cx="290" cy="180" rx="36" ry="6.5" fill="#FFC83D" />
+    <path d="M262 172 L318 172 L322 180 C322 183, 307 185, 290 185 C273 185, 258 183, 258 180 Z" fill="url(#lbxStem)" />
+
+    <!-- Stem & Collar -->
+    <path d="M279 140 L301 140 L297 170 L305 174 C305 176, 298 177, 290 177 C282 177, 275 176, 275 174 L283 170 Z" fill="url(#lbxStem)" />
+    <ellipse cx="290" cy="144" rx="18" ry="5.5" fill="#FFE066" />
+    <ellipse cx="290" cy="171" rx="15" ry="4" fill="#FFD147" />
+
+    <!-- Left Handle -->
+    <path d="M235 66 C198 62, 191 103, 212 120 C222 128, 234 128, 244 122 L241 109 C232 114, 224 113, 220 107 C210 95, 214 78, 236 80 Z" fill="url(#lbxHandle)" stroke="#FFF0A6" stroke-width="1.2" />
+    <!-- Right Handle -->
+    <path d="M345 66 C382 62, 389 103, 368 120 C358 128, 346 128, 336 122 L339 109 C348 114, 356 113, 360 107 C370 95, 366 78, 344 80 Z" fill="url(#lbxHandle)" stroke="#FFF0A6" stroke-width="1.2" />
+
+    <!-- Main Cup Bowl -->
+    <path d="M226 52 L354 52 C354 96, 338 142, 290 144 C242 142, 226 96, 226 52 Z" fill="url(#lbxCupBody)" />
+
+    <!-- Sculpted Specular Highlight Strip -->
+    <path d="M242 62 L262 62 C263 92, 268 119, 279 135 C255 127, 244 96, 242 62 Z" fill="url(#lbxCupShine)" />
+    <ellipse cx="251" cy="79" rx="5.5" ry="13" fill="#FFFFFF" opacity="0.58" transform="rotate(-7 251 79)" />
+
+    <!-- Subtle Embossed Star / Code Reflection on Front -->
+    <path d="M290 80 L295.5 91.2 L307.8 93 L298.9 101.6 L301 113.8 L290 108 L279 113.8 L281.1 101.6 L272.2 93 L284.5 91.2 Z" fill="#FFF4B8" opacity="0.4" />
+
+    <!-- Top Rim & Interior Depth -->
+    <ellipse cx="290" cy="52" rx="64" ry="11" fill="url(#lbxCupRim)" />
+    <ellipse cx="290" cy="52" rx="56" ry="7.5" fill="url(#lbxCupInside)" />
+    <path d="M230 53 C232 61, 258 66, 290 66 C322 66, 348 61, 350 53 C344 58, 320 62, 290 62 C260 62, 236 58, 230 53 Z" fill="#FFF6C4" opacity="0.78" />
+  </g>
+</svg>
+
