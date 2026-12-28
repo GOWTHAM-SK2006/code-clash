@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
   Bug,
+  CheckCircle2,
   Coins,
+  Loader2,
   Lock,
-  Radar,
+  RotateCcw,
   Trophy,
+  User,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
@@ -153,6 +156,106 @@ function ShieldSwordsLaurel() {
   );
 }
 
+function MatchShieldEmblem() {
+  return (
+    <svg width="210" height="96" viewBox="0 0 210 96" fill="none" aria-hidden="true" className="cc-b1m-shield-svg">
+      <defs>
+        <linearGradient id="b1mShieldBg" x1="105" y1="10" x2="105" y2="86" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFDF9" />
+          <stop offset="100%" stopColor="#FFF0DD" />
+        </linearGradient>
+        <linearGradient id="b1mShieldRim" x1="72" y1="10" x2="138" y2="86" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FCD9A8" />
+          <stop offset="55%" stopColor="#F5A65B" />
+          <stop offset="100%" stopColor="#EA8C35" />
+        </linearGradient>
+        <linearGradient id="b1mSwordL" x1="82" y1="22" x2="128" y2="70" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C4B5FD" />
+          <stop offset="55%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#6D28D9" />
+        </linearGradient>
+        <linearGradient id="b1mSwordR" x1="128" y1="22" x2="82" y2="70" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#DDD6FE" />
+          <stop offset="55%" stopColor="#9333EA" />
+          <stop offset="100%" stopColor="#5B21B6" />
+        </linearGradient>
+        <linearGradient id="b1mLaurel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FCD34D" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+      </defs>
+
+      {/* Subtle golden sparkles & dashes */}
+      <g fill="#FBBF24" opacity="0.9">
+        <path d="M40 16l1.8 4.2L46 22l-4.2 1.8L40 28l-1.8-4.2L34 22l4.2-1.8z" />
+        <path d="M170 15l1.6 3.8 3.8 1.6-3.8 1.6-1.6 3.8-1.6-3.8-3.8-1.6 3.8-1.6z" />
+        <rect x="20" y="34" width="12" height="3.2" rx="1.6" transform="rotate(14 26 35.6)" fill="#F59E0B" />
+        <rect x="24" y="52" width="10" height="3" rx="1.5" transform="rotate(-16 29 53.5)" fill="#FBBF24" />
+        <rect x="176" y="35" width="12" height="3.2" rx="1.6" transform="rotate(-14 182 36.6)" fill="#F59E0B" />
+        <rect x="174" y="52" width="10" height="3" rx="1.5" transform="rotate(16 179 53.5)" fill="#FBBF24" />
+        <circle cx="30" cy="68" r="2.2" fill="#F59E0B" />
+        <circle cx="180" cy="68" r="2.2" fill="#F59E0B" />
+      </g>
+
+      {/* Left Golden Laurel */}
+      <g fill="url(#b1mLaurel)">
+        <path d="M62 76 C45 64, 41 47, 49 27" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <ellipse cx="42" cy="61" rx="6.5" ry="3.1" transform="rotate(-48 42 61)" />
+        <ellipse cx="54" cy="64" rx="5.8" ry="2.8" transform="rotate(24 54 64)" />
+        <ellipse cx="39" cy="49" rx="7" ry="3.2" transform="rotate(-32 39 49)" />
+        <ellipse cx="51" cy="52" rx="5.8" ry="2.8" transform="rotate(34 51 52)" />
+        <ellipse cx="41" cy="36" rx="6.5" ry="3" transform="rotate(-16 41 36)" />
+        <ellipse cx="52" cy="40" rx="5.5" ry="2.6" transform="rotate(42 52 40)" />
+        <ellipse cx="48" cy="27" rx="5.8" ry="2.6" transform="rotate(26 48 27)" />
+      </g>
+
+      {/* Right Golden Laurel */}
+      <g transform="translate(210 0) scale(-1 1)" fill="url(#b1mLaurel)">
+        <path d="M62 76 C45 64, 41 47, 49 27" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <ellipse cx="42" cy="61" rx="6.5" ry="3.1" transform="rotate(-48 42 61)" />
+        <ellipse cx="54" cy="64" rx="5.8" ry="2.8" transform="rotate(24 54 64)" />
+        <ellipse cx="39" cy="49" rx="7" ry="3.2" transform="rotate(-32 39 49)" />
+        <ellipse cx="51" cy="52" rx="5.8" ry="2.8" transform="rotate(34 51 52)" />
+        <ellipse cx="41" cy="36" rx="6.5" ry="3" transform="rotate(-16 41 36)" />
+        <ellipse cx="52" cy="40" rx="5.5" ry="2.6" transform="rotate(42 52 40)" />
+        <ellipse cx="48" cy="27" rx="5.8" ry="2.6" transform="rotate(26 48 27)" />
+      </g>
+
+      {/* Glowing Cream Shield */}
+      <path
+        d="M105 9 L139 20 V45 C139 65 123 79 105 87 C87 79 71 65 71 45 V20 L105 9 Z"
+        fill="url(#b1mShieldBg)"
+        stroke="url(#b1mShieldRim)"
+        strokeWidth="4.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M105 15 L133 24 V44.5 C133 61 120 73 105 80 C90 73 77 61 77 44.5 V24 L105 15 Z"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="1.6"
+        opacity="0.85"
+      />
+
+      {/* Crossed Purple Swords */}
+      <g>
+        <path d="M84 26 L92 26 L118 53 L111 60 L84 33 Z" fill="url(#b1mSwordL)" stroke="#5B21B6" strokeWidth="1.3" strokeLinejoin="round" />
+        <path d="M87.5 29.5 L113.5 55.5" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" opacity="0.65" />
+        <rect x="107" y="51" width="21" height="5.2" rx="2.6" transform="rotate(-45 117.5 53.6)" fill="#7C3AED" stroke="#4C1D95" strokeWidth="1" />
+        <rect x="116" y="56" width="6" height="13" rx="2.5" transform="rotate(-45 119 62.5)" fill="#5B21B6" />
+        <circle cx="125" cy="68.5" r="3.4" fill="#A855F7" stroke="#4C1D95" strokeWidth="1" />
+      </g>
+      <g>
+        <path d="M126 26 L118 26 L92 53 L99 60 L126 33 Z" fill="url(#b1mSwordR)" stroke="#5B21B6" strokeWidth="1.3" strokeLinejoin="round" />
+        <path d="M122.5 29.5 L96.5 55.5" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" opacity="0.65" />
+        <rect x="82" y="51" width="21" height="5.2" rx="2.6" transform="rotate(45 92.5 53.6)" fill="#7C3AED" stroke="#4C1D95" strokeWidth="1" />
+        <rect x="88" y="56" width="6" height="13" rx="2.5" transform="rotate(45 91 62.5)" fill="#5B21B6" />
+        <circle cx="85" cy="68.5" r="3.4" fill="#A855F7" stroke="#4C1D95" strokeWidth="1" />
+      </g>
+    </svg>
+  );
+}
+
 const DIFFICULTIES = [
   { key: 'Easy', letter: 'E', coins: 15, variant: 'easy' },
   { key: 'Medium', letter: 'M', coins: 20, variant: 'medium' },
@@ -166,11 +269,15 @@ export default function BattlePage() {
   const { user, isLoggedIn, showSystemHUD } = useAuth();
 
   const [diffLocks, setDiffLocks] = useState({ Easy: true, Medium: true, Hard: true });
-  const [phase, setPhase] = useState('lobby'); // lobby | waiting | matched
+  const [phase, setPhase] = useState('lobby'); // lobby | waiting | matched | error
   const [selectedDifficulty, setSelectedDifficulty] = useState(null);
+  const [lastDifficulty, setLastDifficulty] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
-  const [waitingText, setWaitingText] = useState('Searching for a matching player...');
+  const [waitingText, setWaitingText] = useState('SCANNING FOR A SKILLED OPPONENT...');
+  const [matchError, setMatchError] = useState('');
   const [matchedData, setMatchedData] = useState(null);
+  const [matchStage, setMatchStage] = useState('found'); // found | connecting | ready
+  const [matchCountdown, setMatchCountdown] = useState(4);
   const [clashActive, setClashActive] = useState(false);
   const [matchRevealActive, setMatchRevealActive] = useState(false);
 
@@ -183,6 +290,14 @@ export default function BattlePage() {
 
   const searchIntervalRef = useRef(null);
   const rePingIntervalRef = useRef(null);
+  const pollErrorCountRef = useRef(0);
+  const searchInFlightRef = useRef(false);
+  const matchTimersRef = useRef([]);
+
+  const clearMatchTimers = () => {
+    matchTimersRef.current.forEach((id) => clearTimeout(id));
+    matchTimersRef.current = [];
+  };
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -208,8 +323,10 @@ export default function BattlePage() {
 
     return () => {
       mounted = false;
+      clearMatchTimers();
       if (searchIntervalRef.current) {
         clearInterval(searchIntervalRef.current);
+        searchIntervalRef.current = null;
         api.cancelFindBattle().catch(() => {});
       }
       if (rePingIntervalRef.current) {
@@ -223,16 +340,48 @@ export default function BattlePage() {
       clearInterval(searchIntervalRef.current);
       searchIntervalRef.current = null;
     }
+    clearMatchTimers();
+    pollErrorCountRef.current = 0;
+    searchInFlightRef.current = false;
     setMatchedData(data);
+    setMatchStage('found');
+    setMatchCountdown(4);
+    setMatchError('');
     setPhase('matched');
     setStartingMatch(false);
-    setTimeout(() => {
-      setClashActive(true);
-      setTimeout(() => setMatchRevealActive(true), 300);
-    }, 600);
-    setTimeout(() => {
-      navigate(`/battle-room?battleId=${data.battleId}`);
-    }, 4500);
+
+    matchTimersRef.current.push(
+      setTimeout(() => {
+        setClashActive(true);
+        matchTimersRef.current.push(setTimeout(() => setMatchRevealActive(true), 300));
+      }, 600),
+      setTimeout(() => {
+        setMatchCountdown(3);
+        setMatchStage('connecting');
+      }, 1100),
+      setTimeout(() => setMatchCountdown(2), 2200),
+      setTimeout(() => {
+        setMatchCountdown(1);
+        setMatchStage('ready');
+      }, 3300),
+      setTimeout(() => {
+        navigate(`/battle-room?battleId=${data.battleId}`);
+      }, 4500)
+    );
+  };
+
+  const failSearch = (message) => {
+    if (searchIntervalRef.current) {
+      clearInterval(searchIntervalRef.current);
+      searchIntervalRef.current = null;
+      api.cancelFindBattle().catch(() => {});
+    }
+    clearMatchTimers();
+    pollErrorCountRef.current = 0;
+    searchInFlightRef.current = false;
+    setStartingMatch(false);
+    setMatchError(message || 'Connection lost while searching for an opponent. Please try again.');
+    setPhase('error');
   };
 
   const cancelSearch = () => {
@@ -241,20 +390,31 @@ export default function BattlePage() {
       searchIntervalRef.current = null;
       api.cancelFindBattle().catch(() => {});
     }
+    clearMatchTimers();
+    pollErrorCountRef.current = 0;
+    searchInFlightRef.current = false;
     setStartingMatch(false);
     setSelectedDifficulty(null);
+    setMatchError('');
+    setClashActive(false);
+    setMatchRevealActive(false);
     setPhase('lobby');
   };
 
   const findRandomBattle = async (difficulty) => {
-    if (startingMatch || phase !== 'lobby') return;
+    if (!difficulty) return;
+    if (searchInFlightRef.current || startingMatch || (phase !== 'lobby' && phase !== 'error')) return;
     if (!isLoggedIn) {
       promptLoginRequired();
       return;
     }
 
+    searchInFlightRef.current = true;
+    pollErrorCountRef.current = 0;
+    setMatchError('');
     setStartingMatch(true);
     setSelectedDifficulty(difficulty);
+    setLastDifficulty(difficulty);
     const costMap = { Easy: 15, Medium: 20, Hard: 30 };
     const cost = costMap[difficulty] || 15;
 
@@ -264,6 +424,8 @@ export default function BattlePage() {
       if (coins < cost) {
         setNoCoinsModal({ difficulty, cost, coins });
         setStartingMatch(false);
+        searchInFlightRef.current = false;
+        setPhase('lobby');
         return;
       }
     } catch {}
@@ -272,6 +434,8 @@ export default function BattlePage() {
       setInviteModalOpen(true);
       setFriendsLoading(true);
       setStartingMatch(false);
+      searchInFlightRef.current = false;
+      setPhase('lobby');
       try {
         const overview = await api.getFriendsOverview();
         setFriends(overview.friends || []);
@@ -284,7 +448,7 @@ export default function BattlePage() {
     }
 
     setPhase('waiting');
-    setWaitingText(`Scanning for ${difficulty} opponents...`);
+    setWaitingText('SCANNING FOR A SKILLED OPPONENT...');
 
     try {
       const res = await api.findBattle(difficulty, mode === 'error' ? 'error' : undefined);
@@ -292,19 +456,33 @@ export default function BattlePage() {
         handleMatch(res);
       } else {
         setStartingMatch(false);
+        searchInFlightRef.current = false;
         if (searchIntervalRef.current) clearInterval(searchIntervalRef.current);
         searchIntervalRef.current = setInterval(async () => {
           try {
             const active = await api.checkMyActiveBattle();
+            pollErrorCountRef.current = 0;
             if (active && active.status === 'matched') {
               handleMatch(active);
             }
-          } catch {}
+          } catch (pollErr) {
+            pollErrorCountRef.current += 1;
+            if (pollErrorCountRef.current >= 4) {
+              failSearch(
+                pollErr?.message || 'Unable to reach matchmaking server. Check your connection and try again.'
+              );
+            }
+          }
         }, 3000);
       }
     } catch (e) {
-      setNoCoinsModal({ difficulty, cost, coins: 0, customMsg: e.message });
-      cancelSearch();
+      const msg = e?.message || 'Unable to start matchmaking right now. Please try again.';
+      if (/insufficient|not enough|coins/i.test(msg)) {
+        setNoCoinsModal({ difficulty, cost, coins: 0, customMsg: msg });
+        cancelSearch();
+      } else {
+        failSearch(msg);
+      }
     }
   };
 
@@ -340,6 +518,7 @@ export default function BattlePage() {
   };
 
   const is2v2 = mode === '2v2';
+  const isMatchmakingView = phase !== 'lobby';
   const leftHeroImg = is2v2 ? '/images/battle-2v2-team-a.png' : '/images/battle-1v1-left-purple.png';
   const rightHeroImg = is2v2 ? '/images/battle-2v2-team-b.png' : '/images/battle-1v1-right-orange.png';
   const leftHeroAlt = is2v2
@@ -372,14 +551,16 @@ export default function BattlePage() {
 
       <main className="page-content cc-b1x-main">
         <PageContainer className="cc-b1x-container">
-          {/* Hero Section with Rival Coders / Teams + Center Title */}
-          <header className={`cc-b1x-hero ${is2v2 ? 'is-2v2' : ''}`}>
-            <div className="cc-b1x-rival is-left">
-              <div className="cc-b1x-rival-stack">
-                <img src={leftHeroImg} alt={leftHeroAlt} className="cc-b1x-rival-img" />
-                {is2v2 && <span className="cc-b2x-team-pill is-team-a">Team A</span>}
+          {/* Hero Section with Rival Coders / Teams (Lobby) or Centered Shield Emblem (Matchmaking) */}
+          <header className={`cc-b1x-hero ${is2v2 ? 'is-2v2' : ''} ${isMatchmakingView ? 'is-matchmaking' : ''}`}>
+            {!isMatchmakingView && (
+              <div className="cc-b1x-rival is-left">
+                <div className="cc-b1x-rival-stack">
+                  <img src={leftHeroImg} alt={leftHeroAlt} className="cc-b1x-rival-img" />
+                  {is2v2 && <span className="cc-b2x-team-pill is-team-a">Team A</span>}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="cc-b1x-hero-center">
               <div className="cc-b1x-emblem">
@@ -387,6 +568,8 @@ export default function BattlePage() {
                   <span className="cc-b1x-bug-badge">
                     <Bug size={44} strokeWidth={2.2} aria-hidden="true" />
                   </span>
+                ) : isMatchmakingView && !is2v2 ? (
+                  <MatchShieldEmblem />
                 ) : is2v2 ? (
                   <ShieldSwordsLaurel />
                 ) : (
@@ -402,6 +585,10 @@ export default function BattlePage() {
                 ) : is2v2 ? (
                   <>
                     2vs2 <span>Battle Arena</span>
+                  </>
+                ) : isMatchmakingView ? (
+                  <>
+                    1 vs 1 <span>Battle Arena</span>
                   </>
                 ) : (
                   <>
@@ -419,17 +606,19 @@ export default function BattlePage() {
               <div className="cc-b1x-accent-bar" />
             </div>
 
-            <div className="cc-b1x-rival is-right">
-              <div className="cc-b1x-rival-stack">
-                <img src={rightHeroImg} alt={rightHeroAlt} className="cc-b1x-rival-img" />
-                {is2v2 && <span className="cc-b2x-team-pill is-team-b">Team B</span>}
+            {!isMatchmakingView && (
+              <div className="cc-b1x-rival is-right">
+                <div className="cc-b1x-rival-stack">
+                  <img src={rightHeroImg} alt={rightHeroAlt} className="cc-b1x-rival-img" />
+                  {is2v2 && <span className="cc-b2x-team-pill is-team-b">Team B</span>}
+                </div>
               </div>
-            </div>
+            )}
           </header>
 
-          {/* Central Challenge Selection Card */}
-          <section className="cc-b1x-card-shell" aria-label="Battle matchmaking">
-            <div className="cc-b1x-card">
+          {/* Central Challenge / Matchmaking Card */}
+          <section className={`cc-b1x-card-shell ${isMatchmakingView ? 'is-matchmaking' : ''}`} aria-label="Battle matchmaking">
+            <div className={`cc-b1x-card ${isMatchmakingView ? 'is-matchmaking' : ''}`}>
               {phase === 'lobby' && (
                 <div className="cc-b1x-lobby">
                   <div className="cc-b1x-card-head">
@@ -510,34 +699,68 @@ export default function BattlePage() {
               )}
 
               {phase === 'waiting' && (
-                <div className="cc-b1x-waiting">
-                  <div className="cc-b1x-radar">
-                    <div className="cc-b1x-radar-ring r1" />
-                    <div className="cc-b1x-radar-ring r2" />
-                    <div className="cc-b1x-radar-sweep" />
-                    <div className="cc-b1x-radar-core">
-                      <Radar size={28} aria-hidden="true" />
+                <div className="cc-b1m-waiting" role="status" aria-live="polite">
+                  <div className="cc-b1m-radar" aria-hidden="true">
+                    <div className="cc-b1m-radar-halo" />
+                    <div className="cc-b1m-radar-ring is-outer" />
+                    <div className="cc-b1m-radar-ring is-mid" />
+                    <div className="cc-b1m-radar-ring is-inner" />
+                    <div className="cc-b1m-radar-sweep" />
+
+                    {/* Orbiting orange & purple scanning indicators */}
+                    <div className="cc-b1m-orbit is-outer">
+                      <span className="cc-b1m-dot is-purple-lg" />
+                      <span className="cc-b1m-dot is-purple-sm" />
+                    </div>
+                    <div className="cc-b1m-orbit is-mid">
+                      <span className="cc-b1m-dot is-orange-lg" />
+                      <span className="cc-b1m-dot is-orange-sm" />
+                    </div>
+                    <div className="cc-b1m-orbit is-inner">
+                      <span className="cc-b1m-dot is-orange-dot" />
+                    </div>
+
+                    <div className="cc-b1m-core-ring">
+                      <div className="cc-b1m-core">
+                        <User size={30} fill="#FFFFFF" color="#FFFFFF" strokeWidth={1.6} />
+                      </div>
                     </div>
                   </div>
 
-                  <div className="cc-b1x-waiting-copy">
+                  <div className="cc-b1m-copy">
                     <h3>Scanning for Opponent</h3>
-                    <p>
-                      <Zap size={15} fill="currentColor" aria-hidden="true" />
-                      <span>{waitingText}</span>
-                    </p>
+                    <p className="cc-b1m-status">{waitingText}</p>
+                    {selectedDifficulty && (
+                      <span className={`cc-b1m-diff-pill is-${selectedDifficulty.toLowerCase()}`}>
+                        {selectedDifficulty} Arena
+                      </span>
+                    )}
                   </div>
 
-                  <button type="button" className="cc-b1x-cancel-btn" onClick={cancelSearch}>
-                    <X size={15} aria-hidden="true" />
+                  <button type="button" className="cc-b1m-cancel-btn" onClick={cancelSearch}>
+                    <X size={16} strokeWidth={2.4} aria-hidden="true" />
                     <span>Cancel Search</span>
                   </button>
                 </div>
               )}
 
               {phase === 'matched' && (
-                <div className="cc-match-found relative z-10 py-2 text-center">
-                  <div className="cc-match-pill">⚡ Match Found!</div>
+                <div className="cc-match-found cc-b1m-matched relative z-10 py-2 text-center" role="status" aria-live="polite">
+                  <div className={`cc-b1m-stage-pill is-${matchStage}`}>
+                    {matchStage === 'found' && '⚡ Opponent Found'}
+                    {matchStage === 'connecting' && (
+                      <>
+                        <Loader2 size={14} className="cc-b1m-spin" aria-hidden="true" />
+                        <span>Connecting to Arena</span>
+                      </>
+                    )}
+                    {matchStage === 'ready' && (
+                      <>
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        <span>Match Ready</span>
+                      </>
+                    )}
+                  </div>
 
                   <div className={`cc-match-stage ${clashActive ? 'active' : ''}`}>
                     <div className="cc-match-player cc-match-you">
@@ -563,21 +786,69 @@ export default function BattlePage() {
 
                     <div className="cc-match-player cc-match-opp">
                       <div className="cc-match-avatar cc-match-avatar-opp">
-                        <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+                        {matchedData?.opponentAvatarUrl ? (
+                          <img
+                            src={matchedData.opponentAvatarUrl}
+                            alt={matchedData.opponentName || 'Opponent'}
+                            className="cc-avatar-img"
+                          />
+                        ) : (
+                          <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+                        )}
                       </div>
                       <div className="cc-match-name">{matchedData?.opponentName || 'Opponent'}</div>
                       <span className="cc-match-tag cc-match-tag-opp">Opponent</span>
                     </div>
                   </div>
 
+                  <div className="cc-b1m-step-row" aria-label="Connection progress">
+                    <span className="is-done">Opponent Found</span>
+                    <i className="is-done" aria-hidden="true" />
+                    <span className={matchStage === 'connecting' || matchStage === 'ready' ? 'is-done' : ''}>
+                      Connecting
+                    </span>
+                    <i className={matchStage === 'ready' ? 'is-done' : ''} aria-hidden="true" />
+                    <span className={matchStage === 'ready' ? 'is-done' : ''}>Match Ready</span>
+                  </div>
+
                   <div className={`cc-match-launch ${matchRevealActive ? 'active' : ''}`}>
                     <div className="cc-match-launch-text">
-                      <span>⚔️ Preparing Arena</span>
-                      <span>Entering Battle Room...</span>
+                      <span>
+                        {matchStage === 'found' && 'Match confirmed'}
+                        {matchStage === 'connecting' && 'Establishing arena connection...'}
+                        {matchStage === 'ready' && 'Launching battle arena!'}
+                      </span>
+                      <span>Entering in {matchCountdown}s</span>
                     </div>
                     <div className="cc-match-progress-track">
                       <div className="cc-match-progress-fill" />
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {phase === 'error' && (
+                <div className="cc-b1m-error" role="alert">
+                  <div className="cc-b1m-error-icon" aria-hidden="true">
+                    <AlertCircle size={34} strokeWidth={2.2} />
+                  </div>
+                  <div className="cc-b1m-copy">
+                    <h3>Search Failed</h3>
+                    <p className="cc-b1m-error-msg">{matchError}</p>
+                  </div>
+                  <div className="cc-b1m-error-actions">
+                    <button
+                      type="button"
+                      className="cc-b1m-retry-btn"
+                      onClick={() => findRandomBattle(lastDifficulty || selectedDifficulty || 'Easy')}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      <span>Retry Search</span>
+                    </button>
+                    <button type="button" className="cc-b1m-cancel-btn" onClick={cancelSearch}>
+                      <X size={16} strokeWidth={2.4} aria-hidden="true" />
+                      <span>Back to Arena</span>
+                    </button>
                   </div>
                 </div>
               )}
