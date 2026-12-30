@@ -66,11 +66,21 @@ public class BattleService {
                 if (battle == null) return;
                 try {
                         java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                        String eventType = "BATTLE_STATUS_UPDATED";
+                        if ("FINISHED".equalsIgnoreCase(battle.getStatus())) {
+                                eventType = "BATTLE_COMPLETED";
+                        } else if ("CANCELLED".equalsIgnoreCase(battle.getStatus())) {
+                                eventType = "MATCH_CANCELLED";
+                        }
+                        payload.put("event", eventType);
                         payload.put("battleId", battle.getId());
                         payload.put("status", battle.getStatus());
+                        payload.put("opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN");
+                        payload.put("aiDifficulty", battle.getAiDifficulty());
+                        payload.put("aiStatus", battle.getAiStatus());
                         payload.put("winningTeamId", battle.getWinningTeamId() != null ? battle.getWinningTeamId() : 0);
                         payload.put("winnerId", battle.getWinnerId() != null ? battle.getWinnerId() : 0);
-                        
+
                         // Enriched metadata for instant UI rendering
                         if (battle.getProblem() != null) {
                                 java.util.Map<String, Object> problemMap = new java.util.HashMap<>();
@@ -85,6 +95,13 @@ public class BattleService {
                         for (var p : participants) {
                                 java.util.Map<String, Object> pMap = new java.util.HashMap<>();
                                 pMap.put("teamId", p.getTeamId());
+                                pMap.put("participantType", p.getParticipantType() != null ? p.getParticipantType() : "HUMAN");
+                                if (p.getAiName() != null) {
+                                        pMap.put("aiName", p.getAiName());
+                                }
+                                if (p.getAiDifficulty() != null) {
+                                        pMap.put("aiDifficulty", p.getAiDifficulty());
+                                }
                                 if (p.getUser() != null) {
                                         java.util.Map<String, Object> uMap = new java.util.HashMap<>();
                                         uMap.put("id", p.getUser().getId());
@@ -93,11 +110,122 @@ public class BattleService {
                                 partsList.add(pMap);
                         }
                         payload.put("participants", partsList);
-                        
+
                         messagingTemplate.convertAndSend("/topic/battle/" + battle.getId() + "/status", payload);
                 } catch (Exception e) {
                         // Non-critical sync - log and continue
                 }
+        }
+
+        public String validateMatchEligibility(User user, String difficultyInput) {
+                String difficulty = normalizeDifficulty(difficultyInput);
+
+                // Check if difficulty is locked
+                Map<String, Object> settings = adminPanelService.getSettings();
+                @SuppressWarnings("unchecked")
+                Map<String, Object> battleSettings = (Map<String, Object>) settings.get("battle");
+                if (battleSettings != null) {
+                        boolean enabled = switch (difficulty.toLowerCase()) {
+                                case "easy" -> (boolean) battleSettings.getOrDefault("easyEnabled", true);
+                                case "medium" -> (boolean) battleSettings.getOrDefault("mediumEnabled", true);
+                                case "hard" -> (boolean) battleSettings.getOrDefault("hardEnabled", true);
+                                default -> true;
+                        };
+                        if (!enabled) {
+                                throw new RuntimeException(
+                                                difficulty + " difficulty is currently locked by administrator.");
+                        }
+                }
+
+                int entryFee = getEntryFeeByDifficulty(difficulty);
+                if (!coinService.hasEnoughCoins(user, entryFee)) {
+                        throw new RuntimeException(
+                                        "Not enough coins. " + difficulty + " battle requires " + entryFee + " coins");
+                }
+                return difficulty;
+        }
+
+        public boolean hasEnoughCoinsForDifficulty(User user, String difficulty) {
+                return coinService.hasEnoughCoins(user, getEntryFeeByDifficulty(difficulty));
+        }
+
+        @Transactional
+        public Battle createHuman1v1Battle(User user, User opponent, String difficulty, String matchmakingRequestId) {
+                int entryFee = getEntryFeeByDifficulty(difficulty);
+                coinService.spendCoins(user, entryFee, "Battle entry fee (" + difficulty + ")");
+                coinService.spendCoins(opponent, entryFee, "Battle entry fee (" + difficulty + ")");
+
+                Problem randomProblem = selectRandomProblem(difficulty);
+
+                Battle battle = new Battle();
+                battle.setProblem(randomProblem);
+                battle.setStatus("ACTIVE");
+                battle.setMode("1v1");
+                battle.setOpponentType("HUMAN");
+                battle.setMatchmakingRequestId(matchmakingRequestId);
+                battle.setStartedAt(LocalDateTime.now());
+                battle.setTimeLimitSeconds(getBattleDurationSecondsByDifficulty(randomProblem.getDifficulty()));
+                battleRepository.save(battle);
+
+                saveParticipant(battle, user, 1);
+                saveParticipant(battle, opponent, 2);
+                return battle;
+        }
+
+        @Transactional
+        public Battle createAi1v1Battle(User user, String difficulty, String matchmakingRequestId) {
+                int entryFee = getEntryFeeByDifficulty(difficulty);
+                if (!coinService.hasEnoughCoins(user, entryFee)) {
+                        throw new RuntimeException(
+                                        "Not enough coins. " + difficulty + " battle requires " + entryFee + " coins");
+                }
+                coinService.spendCoins(user, entryFee, "AI Battle entry fee (" + difficulty + ")");
+
+                Problem randomProblem = selectRandomProblem(difficulty);
+
+                Battle battle = new Battle();
+                battle.setProblem(randomProblem);
+                battle.setStatus("ACTIVE");
+                battle.setMode("1v1");
+                battle.setOpponentType("AI");
+                battle.setAiDifficulty(difficulty);
+                battle.setAiStatus("ANALYZING_PROBLEM");
+                battle.setMatchmakingRequestId(matchmakingRequestId);
+                battle.setStartedAt(LocalDateTime.now());
+                battle.setTimeLimitSeconds(getBattleDurationSecondsByDifficulty(randomProblem.getDifficulty()));
+                battleRepository.save(battle);
+
+                saveParticipant(battle, user, 1);
+
+                BattleParticipant aiParticipant = new BattleParticipant();
+                aiParticipant.setBattle(battle);
+                aiParticipant.setUser(null);
+                aiParticipant.setTeamId(2);
+                aiParticipant.setParticipantType("AI");
+                aiParticipant.setAiName("AI Opponent");
+                aiParticipant.setAiDifficulty(difficulty);
+                participantRepository.save(aiParticipant);
+
+                return battle;
+        }
+
+        private Problem selectRandomProblem(String difficulty) {
+                List<Problem> problems = problemRepository.findByDifficulty(difficulty);
+                if (problems.isEmpty()) {
+                        List<Problem> allProblems = problemRepository.findAll();
+                        problems = allProblems.stream()
+                                        .filter(problem -> problem.getDifficulty() != null)
+                                        .filter(problem -> difficulty.equalsIgnoreCase(problem.getDifficulty()))
+                                        .collect(Collectors.toList());
+                }
+
+                if (problems.isEmpty()) {
+                        throw new RuntimeException("No problems available for " + difficulty + " difficulty");
+                }
+
+                Problem randomProblem = problems.get(new java.util.Random().nextInt(problems.size()));
+                templateValidationService.autoFixIfNeeded(randomProblem);
+                return randomProblem;
         }
 
         @Transactional
@@ -517,7 +645,7 @@ public class BattleService {
 
                 List<BattleParticipant> participants = participantRepository.findByBattleId(battleId);
                 BattleParticipant myEntry = participants.stream()
-                                .filter(p -> p.getUser().getId().equals(user.getId()))
+                                .filter(p -> p.getUser() != null && p.getUser().getId().equals(user.getId()))
                                 .findFirst()
                                 .orElseThrow(() -> new RuntimeException("Not a participant"));
 
@@ -531,7 +659,7 @@ public class BattleService {
                 myEntry.setIsCorrect(correct);
                 participantRepository.save(myEntry);
 
-                if (correct && battle.getWinnerId() == null) {
+                if (correct && battle.getWinnerId() == null && battle.getWinningTeamId() == null) {
                         battle.setWinnerId(user.getId());
                         battle.setWinningTeamId(myEntry.getTeamId());
                         battle.setStatus("FINISHED");
@@ -540,18 +668,25 @@ public class BattleService {
                         
                         int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                         int winnerReward = fee * 2;
+                        String rewardLabel = "AI".equalsIgnoreCase(battle.getOpponentType())
+                                        ? "AI Battle Victory Reward (2x) #" + battleId
+                                        : ("2v2".equalsIgnoreCase(battle.getMode())
+                                                        ? "2v2 Battle Victory Reward (2x) #" + battleId
+                                                        : "Battle Victory Reward (2x) #" + battleId);
                         
-                        // Award BOTH members of the winning team
+                        // Award human members of the winning team
                         participants.stream()
-                                .filter(p -> p.getTeamId().equals(myEntry.getTeamId()))
-                                .forEach(p -> coinService.awardCoins(p.getUser(), winnerReward, "2v2 Battle Victory Reward (2x) #" + battleId));
+                                .filter(p -> p.getTeamId() != null && p.getTeamId().equals(myEntry.getTeamId()) && p.getUser() != null)
+                                .forEach(p -> coinService.awardCoins(p.getUser(), winnerReward, rewardLabel));
                                 
-                } else if (!correct && battle.getWinnerId() == null) {
-                        // Current team failed (or just user?), find opponent team
-                        // In 2v2, if one fails, the other team wins immediately
-                        int opponentTeamId = (myEntry.getTeamId() == 1) ? 2 : 1;
-                        
-                        battle.setWinnerId(null); // Or pick any opponent ID
+                } else if (!correct && battle.getWinnerId() == null && battle.getWinningTeamId() == null) {
+                        int opponentTeamId = (myEntry.getTeamId() != null && myEntry.getTeamId() == 1) ? 2 : 1;
+                        BattleParticipant opponentEntry = participants.stream()
+                                .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId))
+                                .findFirst().orElse(null);
+
+                        battle.setWinnerId(opponentEntry != null && opponentEntry.getUser() != null
+                                        ? opponentEntry.getUser().getId() : null);
                         battle.setWinningTeamId(opponentTeamId);
                         battle.setStatus("FINISHED");
                         battle.setEndedAt(LocalDateTime.now());
@@ -561,13 +696,81 @@ public class BattleService {
                         int winnerReward = fee * 2;
                         
                         participants.stream()
-                                .filter(p -> p.getTeamId().equals(opponentTeamId))
-                                .forEach(p -> coinService.awardCoins(p.getUser(), winnerReward, "2v2 Victory (Opponent failed mission) #" + battleId));
+                                .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId) && p.getUser() != null)
+                                .forEach(p -> coinService.awardCoins(p.getUser(), winnerReward, "Battle Victory (Opponent failed mission) #" + battleId));
                 }
 
 
                 broadcastBattleStatus(battle);
                 return battle;
+        }
+
+        @Transactional
+        public synchronized Battle submitAiBattleSolution(Long battleId, String code, String languageInput) {
+                Battle battle = battleRepository.findById(battleId)
+                                .orElseThrow(() -> new RuntimeException("Battle not found"));
+
+                if (!"AI".equalsIgnoreCase(battle.getOpponentType())) {
+                        throw new IllegalStateException("Not an AI battle");
+                }
+
+                if (isBattleTimeExpired(battle)) {
+                        return concludeBattleAsDraw(battle);
+                }
+
+                if (!"ACTIVE".equalsIgnoreCase(battle.getStatus())) {
+                        return battle;
+                }
+
+                List<BattleParticipant> participants = participantRepository.findByBattleId(battleId);
+                BattleParticipant aiEntry = participants.stream()
+                                .filter(BattleParticipant::isAi)
+                                .findFirst()
+                                .orElseThrow(() -> new IllegalStateException("AI participant not found"));
+
+                String language = normalizeLanguage(languageInput);
+                aiEntry.setCode(code);
+                aiEntry.setSubmittedAt(LocalDateTime.now());
+
+                boolean correct = evaluateBattleSubmission(battle.getProblem(), code, language);
+                aiEntry.setIsCorrect(correct);
+                participantRepository.save(aiEntry);
+
+                // Re-check status in case battle ended concurrently
+                Battle latest = battleRepository.findById(battleId).orElse(battle);
+                if (!"ACTIVE".equalsIgnoreCase(latest.getStatus())) {
+                        return latest;
+                }
+
+                if (correct && latest.getWinnerId() == null && latest.getWinningTeamId() == null) {
+                        latest.setWinnerId(null);
+                        latest.setWinningTeamId(aiEntry.getTeamId() != null ? aiEntry.getTeamId() : 2);
+                        latest.setStatus("FINISHED");
+                        latest.setAiStatus("SUBMISSION_COMPLETED");
+                        latest.setEndedAt(LocalDateTime.now());
+                        latest = battleRepository.save(latest);
+                } else if (!correct && latest.getWinnerId() == null && latest.getWinningTeamId() == null) {
+                        BattleParticipant humanEntry = participants.stream()
+                                        .filter(p -> !p.isAi() && p.getUser() != null)
+                                        .findFirst()
+                                        .orElse(null);
+                        int humanTeamId = humanEntry != null && humanEntry.getTeamId() != null ? humanEntry.getTeamId() : 1;
+                        latest.setWinningTeamId(humanTeamId);
+                        latest.setWinnerId(humanEntry != null ? humanEntry.getUser().getId() : null);
+                        latest.setStatus("FINISHED");
+                        latest.setAiStatus("SUBMISSION_COMPLETED");
+                        latest.setEndedAt(LocalDateTime.now());
+                        latest = battleRepository.save(latest);
+
+                        if (humanEntry != null && humanEntry.getUser() != null) {
+                                int fee = getEntryFeeByDifficulty(latest.getProblem().getDifficulty());
+                                coinService.awardCoins(humanEntry.getUser(), fee * 2,
+                                                "AI Battle Victory (AI submission failed) #" + battleId);
+                        }
+                }
+
+                broadcastBattleStatus(latest);
+                return latest;
         }
 
         public Map<String, Object> runBattleCode(Long battleId, String username, BattleSubmitRequest request) {
@@ -587,7 +790,7 @@ public class BattleService {
                                 .orElseThrow(() -> new RuntimeException("User not found"));
 
                 participantRepository.findByBattleId(battleId).stream()
-                                .filter(p -> p.getUser().getId().equals(user.getId()))
+                                .filter(p -> p.getUser() != null && p.getUser().getId().equals(user.getId()))
                                 .findFirst()
                                 .orElseThrow(() -> new RuntimeException("Not a participant"));
 
@@ -631,30 +834,32 @@ public class BattleService {
                 }
 
                 BattleParticipant cancellingEntry = participants.stream()
-                                .filter(p -> p.getUser().getId().equals(cancellingUser.getId()))
+                                .filter(p -> p.getUser() != null && p.getUser().getId().equals(cancellingUser.getId()))
                                 .findFirst()
                                 .orElseThrow(() -> new RuntimeException("Not a participant of this battle"));
 
-                int opponentTeamId = (cancellingEntry.getTeamId() == 1) ? 2 : 1;
+                int opponentTeamId = (cancellingEntry.getTeamId() != null && cancellingEntry.getTeamId() == 1) ? 2 : 1;
                 int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                 int reward = fee * 2;
 
                 // Find an opponent to set as winnerId (for 1v1 compatibility)
                 BattleParticipant opponentEntry = participants.stream()
-                        .filter(p -> p.getTeamId().equals(opponentTeamId))
+                        .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId))
                         .findFirst().orElse(null);
 
                 battle.setStatus("CANCELLED");
                 battle.setWinningTeamId(opponentTeamId);
-                if (opponentEntry != null) {
+                if (opponentEntry != null && opponentEntry.getUser() != null) {
                         battle.setWinnerId(opponentEntry.getUser().getId());
+                } else {
+                        battle.setWinnerId(null);
                 }
                 battle.setEndedAt(LocalDateTime.now());
                 battleRepository.save(battle);
 
-                // Award BOTH members of the opponent team
+                // Award human members of the opponent team
                 participants.stream()
-                        .filter(p -> p.getTeamId().equals(opponentTeamId))
+                        .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId) && p.getUser() != null)
                         .forEach(p -> coinService.awardCoins(p.getUser(), reward, "Battle cancel win reward (2x) #" + battleId));
 
                 broadcastBattleStatus(battle);
@@ -671,7 +876,7 @@ public class BattleService {
 
                 List<BattleParticipant> participants = participantRepository.findByBattleId(battleId);
                 BattleParticipant timeoutEntry = participants.stream()
-                                .filter(p -> p.getUser().getId().equals(user.getId()))
+                                .filter(p -> p.getUser() != null && p.getUser().getId().equals(user.getId()))
                                 .findFirst()
                                 .orElseThrow(() -> new RuntimeException("Not a participant"));
 
@@ -680,25 +885,27 @@ public class BattleService {
                 }
 
                 // In 2v2, if one timeouts, the other team wins
-                int opponentTeamId = (timeoutEntry.getTeamId() == 1) ? 2 : 1;
+                int opponentTeamId = (timeoutEntry.getTeamId() != null && timeoutEntry.getTeamId() == 1) ? 2 : 1;
                 int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                 int reward = fee * 2;
                 
                 // Find an opponent for winnerId fallback
                 BattleParticipant opponentEntry = participants.stream()
-                        .filter(p -> p.getTeamId().equals(opponentTeamId))
+                        .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId))
                         .findFirst().orElse(null);
 
                 battle.setStatus("FINISHED");
                 battle.setWinningTeamId(opponentTeamId);
-                if (opponentEntry != null) {
+                if (opponentEntry != null && opponentEntry.getUser() != null) {
                         battle.setWinnerId(opponentEntry.getUser().getId());
+                } else {
+                        battle.setWinnerId(null);
                 }
                 battle.setEndedAt(LocalDateTime.now());
                 battleRepository.save(battle);
                 
                 participants.stream()
-                        .filter(p -> p.getTeamId().equals(opponentTeamId))
+                        .filter(p -> p.getTeamId() != null && p.getTeamId().equals(opponentTeamId) && p.getUser() != null)
                         .forEach(p -> coinService.awardCoins(p.getUser(), reward, "Battle victory (opponent timeout) #" + battleId));
 
                 broadcastBattleStatus(battle);
@@ -811,7 +1018,9 @@ public class BattleService {
                 int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                 
                 for (var p : participants) {
-                    coinService.awardCoins(p.getUser(), fee, "Battle Draw Refund #" + battle.getId());
+                    if (p.getUser() != null) {
+                        coinService.awardCoins(p.getUser(), fee, "Battle Draw Refund #" + battle.getId());
+                    }
                 }
 
                 broadcastBattleStatus(battle);
@@ -860,6 +1069,10 @@ public class BattleService {
                 }
 
                 return dockerSandboxService.execute(userCode, language, normalizeInputData(testCases.get(0).input()));
+        }
+
+        public String normalizeInputDataForExecution(String raw) {
+                return normalizeInputData(raw);
         }
 
         /**
@@ -971,7 +1184,11 @@ public class BattleService {
                 User user = userRepository.findByUsername(username)
                                 .orElseThrow(() -> new RuntimeException("User not found"));
                 queueRepository.deleteByUser(user);
+                cancelWaiting2v2BattleIfPresent(user);
+        }
 
+        @Transactional
+        public void cancelWaiting2v2BattleIfPresent(User user) {
                 // Check if user is in a WAITING 2v2 battle
                 Optional<BattleParticipant> participant = participantRepository
                         .findTopByUserIdOrderByBattleIdDesc(user.getId());
@@ -984,13 +1201,15 @@ public class BattleService {
                         int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                         
                         for (var m : members) {
-                            coinService.awardCoins(m.getUser(), fee, "2v2 Recruitment Aborted Refund #" + battle.getId());
-                            messagingTemplate.convertAndSend("/topic/notifications/" + m.getUser().getUsername(),
-                                Map.of(
-                                    "type", "BATTLE_CANCELLED",
-                                    "message", "2v2 Recruitment aborted. Fee refunded."
-                                )
-                            );
+                            if (m.getUser() != null) {
+                                coinService.awardCoins(m.getUser(), fee, "2v2 Recruitment Aborted Refund #" + battle.getId());
+                                messagingTemplate.convertAndSend("/topic/notifications/" + m.getUser().getUsername(),
+                                    Map.of(
+                                        "type", "BATTLE_CANCELLED",
+                                        "message", "2v2 Recruitment aborted. Fee refunded."
+                                    )
+                                );
+                            }
                         }
                         // Delete the battle and its participants
                         participantRepository.deleteAll(members);

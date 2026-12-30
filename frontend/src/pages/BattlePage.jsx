@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  Bot,
   Bug,
   Check,
+  Clock,
   Code2,
   Coins,
   Crown,
@@ -430,7 +432,10 @@ export default function BattlePage() {
   const [selectedDifficulty, setSelectedDifficulty] = useState(null);
   const [lastDifficulty, setLastDifficulty] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
-  const [waitingText, setWaitingText] = useState('SCANNING FOR A SKILLED OPPONENT...');
+  const [waitingText, setWaitingText] = useState('FINDING HUMAN OPPONENT...');
+  const [mmState, setMmState] = useState('IDLE');
+  const [countdownSec, setCountdownSec] = useState(6);
+  const [deadlineEpochMs, setDeadlineEpochMs] = useState(null);
   const [matchError, setMatchError] = useState('');
   const [matchedData, setMatchedData] = useState(null);
   const [matchStage, setMatchStage] = useState('found'); // found | connecting | ready
@@ -446,9 +451,11 @@ export default function BattlePage() {
   const [pulseOverlay, setPulseOverlay] = useState(false);
 
   const searchIntervalRef = useRef(null);
+  const countdownIntervalRef = useRef(null);
   const rePingIntervalRef = useRef(null);
   const pollErrorCountRef = useRef(0);
   const searchInFlightRef = useRef(false);
+  const matchHandledRef = useRef(false);
   const matchTimersRef = useRef([]);
 
   const clearMatchTimers = () => {
@@ -456,50 +463,26 @@ export default function BattlePage() {
     matchTimersRef.current = [];
   };
 
-  useEffect(() => {
-    if (!isLoggedIn) return;
-    let mounted = true;
-    (async () => {
-      try {
-        const active = await api.checkMyActiveBattle();
-        if (mounted && active && active.status === 'matched') {
-          navigate(`/battle-room?battleId=${active.battleId}`, { replace: true });
-          return;
-        }
-        const settings = await api.getSettings();
-        if (mounted && settings?.battle) {
-          const b = settings.battle;
-          setDiffLocks({
-            Easy: b.easyEnabled ?? true,
-            Medium: b.mediumEnabled ?? true,
-            Hard: b.hardEnabled ?? true,
-          });
-        }
-      } catch {}
-    })();
-
-    return () => {
-      mounted = false;
-      clearMatchTimers();
-      if (searchIntervalRef.current) {
-        clearInterval(searchIntervalRef.current);
-        searchIntervalRef.current = null;
-        api.cancelFindBattle().catch(() => {});
-      }
-      if (rePingIntervalRef.current) {
-        clearInterval(rePingIntervalRef.current);
-      }
-    };
-  }, [navigate, isLoggedIn]);
-
-  const handleMatch = (data) => {
+  const clearSearchTimers = () => {
     if (searchIntervalRef.current) {
       clearInterval(searchIntervalRef.current);
       searchIntervalRef.current = null;
     }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+  };
+
+  const handleMatch = (data) => {
+    if (!data?.battleId || matchHandledRef.current) return;
+    matchHandledRef.current = true;
+    clearSearchTimers();
     clearMatchTimers();
     pollErrorCountRef.current = 0;
     searchInFlightRef.current = false;
+    setDeadlineEpochMs(null);
+    setMmState(data.opponentType === 'AI' ? 'AI_MATCH_CREATED' : 'HUMAN_MATCH_CREATED');
     setMatchedData(data);
     setMatchStage('preparing');
     setMatchCountdown(4);
@@ -527,29 +510,158 @@ export default function BattlePage() {
     );
   };
 
-  const failSearch = (message) => {
-    if (searchIntervalRef.current) {
-      clearInterval(searchIntervalRef.current);
-      searchIntervalRef.current = null;
-      api.cancelFindBattle().catch(() => {});
+  const startWaitingPolling = (initialDeadlineMs) => {
+    clearSearchTimers();
+    if (initialDeadlineMs) {
+      setDeadlineEpochMs(initialDeadlineMs);
+      const initialRem = Math.max(0, Math.ceil((initialDeadlineMs - Date.now()) / 1000));
+      setCountdownSec(initialRem);
+      countdownIntervalRef.current = setInterval(() => {
+        const rem = Math.max(0, Math.ceil((initialDeadlineMs - Date.now()) / 1000));
+        setCountdownSec(rem);
+        if (rem <= 0) {
+          setMmState((prev) => (prev === 'HUMAN_SEARCHING' ? 'AI_MATCHMAKING' : prev));
+          setWaitingText('No human opponent available. Finding an AI opponent...');
+        }
+      }, 200);
     }
+
+    searchIntervalRef.current = setInterval(async () => {
+      try {
+        const statusRes = await api.getMatchmakingStatus();
+        pollErrorCountRef.current = 0;
+        if (statusRes?.status === 'matched' && statusRes.battleId) {
+          handleMatch(statusRes);
+        } else if (
+          statusRes?.status === 'ai_matchmaking' ||
+          statusRes?.state === 'AI_MATCHMAKING' ||
+          statusRes?.state === 'HUMAN_SEARCH_EXPIRED'
+        ) {
+          setMmState('AI_MATCHMAKING');
+          setCountdownSec(0);
+          setWaitingText('No human opponent available. Finding an AI opponent...');
+        } else if (statusRes?.status === 'error') {
+          failSearch(statusRes.error || 'Matchmaking failed. Please try again.');
+        } else if (statusRes?.status === 'waiting' && statusRes.deadlineEpochMs) {
+          const rem = Math.max(0, Math.ceil((statusRes.deadlineEpochMs - Date.now()) / 1000));
+          setCountdownSec(rem);
+        }
+      } catch (pollErr) {
+        pollErrorCountRef.current += 1;
+        if (pollErrorCountRef.current >= 6) {
+          failSearch(
+            pollErr?.message || 'Unable to reach matchmaking server. Check your connection and try again.'
+          );
+        }
+      }
+    }, 750);
+  };
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let mounted = true;
+
+    const onMatchmakingEvent = (ev) => {
+      const data = ev?.detail;
+      if (!data) return;
+      if (data.event === 'HUMAN_OPPONENT_FOUND') {
+        setMmState('HUMAN_MATCH_FOUND');
+        setWaitingText('Human opponent found! Preparing battle...');
+      } else if (data.event === 'HUMAN_MATCH_CREATED' || data.event === 'AI_MATCH_CREATED') {
+        handleMatch(data);
+      } else if (data.event === 'HUMAN_SEARCH_EXPIRED' || data.event === 'AI_MATCHMAKING_STARTED') {
+        setMmState('AI_MATCHMAKING');
+        setCountdownSec(0);
+        setWaitingText('No human opponent available. Finding an AI opponent...');
+      } else if (data.event === 'MATCHMAKING_ERROR') {
+        failSearch(data.error || 'Matchmaking failed. Please try again.');
+      }
+    };
+
+    window.addEventListener('cc:matchmakingEvent', onMatchmakingEvent);
+
+    (async () => {
+      try {
+        const active = await api.checkMyActiveBattle();
+        if (mounted && active && active.status === 'matched') {
+          navigate(`/battle-room?battleId=${active.battleId}`, { replace: true });
+          return;
+        }
+        const mmStatus = await api.getMatchmakingStatus();
+        if (mounted && mmStatus) {
+          if (mmStatus.status === 'matched' && mmStatus.battleId) {
+            handleMatch(mmStatus);
+            return;
+          }
+          if (mmStatus.status === 'waiting') {
+            setSelectedDifficulty(mmStatus.difficulty || 'Easy');
+            setLastDifficulty(mmStatus.difficulty || 'Easy');
+            setMmState('HUMAN_SEARCHING');
+            setWaitingText('FINDING HUMAN OPPONENT...');
+            setPhase('waiting');
+            startWaitingPolling(mmStatus.deadlineEpochMs || Date.now() + 6000);
+          } else if (mmStatus.status === 'ai_matchmaking') {
+            setSelectedDifficulty(mmStatus.difficulty || 'Easy');
+            setLastDifficulty(mmStatus.difficulty || 'Easy');
+            setMmState('AI_MATCHMAKING');
+            setCountdownSec(0);
+            setWaitingText('No human opponent available. Finding an AI opponent...');
+            setPhase('waiting');
+            startWaitingPolling(null);
+          }
+        }
+        const settings = await api.getSettings();
+        if (mounted && settings?.battle) {
+          const b = settings.battle;
+          setDiffLocks({
+            Easy: b.easyEnabled ?? true,
+            Medium: b.mediumEnabled ?? true,
+            Hard: b.hardEnabled ?? true,
+          });
+        }
+      } catch {}
+    })();
+
+    return () => {
+      mounted = false;
+      window.removeEventListener('cc:matchmakingEvent', onMatchmakingEvent);
+      clearMatchTimers();
+      if (searchIntervalRef.current || countdownIntervalRef.current) {
+        clearSearchTimers();
+        if (!matchHandledRef.current) {
+          api.cancelFindBattle().catch(() => {});
+        }
+      }
+      if (rePingIntervalRef.current) {
+        clearInterval(rePingIntervalRef.current);
+      }
+    };
+  }, [navigate, isLoggedIn]);
+
+  const failSearch = (message) => {
+    clearSearchTimers();
+    api.cancelFindBattle().catch(() => {});
     clearMatchTimers();
     pollErrorCountRef.current = 0;
     searchInFlightRef.current = false;
+    matchHandledRef.current = false;
+    setDeadlineEpochMs(null);
+    setMmState('ERROR');
     setStartingMatch(false);
     setMatchError(message || 'Connection lost while searching for an opponent. Please try again.');
     setPhase('error');
   };
 
   const cancelSearch = () => {
-    if (searchIntervalRef.current) {
-      clearInterval(searchIntervalRef.current);
-      searchIntervalRef.current = null;
-      api.cancelFindBattle().catch(() => {});
-    }
+    clearSearchTimers();
+    api.cancelFindBattle().catch(() => {});
     clearMatchTimers();
     pollErrorCountRef.current = 0;
     searchInFlightRef.current = false;
+    matchHandledRef.current = false;
+    setDeadlineEpochMs(null);
+    setMmState('IDLE');
+    setCountdownSec(6);
     setStartingMatch(false);
     setSelectedDifficulty(null);
     setMatchError('');
@@ -567,6 +679,7 @@ export default function BattlePage() {
     }
 
     searchInFlightRef.current = true;
+    matchHandledRef.current = false;
     pollErrorCountRef.current = 0;
     setMatchError('');
     setStartingMatch(true);
@@ -604,8 +717,10 @@ export default function BattlePage() {
       return;
     }
 
+    setMmState('HUMAN_SEARCHING');
+    setCountdownSec(6);
     setPhase('waiting');
-    setWaitingText('SCANNING FOR A SKILLED OPPONENT...');
+    setWaitingText('FINDING HUMAN OPPONENT...');
 
     try {
       const res = await api.findBattle(difficulty, mode === 'error' ? 'error' : undefined);
@@ -614,23 +729,8 @@ export default function BattlePage() {
       } else {
         setStartingMatch(false);
         searchInFlightRef.current = false;
-        if (searchIntervalRef.current) clearInterval(searchIntervalRef.current);
-        searchIntervalRef.current = setInterval(async () => {
-          try {
-            const active = await api.checkMyActiveBattle();
-            pollErrorCountRef.current = 0;
-            if (active && active.status === 'matched') {
-              handleMatch(active);
-            }
-          } catch (pollErr) {
-            pollErrorCountRef.current += 1;
-            if (pollErrorCountRef.current >= 4) {
-              failSearch(
-                pollErr?.message || 'Unable to reach matchmaking server. Check your connection and try again.'
-              );
-            }
-          }
-        }, 3000);
+        const deadlineMs = res.deadlineEpochMs || Date.now() + 6000;
+        startWaitingPolling(deadlineMs);
       }
     } catch (e) {
       const msg = e?.message || 'Unable to start matchmaking right now. Please try again.';
@@ -907,25 +1007,41 @@ export default function BattlePage() {
 
                     <div className="cc-b1m-core-ring">
                       <div className="cc-b1m-core">
-                        <User size={30} fill="#FFFFFF" color="#FFFFFF" strokeWidth={1.6} />
+                        {mmState === 'AI_MATCHMAKING' ? (
+                          <Bot size={30} color="#FFFFFF" strokeWidth={1.8} />
+                        ) : (
+                          <User size={30} fill="#FFFFFF" color="#FFFFFF" strokeWidth={1.6} />
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="cc-b1m-copy">
-                    <h3>Scanning for Opponent</h3>
-                    <p className="cc-b1m-status">{waitingText}</p>
-                    {selectedDifficulty && (
-                      <span className={`cc-b1m-diff-pill is-${selectedDifficulty.toLowerCase()}`}>
-                        {selectedDifficulty} Arena
-                      </span>
-                    )}
+                    <h3>{mmState === 'AI_MATCHMAKING' ? 'Connecting AI Opponent' : 'Finding Opponent'}</h3>
+                    <p className={`cc-b1m-status ${mmState === 'AI_MATCHMAKING' ? 'is-ai-transition' : ''}`}>
+                      {waitingText}
+                    </p>
+                    <div className="cc-b1m-meta-pills">
+                      {mmState === 'HUMAN_SEARCHING' && (
+                        <span className="cc-b1m-countdown-pill" aria-label={`Human search time remaining ${countdownSec} seconds`}>
+                          <Clock size={13} aria-hidden="true" />
+                          <span>Human Priority: {countdownSec}s</span>
+                        </span>
+                      )}
+                      {selectedDifficulty && (
+                        <span className={`cc-b1m-diff-pill is-${selectedDifficulty.toLowerCase()}`}>
+                          {selectedDifficulty} Arena
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <button type="button" className="cc-b1m-cancel-btn" onClick={cancelSearch}>
-                    <X size={16} strokeWidth={2.4} aria-hidden="true" />
-                    <span>Cancel Search</span>
-                  </button>
+                  {mmState === 'HUMAN_SEARCHING' && (
+                    <button type="button" className="cc-b1m-cancel-btn" onClick={cancelSearch}>
+                      <X size={16} strokeWidth={2.4} aria-hidden="true" />
+                      <span>Cancel Search</span>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -996,7 +1112,9 @@ export default function BattlePage() {
                     <div className="cc-mf-player is-opponent">
                       <div className="cc-mf-avatar-wrap is-orange">
                         <div className="cc-mf-avatar is-orange">
-                          {matchedData?.opponentAvatarUrl ? (
+                          {matchedData?.opponentType === 'AI' ? (
+                            <Bot size={42} color="#FFFFFF" strokeWidth={1.9} aria-hidden="true" />
+                          ) : matchedData?.opponentAvatarUrl ? (
                             <img
                               src={matchedData.opponentAvatarUrl}
                               alt={matchedData.opponentName || 'Opponent'}
@@ -1009,8 +1127,16 @@ export default function BattlePage() {
                       </div>
                       <div className="cc-mf-name">{matchedData?.opponentName || 'Opponent'}</div>
                       <span className="cc-mf-role is-opponent">
-                        <Swords size={12} aria-hidden="true" />
-                        <span>OPPONENT</span>
+                        {matchedData?.opponentType === 'AI' ? (
+                          <Bot size={12} aria-hidden="true" />
+                        ) : (
+                          <Swords size={12} aria-hidden="true" />
+                        )}
+                        <span>
+                          {matchedData?.opponentType === 'AI'
+                            ? `AI OPPONENT • ${(matchedData.aiDifficulty || selectedDifficulty || 'Easy').toUpperCase()}`
+                            : 'OPPONENT'}
+                        </span>
                       </span>
                     </div>
                   </div>

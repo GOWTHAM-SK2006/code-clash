@@ -175,8 +175,8 @@ public class AdminPanelService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        long totalBattles = battleParticipantRepository.countByUserId(userId);
-        long totalWins = battleRepository.countByWinnerId(userId);
+        long totalBattles = battleParticipantRepository.countHumanBattlesByUserId(userId);
+        long totalWins = battleRepository.countHumanWinsByWinnerId(userId);
         long solvedProblems = user.getProblemsSolved() != null ? user.getProblemsSolved() : 0;
 
         List<Map<String, Object>> recentSubmissions = submissionRepository.findByUserIdOrderByCreatedAtDesc(userId)
@@ -192,7 +192,7 @@ public class AdminPanelService {
                     Map<String, Object> row = new HashMap<>();
                     boolean isWinner = userId.equals(b.getWinnerId());
                     String resultStat = "LOST";
-                    if (b.getWinnerId() == null)
+                    if (b.getWinnerId() == null && b.getWinningTeamId() == null)
                         resultStat = "DRAW";
                     else if (isWinner)
                         resultStat = "WON";
@@ -362,10 +362,11 @@ public class AdminPanelService {
 
             rows.add(Map.of(
                     "id", battle.getId(),
-                    "player1", p1 != null ? safeName(p1.getUser()) : "Player 1",
-                    "player2", p2 != null ? safeName(p2.getUser()) : "Player 2",
-                    "player1Id", p1 != null ? p1.getUser().getId() : 0,
-                    "player2Id", p2 != null ? p2.getUser().getId() : 0,
+                    "player1", p1 != null ? safeParticipantName(p1) : "Player 1",
+                    "player2", p2 != null ? safeParticipantName(p2) : "Player 2",
+                    "player1Id", p1 != null && p1.getUser() != null ? p1.getUser().getId() : 0,
+                    "player2Id", p2 != null && p2.getUser() != null ? p2.getUser().getId() : 0,
+                    "opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN",
                     "problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Problem",
                     "status", status,
                     "elapsedSec", Math.max(0, elapsed)));
@@ -387,18 +388,22 @@ public class AdminPanelService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Battle not found"));
 
         List<BattleParticipant> participants = battleParticipantRepository.findByBattleId(battleId);
-        Long winnerId = participants.stream()
-                .map(p -> p.getUser().getId())
-                .filter(id -> !id.equals(userId))
+        BattleParticipant winnerEntry = participants.stream()
+                .filter(p -> p.getUser() == null || !p.getUser().getId().equals(userId))
                 .findFirst()
                 .orElse(null);
+        Long winnerId = (winnerEntry != null && winnerEntry.getUser() != null)
+                ? winnerEntry.getUser().getId() : null;
 
         battle.setStatus("CANCELLED");
         battle.setWinnerId(winnerId);
+        if (winnerEntry != null) {
+            battle.setWinningTeamId(winnerEntry.getTeamId());
+        }
         battle.setEndedAt(LocalDateTime.now());
         battleRepository.save(battle);
 
-        return Map.of("ok", true, "battleId", battleId, "winnerId", winnerId);
+        return Map.of("ok", true, "battleId", battleId, "winnerId", winnerId != null ? winnerId : 0);
     }
 
     public List<Map<String, Object>> getMatchHistory(String date, String user, String result) {
@@ -410,16 +415,19 @@ public class AdminPanelService {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Battle battle : finished) {
             List<BattleParticipant> participants = battleParticipantRepository.findByBattleId(battle.getId());
-            String p1 = participants.size() > 0 ? safeName(participants.get(0).getUser()) : "-";
-            String p2 = participants.size() > 1 ? safeName(participants.get(1).getUser()) : "-";
+            String p1 = participants.size() > 0 ? safeParticipantName(participants.get(0)) : "-";
+            String p2 = participants.size() > 1 ? safeParticipantName(participants.get(1)) : "-";
             String winner = "Draw";
             if (battle.getWinnerId() != null) {
                 winner = participants.stream()
                         .map(BattleParticipant::getUser)
+                        .filter(java.util.Objects::nonNull)
                         .filter(u -> u.getId().equals(battle.getWinnerId()))
                         .map(this::safeName)
                         .findFirst()
                         .orElse("Unknown");
+            } else if ("AI".equalsIgnoreCase(battle.getOpponentType()) && Integer.valueOf(2).equals(battle.getWinningTeamId())) {
+                winner = "AI Opponent (" + (battle.getAiDifficulty() != null ? battle.getAiDifficulty() : "Easy") + ")";
             }
 
             long durationSec = 0;
@@ -642,8 +650,8 @@ public class AdminPanelService {
                     "id", u.getId(),
                     "name", safeName(u),
                     "coins", u.getCoins() == null ? 0 : u.getCoins(),
-                    "battleWins", battleRepository.countByWinnerId(u.getId()),
-                    "battlesAttended", battleParticipantRepository.countByUserId(u.getId()),
+                    "battleWins", battleRepository.countHumanWinsByWinnerId(u.getId()),
+                    "battlesAttended", battleParticipantRepository.countHumanBattlesByUserId(u.getId()),
                     "problemsSolved", u.getProblemsSolved() == null ? 0 : u.getProblemsSolved()));
         }
         return rows;
@@ -796,10 +804,20 @@ public class AdminPanelService {
     }
 
     public String safeName(User user) {
+        if (user == null) return "-";
         String display = StringUtil.safe(user.getDisplayName()).trim();
         if (!display.isBlank())
             return display;
         return StringUtil.safe(user.getUsername());
+    }
+
+    private String safeParticipantName(BattleParticipant p) {
+        if (p == null) return "-";
+        if (p.isAi()) {
+            String diff = p.getAiDifficulty() != null ? p.getAiDifficulty() : "Easy";
+            return "AI Opponent (" + diff + ")";
+        }
+        return safeName(p.getUser());
     }
 
     private String defaultIfBlank(String value, String fallback) {

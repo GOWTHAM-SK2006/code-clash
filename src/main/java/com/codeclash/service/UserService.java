@@ -142,7 +142,7 @@ public class UserService {
                 : userRepository.countUsersAhead("ADMIN", coins, user.getId()) + 1;
 
         List<com.codeclash.entity.BattleParticipant> participations = battleParticipantRepository.findByUserIdWithBattle(user.getId());
-        long totalBattles = participations.size();
+        long totalBattles = 0;
         long wins = 0;
         long losses = 0;
         long draws = 0;
@@ -152,6 +152,11 @@ public class UserService {
             if (b == null || "CANCELLED".equalsIgnoreCase(b.getStatus())) {
                 continue;
             }
+            // Do not count AI matches as human-vs-human wins or losses
+            if ("AI".equalsIgnoreCase(b.getOpponentType())) {
+                continue;
+            }
+            totalBattles++;
 
             boolean isWinner = user.getId().equals(b.getWinnerId()) ||
                     (bp.getTeamId() != null && bp.getTeamId().equals(b.getWinningTeamId()));
@@ -159,9 +164,9 @@ public class UserService {
             if (isWinner) {
                 wins++;
             } else if (b.getWinnerId() == null && b.getWinningTeamId() == null &&
-                    ("DRAW".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus()))) {
+                    ("DRAW".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus()) || "FINISHED".equalsIgnoreCase(b.getStatus()))) {
                 draws++;
-            } else if ("COMPLETED".equalsIgnoreCase(b.getStatus()) || b.getWinnerId() != null || b.getWinningTeamId() != null) {
+            } else if ("COMPLETED".equalsIgnoreCase(b.getStatus()) || "FINISHED".equalsIgnoreCase(b.getStatus()) || b.getWinnerId() != null || b.getWinningTeamId() != null) {
                 losses++;
             }
         }
@@ -248,18 +253,25 @@ public class UserService {
             result = "LOST";
         }
 
+        String opponentType = b.getOpponentType() != null ? b.getOpponentType() : "HUMAN";
         String opponentName = "Awaiting Match";
-        try {
-            String opponents = allInBattle.stream()
-                    .filter(p -> p.getUser() != null && !p.getUser().getId().equals(currentUser.getId()))
-                    .map(p -> (p.getUser().getDisplayName() != null && !p.getUser().getDisplayName().isBlank())
-                            ? p.getUser().getDisplayName()
-                            : p.getUser().getUsername())
-                    .collect(java.util.stream.Collectors.joining(", "));
-            if (!opponents.isBlank()) {
-                opponentName = opponents;
-            }
-        } catch (Exception ignored) {}
+        if ("AI".equalsIgnoreCase(opponentType)) {
+            String diff = b.getAiDifficulty() != null ? b.getAiDifficulty()
+                    : (b.getProblem() != null && b.getProblem().getDifficulty() != null ? b.getProblem().getDifficulty() : "Easy");
+            opponentName = "AI Opponent (" + diff + ")";
+        } else {
+            try {
+                String opponents = allInBattle.stream()
+                        .filter(p -> p.getUser() != null && !p.getUser().getId().equals(currentUser.getId()))
+                        .map(p -> (p.getUser().getDisplayName() != null && !p.getUser().getDisplayName().isBlank())
+                                ? p.getUser().getDisplayName()
+                                : p.getUser().getUsername())
+                        .collect(java.util.stream.Collectors.joining(", "));
+                if (!opponents.isBlank()) {
+                    opponentName = opponents;
+                }
+            } catch (Exception ignored) {}
+        }
 
         int score = b.getProblem() != null && b.getProblem().getPoints() != null ? b.getProblem().getPoints() : 10;
         int xpEarned = switch (result) {
@@ -277,6 +289,8 @@ public class UserService {
                 .mode(b.getMode() != null ? b.getMode() : "1v1")
                 .problemTitle(b.getProblem() != null ? b.getProblem().getTitle() : "Duel Arena Problem")
                 .opponentName(opponentName)
+                .opponentType(opponentType)
+                .aiDifficulty(b.getAiDifficulty())
                 .result(result)
                 .score(score)
                 .xpEarned(xpEarned)

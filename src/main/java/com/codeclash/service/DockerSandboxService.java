@@ -273,7 +273,7 @@ public class DockerSandboxService {
                 writer.write(inputData == null ? "" : inputData);
             }
 
-            String[] cmd = getRunCommand(language, fileName, code);
+            String[] cmd = getLocalFallbackCommand(language, fileName, code);
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(tempDir.toFile());
 
@@ -370,6 +370,24 @@ public class DockerSandboxService {
             case "JAVASCRIPT" -> "node:20-slim";
             case "C", "CPP" -> "gcc:13";
             default -> "python:3.11-slim";
+        };
+    }
+
+    private String[] getLocalFallbackCommand(String language, String fileName, String code) {
+        String os = System.getProperty("os.name", "").toLowerCase();
+        if (!os.contains("win")) {
+            return getRunCommand(language, fileName, code);
+        }
+        return switch (language.toUpperCase()) {
+            case "PYTHON" -> new String[] { "cmd", "/c", "python " + fileName + " < input.txt" };
+            case "JAVA" -> {
+                String className = getJavaClassName(code);
+                yield new String[] { "cmd", "/c", "javac " + fileName + " && java " + className + " < input.txt" };
+            }
+            case "JAVASCRIPT" -> new String[] { "cmd", "/c", "node " + fileName + " < input.txt" };
+            case "C" -> new String[] { "cmd", "/c", "gcc -O2 -std=c11 " + fileName + " -o solution.exe && solution.exe < input.txt" };
+            case "CPP" -> new String[] { "cmd", "/c", "g++ -O2 -std=c++17 " + fileName + " -o solution.exe && solution.exe < input.txt" };
+            default -> new String[] { "cmd", "/c", "type " + fileName };
         };
     }
 

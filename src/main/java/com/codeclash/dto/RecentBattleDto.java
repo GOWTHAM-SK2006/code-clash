@@ -13,6 +13,8 @@ public class RecentBattleDto {
     private String mode;
     private String problemTitle;
     private String opponentName;
+    private String opponentType; // "HUMAN" or "AI"
+    private String aiDifficulty;
     private String result; // "WON", "LOST", "DRAW", "CANCELLED", "IN_PROGRESS"
     private Integer score;
     private Integer xpEarned;

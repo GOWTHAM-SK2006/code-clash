@@ -16,6 +16,8 @@ public interface BattleQueueRepository extends JpaRepository<BattleQueue, Long> 
 
     Optional<BattleQueue> findFirstByDifficultyIgnoreCaseOrderByCreatedAtAsc(String difficulty);
 
+    java.util.List<BattleQueue> findAllByDifficultyIgnoreCaseOrderByCreatedAtAsc(String difficulty);
+
     Optional<BattleQueue> findByUser(User user);
 
     @Transactional

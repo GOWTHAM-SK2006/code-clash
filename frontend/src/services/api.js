@@ -1,4 +1,3 @@
-// CodeClash API Client
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 export const WS_BASE = import.meta.env.VITE_WS_URL || '/ws-codeclash';
 
@@ -270,6 +269,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(mode ? { difficulty, mode } : { difficulty }),
     });
+  },
+  getMatchmakingStatus() {
+    return this.request('/battles/matchmaking/status');
   },
   checkMyActiveBattle() {
     return this.request('/battles/my-active');

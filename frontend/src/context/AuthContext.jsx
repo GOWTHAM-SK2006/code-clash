@@ -90,7 +90,17 @@ export function AuthProvider({ children }) {
         client.subscribe(`/topic/notifications/${user.username}`, (message) => {
           try {
             const data = JSON.parse(message.body);
-            if (data.type === 'BATTLE_INVITE') {
+            if (data.type === 'MATCHMAKING_EVENT') {
+              window.dispatchEvent(new CustomEvent('cc:matchmakingEvent', { detail: data }));
+              const onBattlePage = window.location.pathname.toLowerCase().startsWith('/battle');
+              if (
+                !onBattlePage &&
+                (data.event === 'HUMAN_MATCH_CREATED' || data.event === 'AI_MATCH_CREATED') &&
+                data.battleId
+              ) {
+                navigate(`/battle-room?battleId=${data.battleId}`);
+              }
+            } else if (data.type === 'BATTLE_INVITE') {
               setBattleInvite(data);
               setTimeout(() => {
                 setBattleInvite((prev) => (prev?.inviteId === data.inviteId ? null : prev));

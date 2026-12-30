@@ -24,7 +24,7 @@ public class BattleParticipant {
     private Battle battle;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = true)
     private User user;
 
     @Column(columnDefinition = "TEXT")
@@ -39,4 +39,18 @@ public class BattleParticipant {
 
     @Column
     private Integer teamId; // 1 or 2
+
+    @Column(name = "participant_type", nullable = false, length = 16)
+    @Builder.Default
+    private String participantType = "HUMAN"; // "HUMAN" or "AI"
+
+    @Column(name = "ai_name", length = 60)
+    private String aiName;
+
+    @Column(name = "ai_difficulty", length = 20)
+    private String aiDifficulty;
+
+    public boolean isAi() {
+        return "AI".equalsIgnoreCase(participantType) || user == null;
+    }
 }

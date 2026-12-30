@@ -38,6 +38,10 @@ app:
     password: ${ADMIN_PASSWORD:admin123}
     dashboard-url: ${ADMIN_DASHBOARD_URL:/admin-dashboard.html}
     access-token-ttl-minutes: ${ADMIN_ACCESS_TOKEN_TTL_MINUTES:720}
+  matchmaking:
+    human-window-seconds: ${MATCHMAKING_HUMAN_WINDOW_SECONDS:6}
+  ai:
+    step-delay-ms: ${AI_STEP_DELAY_MS:1500}
 
 ---
 

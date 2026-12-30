@@ -12,14 +12,17 @@ public interface BattleParticipantRepository extends JpaRepository<BattlePartici
     @Query("SELECT bp FROM BattleParticipant bp JOIN FETCH bp.battle b LEFT JOIN FETCH b.problem WHERE bp.user.id = :userId")
     List<BattleParticipant> findByUserIdWithBattle(@Param("userId") Long userId);
 
-    @Query("SELECT bp FROM BattleParticipant bp JOIN FETCH bp.user WHERE bp.battle.id IN :battleIds")
+    @Query("SELECT bp FROM BattleParticipant bp LEFT JOIN FETCH bp.user WHERE bp.battle.id IN :battleIds")
     List<BattleParticipant> findByBattleIdInWithUser(@Param("battleIds") List<Long> battleIds);
 
     long countByBattleId(Long battleId);
 
     long countByUserId(Long userId);
 
-    @Query("SELECT bp.user.id, COUNT(bp) FROM BattleParticipant bp GROUP BY bp.user.id")
+    @Query("SELECT COUNT(bp) FROM BattleParticipant bp WHERE bp.user.id = :userId AND (bp.battle.opponentType IS NULL OR bp.battle.opponentType <> 'AI')")
+    long countHumanBattlesByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT bp.user.id, COUNT(bp) FROM BattleParticipant bp WHERE bp.user IS NOT NULL AND (bp.battle.opponentType IS NULL OR bp.battle.opponentType <> 'AI') GROUP BY bp.user.id")
     List<Object[]> countBattlesGroupedByUser();
 
     java.util.Optional<BattleParticipant> findTopByUserIdOrderByBattleIdDesc(Long userId);

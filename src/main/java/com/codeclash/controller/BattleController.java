@@ -3,6 +3,7 @@ package com.codeclash.controller;
 import com.codeclash.dto.*;
 import com.codeclash.entity.User;
 import com.codeclash.service.BattleService;
+import com.codeclash.service.MatchmakingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -20,6 +21,7 @@ public class BattleController {
     private static final Set<String> ALLOWED_EMOJIS = Set.of("🔥", "⚡", "😎", "👏", "😂", "🤯", "💪", "🏆");
 
     private final BattleService battleService;
+    private final MatchmakingService matchmakingService;
     private final SimpMessagingTemplate messagingTemplate;
 
     @PostMapping("/find")
@@ -28,7 +30,19 @@ public class BattleController {
         String username = auth.getName();
         String difficulty = request != null ? request.get("difficulty") : null;
         try {
-            return ResponseEntity.ok(battleService.findMatch(username, difficulty));
+            return ResponseEntity.ok(matchmakingService.findMatch(username, difficulty));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("error", getSafeMessage(e)));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", getSafeMessage(e)));
+        }
+    }
+
+    @GetMapping("/matchmaking/status")
+    public ResponseEntity<?> getMatchmakingStatus(Authentication auth) {
+        String username = auth.getName();
+        try {
+            return ResponseEntity.ok(matchmakingService.getMatchmakingStatus(username));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", getSafeMessage(e)));
         }
@@ -39,20 +53,30 @@ public class BattleController {
         String username = auth.getName();
         return battleService.getActiveBattleForUser(username)
                 .map(battle -> {
-                    // Find opponent name
-                    String opponentName = "Opponent";
-                    var participants = battleService.getBattleParticipants(battle.getId());
-                    for (var p : participants) {
-                        if (!p.getUser().getUsername().equals(username)) {
-                            opponentName = p.getUser().getDisplayName();
-                            break;
+                    String opponentType = battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN";
+                    String opponentName = "AI".equalsIgnoreCase(opponentType) ? "AI Opponent" : "Opponent";
+                    if (!"AI".equalsIgnoreCase(opponentType)) {
+                        var participants = battleService.getBattleParticipants(battle.getId());
+                        for (var p : participants) {
+                            if (p.getUser() != null && !p.getUser().getUsername().equals(username)) {
+                                opponentName = p.getUser().getDisplayName() != null
+                                        ? p.getUser().getDisplayName()
+                                        : p.getUser().getUsername();
+                                break;
+                            }
                         }
                     }
-                    return ResponseEntity.ok(Map.of(
-                            "status", "matched",
-                            "battleId", battle.getId(),
-                            "opponentName", opponentName,
-                            "problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Unknown"));
+                    java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+                    body.put("status", "matched");
+                    body.put("battleId", battle.getId());
+                    body.put("opponentType", opponentType);
+                    body.put("opponentName", opponentName);
+                    if (battle.getAiDifficulty() != null) {
+                        body.put("aiDifficulty", battle.getAiDifficulty());
+                    }
+                    body.put("difficulty", battle.getProblem() != null ? battle.getProblem().getDifficulty() : "Easy");
+                    body.put("problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Unknown");
+                    return ResponseEntity.ok(body);
                 })
                 .orElse(ResponseEntity.ok(Map.of("status", "none")));
     }
@@ -142,7 +166,7 @@ public class BattleController {
     public ResponseEntity<?> cancelMatchSearch(Authentication auth) {
         String username = auth.getName();
         try {
-            battleService.cancelMatchSearch(username);
+            matchmakingService.cancelMatchSearch(username);
             return ResponseEntity.ok(Map.of("status", "cancelled"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", getSafeMessage(e)));

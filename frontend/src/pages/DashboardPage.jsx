@@ -543,7 +543,26 @@ export default function DashboardPage() {
                             {modeStr}
                           </span>
                           <div className="cc-dx-battle-meta">
-                            <strong>vs. {b.opponentName || 'Opponent'}</strong>
+                            <strong>
+                              vs. {b.opponentName || 'Opponent'}
+                              {b.opponentType === 'AI' && (
+                                <span
+                                  style={{
+                                    marginLeft: '6px',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 700,
+                                    padding: '2px 6px',
+                                    borderRadius: '999px',
+                                    background: 'rgba(255, 121, 0, 0.16)',
+                                    color: '#ff922b',
+                                    border: '1px solid rgba(255, 121, 0, 0.35)',
+                                    verticalAlign: 'middle',
+                                  }}
+                                >
+                                  AI
+                                </span>
+                              )}
+                            </strong>
                             <span>{dateStr}</span>
                           </div>
                         </div>

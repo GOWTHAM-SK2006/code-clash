@@ -9,8 +9,13 @@ public interface BattleRepository extends JpaRepository<Battle, Long> {
 
     long countByWinnerId(Long winnerId);
 
-    @org.springframework.data.jpa.repository.Query("SELECT b.winnerId, COUNT(b) FROM Battle b WHERE b.winnerId IS NOT NULL GROUP BY b.winnerId")
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(b) FROM Battle b WHERE b.winnerId = :userId AND (b.opponentType IS NULL OR b.opponentType <> 'AI')")
+    long countHumanWinsByWinnerId(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT b.winnerId, COUNT(b) FROM Battle b WHERE b.winnerId IS NOT NULL AND (b.opponentType IS NULL OR b.opponentType <> 'AI') GROUP BY b.winnerId")
     List<Object[]> countWinsGroupedByWinner();
+
+    java.util.Optional<Battle> findByMatchmakingRequestId(String matchmakingRequestId);
 
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.data.jpa.repository.Query("UPDATE Battle b SET b.winnerId = NULL WHERE b.winnerId = :userId")

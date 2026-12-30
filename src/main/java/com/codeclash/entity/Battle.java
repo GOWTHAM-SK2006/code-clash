@@ -47,4 +47,17 @@ public class Battle {
     @Column(nullable = false)
     @Builder.Default
     private Integer timeLimitSeconds = 900;
+
+    @Column(name = "opponent_type", nullable = false, length = 16)
+    @Builder.Default
+    private String opponentType = "HUMAN"; // "HUMAN" or "AI"
+
+    @Column(name = "ai_difficulty", length = 20)
+    private String aiDifficulty;
+
+    @Column(name = "ai_status", length = 40)
+    private String aiStatus;
+
+    @Column(name = "matchmaking_request_id", length = 64, unique = true)
+    private String matchmakingRequestId;
 }

@@ -6,6 +6,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  Bot,
   Check,
   Clock,
   Code2,
@@ -634,6 +635,27 @@ function playDefeatSound() {
   } catch {}
 }
 
+function formatAiStatusLabel(aiStatus) {
+  switch (String(aiStatus || '').toUpperCase()) {
+    case 'ANALYZING_PROBLEM':
+      return 'Analyzing Problem';
+    case 'WRITING_CODE':
+      return 'Writing Code';
+    case 'REVIEWING_SOLUTION':
+      return 'Reviewing Solution';
+    case 'SUBMITTING_CODE':
+      return 'Submitting Code';
+    case 'RUNNING_TEST_CASES':
+      return 'Running Test Cases';
+    case 'SUBMISSION_COMPLETED':
+      return 'Submission Completed';
+    case 'FAILED':
+      return 'AI Error — Submission Failed';
+    default:
+      return 'Analyzing Problem';
+  }
+}
+
 export default function BattleRoomPage() {
   const [searchParams] = useSearchParams();
   const battleId = searchParams.get('battleId');
@@ -656,6 +678,7 @@ export default function BattleRoomPage() {
 
   const [battle, setBattle] = useState(null);
   const [participants, setParticipants] = useState([]);
+  const [aiStatus, setAiStatus] = useState('');
   const [timeLeft, setTimeLeft] = useState(900);
   const [language, setLanguage] = useState('python');
   const [code, setCode] = useState('');
@@ -718,10 +741,12 @@ export default function BattleRoomPage() {
         if (mePart) userTeamIdRef.current = mePart.teamId;
       }
 
-      const isWinner = res.winningTeamId
-        ? res.winningTeamId === userTeamIdRef.current
-        : res.winnerId === user?.userId;
-      const isDraw = (res.status === 'CANCELLED' || res.status === 'FINISHED') && !res.winnerId && !res.winningTeamId;
+      const winTeamId = Number(res.winningTeamId) || 0;
+      const winUserId = Number(res.winnerId) || 0;
+      const isWinner = winTeamId > 0
+        ? winTeamId === userTeamIdRef.current
+        : winUserId > 0 && winUserId === user?.userId;
+      const isDraw = (res.status === 'CANCELLED' || res.status === 'FINISHED') && winUserId === 0 && winTeamId === 0;
 
       const diff = res.problem?.difficulty || battleDiffRef.current;
       const entryFee = diff === 'Hard' ? 30 : diff === 'Medium' ? 20 : 15;
@@ -791,6 +816,9 @@ export default function BattleRoomPage() {
       const parts = data.participants || [];
       setBattle(b);
       setParticipants(parts);
+      if (b?.aiStatus) {
+        setAiStatus(b.aiStatus);
+      }
 
       if (user && parts.length) {
         const myPart = parts.find((p) => p.user?.id === user.userId);
@@ -938,6 +966,9 @@ export default function BattleRoomPage() {
     const statusPoll = setInterval(async () => {
       try {
         const data = await api.getBattle(battleId);
+        if (data.battle?.aiStatus) {
+          setAiStatus(data.battle.aiStatus);
+        }
         if (data.battle?.status === 'FINISHED' || data.battle?.status === 'CANCELLED') {
           showResult(data.battle);
         } else if (Number.isFinite(Number(data?.remainingSeconds))) {
@@ -963,6 +994,9 @@ export default function BattleRoomPage() {
       onConnect: () => {
         client.subscribe(`/topic/battle/${battleId}/status`, (msg) => {
           const data = JSON.parse(msg.body);
+          if (data.aiStatus) {
+            setAiStatus(data.aiStatus);
+          }
           if (data.status === 'FINISHED' || data.status === 'CANCELLED') {
             showResult(data);
           }
@@ -1156,7 +1190,15 @@ export default function BattleRoomPage() {
   const p2Partner = is2v2 ? team2[1] : null;
 
   const p1Name = p1?.user?.displayName || p1?.user?.username || 'Player 1';
-  const p2Name = p2?.user?.displayName || p2?.user?.username || 'Opponent';
+  const isAiBattle =
+    battle?.opponentType === 'AI' || p2?.participantType === 'AI' || (Boolean(p2) && !p2?.user);
+  const aiDifficultyLabel = battle?.aiDifficulty || p2?.aiDifficulty || battle?.problem?.difficulty || 'Easy';
+  const p2Name = isAiBattle
+    ? p2?.aiName || 'AI Opponent'
+    : p2?.user?.displayName || p2?.user?.username || 'Opponent';
+  const currentAiStatus = aiStatus || battle?.aiStatus || 'ANALYZING_PROBLEM';
+  const aiStatusText = formatAiStatusLabel(currentAiStatus);
+  const isAiError = String(currentAiStatus).toUpperCase() === 'FAILED';
   const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
   const sampleCases = testcases.map((tc, idx) => ({ ...tc, idx })).filter((tc) => tc.sample !== false);
   const diffLabel = battle?.problem?.difficulty || 'Easy';
@@ -1248,10 +1290,12 @@ export default function BattleRoomPage() {
 
                 {/* Right Player (Opponent - Orange) */}
                 <div className="cc-brx-team-stack">
-                  <div className="cc-brx-player-card is-opponent">
+                  <div className={`cc-brx-player-card is-opponent ${isAiBattle ? 'is-ai-opponent' : ''}`}>
                     <div className="cc-brx-avatar-wrap is-orange">
                       <div className="cc-brx-avatar is-orange">
-                        {p2?.user?.avatarUrl ? (
+                        {isAiBattle ? (
+                          <Bot size={26} color="#FFFFFF" strokeWidth={2} aria-hidden="true" />
+                        ) : p2?.user?.avatarUrl ? (
                           <img src={p2.user.avatarUrl} alt={p2Name} className="cc-avatar-img" />
                         ) : (
                           <span>{p2Name.charAt(0).toUpperCase()}</span>
@@ -1259,12 +1303,23 @@ export default function BattleRoomPage() {
                       </div>
                     </div>
                     <div className="cc-brx-player-meta">
-                      <h3>{p2Name}</h3>
-                      <span className="cc-brx-role-pill is-opponent">
-                        <Swords size={11} aria-hidden="true" /> OPPONENT
-                      </span>
-                      <span className="cc-brx-coding-status">
-                        <i aria-hidden="true" /> Coding...
+                      <h3 className="cc-brx-opponent-name-row">
+                        <span>{p2Name}</span>
+                        {isAiBattle && <span className="cc-brx-ai-badge">AI</span>}
+                      </h3>
+                      <div className="cc-brx-role-row">
+                        <span className="cc-brx-role-pill is-opponent">
+                          {isAiBattle ? <Bot size={11} aria-hidden="true" /> : <Swords size={11} aria-hidden="true" />}
+                          {isAiBattle ? 'OPPONENT • AI' : 'OPPONENT'}
+                        </span>
+                        {isAiBattle && (
+                          <span className={`cc-brx-ai-diff-pill is-${String(aiDifficultyLabel).toLowerCase()}`}>
+                            {aiDifficultyLabel}
+                          </span>
+                        )}
+                      </div>
+                      <span className={`cc-brx-coding-status ${isAiError ? 'is-error' : ''}`}>
+                        <i aria-hidden="true" /> {isAiBattle ? aiStatusText : 'Coding...'}
                       </span>
                     </div>
                   </div>
