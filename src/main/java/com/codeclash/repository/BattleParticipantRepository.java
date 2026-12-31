@@ -31,6 +31,9 @@ public interface BattleParticipantRepository extends JpaRepository<BattlePartici
 
     List<BattleParticipant> findByAiUserId(Long aiUserId);
 
+    @Query("SELECT bp FROM BattleParticipant bp JOIN FETCH bp.battle WHERE bp.aiUserId IS NOT NULL")
+    List<BattleParticipant> findAllAiParticipationsWithBattle();
+
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE BattleParticipant bp SET bp.aiUserId = NULL WHERE bp.aiUserId = :aiUserId")
     void clearAiUserId(@Param("aiUserId") Long aiUserId);

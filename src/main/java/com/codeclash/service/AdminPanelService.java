@@ -902,14 +902,72 @@ public class AdminPanelService {
 
     // ==================== ADMIN-ONLY AI USERS MANAGEMENT ====================
 
+    public Map<String, Object> getAiUsersSummary() {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        long easy = aiUserRepository.countByDifficultyIgnoreCase("Easy");
+        long medium = aiUserRepository.countByDifficultyIgnoreCase("Medium");
+        long hard = aiUserRepository.countByDifficultyIgnoreCase("Hard");
+        long activeEasy = aiUserRepository.countByActiveTrueAndDifficultyIgnoreCase("Easy");
+        long activeMedium = aiUserRepository.countByActiveTrueAndDifficultyIgnoreCase("Medium");
+        long activeHard = aiUserRepository.countByActiveTrueAndDifficultyIgnoreCase("Hard");
+        summary.put("total", aiUserRepository.count());
+        summary.put("easy", easy);
+        summary.put("medium", medium);
+        summary.put("hard", hard);
+        summary.put("activeEasy", activeEasy);
+        summary.put("activeMedium", activeMedium);
+        summary.put("activeHard", activeHard);
+        summary.put("activeTotal", activeEasy + activeMedium + activeHard);
+        return summary;
+    }
+
     public List<Map<String, Object>> getAiUsers() {
         List<AiUser> list = aiUserRepository.findAll().stream()
                 .sorted(Comparator.comparing(AiUser::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toList());
 
+        // Single aggregate query avoids N+1 across 1,000+ AI competitor profiles
+        Map<Long, long[]> statsByAiId = new HashMap<>();
+        for (BattleParticipant bp : battleParticipantRepository.findAllAiParticipationsWithBattle()) {
+            Long aiId = bp.getAiUserId();
+            Battle b = bp.getBattle();
+            if (aiId == null || b == null) continue;
+            if (!"FINISHED".equalsIgnoreCase(b.getStatus()) && !"COMPLETED".equalsIgnoreCase(b.getStatus())) continue;
+            long[] st = statsByAiId.computeIfAbsent(aiId, k -> new long[3]); // [played, wins, losses]
+            st[0]++;
+            if (bp.getTeamId() != null && bp.getTeamId().equals(b.getWinningTeamId())) {
+                st[1]++;
+            } else if (b.getWinnerId() != null || b.getWinningTeamId() != null) {
+                st[2]++;
+            }
+        }
+
         List<Map<String, Object>> out = new ArrayList<>(list.size());
         for (AiUser ai : list) {
-            out.add(buildAiUserSummary(ai));
+            long[] st = statsByAiId.getOrDefault(ai.getId(), new long[3]);
+            long played = st[0];
+            long wins = st[1];
+            long losses = st[2];
+            long draws = Math.max(0L, played - wins - losses);
+            int winRate = played > 0 ? (int) Math.round((wins * 100.0) / played) : 0;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", ai.getId());
+            row.put("displayName", ai.getDisplayName());
+            row.put("username", ai.getUsername());
+            row.put("avatarUrl", ai.getAvatarUrl() != null ? ai.getAvatarUrl() : "");
+            row.put("description", ai.getDescription() != null ? ai.getDescription() : "");
+            row.put("difficulty", ai.getDifficulty());
+            row.put("active", Boolean.TRUE.equals(ai.getActive()));
+            row.put("accountType", "AI");
+            row.put("battlesPlayed", played);
+            row.put("wins", wins);
+            row.put("losses", losses);
+            row.put("draws", draws);
+            row.put("winRate", winRate);
+            row.put("createdAt", ai.getCreatedAt() != null ? ai.getCreatedAt().toString() : "");
+            row.put("updatedAt", ai.getUpdatedAt() != null ? ai.getUpdatedAt().toString() : "");
+            out.add(row);
         }
         return out;
     }

@@ -139,6 +139,12 @@ public class AdminController {
         return adminPanelService.getAiUsers();
     }
 
+    @GetMapping("/ai-users/summary")
+    public Map<String, Object> aiUsersSummary(@RequestHeader("X-Admin-Session") String token) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.getAiUsersSummary();
+    }
+
     @PostMapping("/ai-users")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> createAiUser(

@@ -232,18 +232,23 @@ public class BattleService {
         }
 
         private AiUser selectEligibleAiUser(String difficulty, String avoidUsername) {
-                List<AiUser> candidates = aiUserRepository.findByActiveTrueAndDifficultyIgnoreCase(difficulty);
-                if (candidates.isEmpty()) {
-                        candidates = aiUserRepository.findByActiveTrue();
+                List<Long> candidateIds = aiUserRepository.findActiveIdsByDifficulty(difficulty);
+                if (candidateIds.isEmpty()) {
+                        candidateIds = aiUserRepository.findAllActiveIds();
                 }
-                if (candidates.isEmpty()) {
+                if (candidateIds.isEmpty()) {
                         return null;
                 }
-                List<AiUser> filtered = candidates.stream()
-                                .filter(a -> avoidUsername == null || !avoidUsername.equalsIgnoreCase(a.getUsername()))
-                                .collect(Collectors.toList());
-                List<AiUser> pool = filtered.isEmpty() ? candidates : filtered;
-                return pool.get(new java.util.Random().nextInt(pool.size()));
+                java.util.Random rng = new java.util.Random();
+                for (int attempt = 0; attempt < Math.min(5, candidateIds.size()); attempt++) {
+                        Long pickId = candidateIds.get(rng.nextInt(candidateIds.size()));
+                        AiUser pick = aiUserRepository.findById(pickId).orElse(null);
+                        if (pick != null && Boolean.TRUE.equals(pick.getActive())
+                                        && (avoidUsername == null || !avoidUsername.equalsIgnoreCase(pick.getUsername()))) {
+                                return pick;
+                        }
+                }
+                return aiUserRepository.findById(candidateIds.get(rng.nextInt(candidateIds.size()))).orElse(null);
         }
 
         private Problem selectRandomProblem(String difficulty) {

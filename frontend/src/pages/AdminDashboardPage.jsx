@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -150,55 +150,11 @@ function TrendIndicator({ pct, fallbackText }) {
   return <span className="cc-adm-trend is-neutral">{fallbackText}</span>;
 }
 
-const VALID_ADMIN_SECTIONS = new Set([
-  'dashboard',
-  'users',
-  'ai-users',
-  'live-battles',
-  'match-history',
-  'problems',
-  'events',
-  'leaderboard',
-  'analytics',
-  'submissions',
-  'reports',
-  'bans',
-  'settings',
-  'activities',
-]);
-
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { theme, setTheme } = useTheme();
 
-  const initialSectionParam = searchParams.get('section');
-  const [section, setSectionState] = useState(() =>
-    initialSectionParam && VALID_ADMIN_SECTIONS.has(initialSectionParam) ? initialSectionParam : 'dashboard'
-  );
-
-  const setSection = useCallback(
-    (next) => {
-      const safe = VALID_ADMIN_SECTIONS.has(next) ? next : 'dashboard';
-      setSectionState(safe);
-      setSearchParams(
-        (prev) => {
-          const sp = new URLSearchParams(prev);
-          if (safe === 'dashboard') sp.delete('section');
-          else sp.set('section', safe);
-          return sp;
-        },
-        { replace: false }
-      );
-    },
-    [setSearchParams]
-  );
-
-  useEffect(() => {
-    const param = searchParams.get('section');
-    const target = param && VALID_ADMIN_SECTIONS.has(param) ? param : 'dashboard';
-    setSectionState((cur) => (cur === target ? cur : target));
-  }, [searchParams]);
+  const [section, setSection] = useState('dashboard');
   const [rangeDays, setRangeDays] = useState(7);
   const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
   const [activityTab, setActivityTab] = useState('users');
@@ -225,6 +181,8 @@ export default function AdminDashboardPage() {
   const [aiSearch, setAiSearch] = useState('');
   const [aiDiffFilter, setAiDiffFilter] = useState('');
   const [aiStatusFilter, setAiStatusFilter] = useState('');
+  const [aiPage, setAiPage] = useState(1);
+  const [aiSummary, setAiSummary] = useState(null);
   const [aiModal, setAiModal] = useState(null); // { mode: 'create' | 'edit', id?: number }
   const [aiForm, setAiForm] = useState({
     displayName: '',
@@ -335,8 +293,12 @@ export default function AdminDashboardPage() {
           const list = await adminRequest('/users');
           setUsers(Array.isArray(list) ? list : []);
         } else if (sec === 'ai-users') {
-          const list = await adminRequest('/ai-users');
+          const [list, sum] = await Promise.all([
+            adminRequest('/ai-users'),
+            adminRequest('/ai-users/summary').catch(() => null),
+          ]);
           setAiUsers(Array.isArray(list) ? list : []);
+          if (sum) setAiSummary(sum);
         } else if (sec === 'leaderboard') {
           const list = await adminRequest('/leaderboard');
           setLeaderboard(Array.isArray(list) ? list : []);
@@ -1331,12 +1293,18 @@ export default function AdminDashboardPage() {
                     className="cc-adm-input"
                     placeholder="Search AI name or @username..."
                     value={aiSearch}
-                    onChange={(e) => setAiSearch(e.target.value)}
+                    onChange={(e) => {
+                      setAiSearch(e.target.value);
+                      setAiPage(1);
+                    }}
                   />
                   <select
                     className="cc-adm-input is-sm"
                     value={aiDiffFilter}
-                    onChange={(e) => setAiDiffFilter(e.target.value)}
+                    onChange={(e) => {
+                      setAiDiffFilter(e.target.value);
+                      setAiPage(1);
+                    }}
                   >
                     <option value="">All Levels</option>
                     <option value="Easy">Easy</option>
@@ -1346,7 +1314,10 @@ export default function AdminDashboardPage() {
                   <select
                     className="cc-adm-input is-sm"
                     value={aiStatusFilter}
-                    onChange={(e) => setAiStatusFilter(e.target.value)}
+                    onChange={(e) => {
+                      setAiStatusFilter(e.target.value);
+                      setAiPage(1);
+                    }}
                   >
                     <option value="">All Status</option>
                     <option value="active">Active</option>
@@ -1401,7 +1372,27 @@ export default function AdminDashboardPage() {
                 }
 
                 return (
-                  <div className="cc-adm-table-wrap">
+                  <>
+                    <div className="cc-adm-ai-stats-4" style={{ marginBottom: '14px' }}>
+                      <div>
+                        <small>Total AI Users</small>
+                        <strong>{Number(aiSummary?.total ?? aiUsers.length).toLocaleString()}</strong>
+                      </div>
+                      <div>
+                        <small>Easy ({aiSummary?.activeEasy ?? aiUsers.filter((x) => x.active && String(x.difficulty).toLowerCase() === 'easy').length} active)</small>
+                        <strong style={{ color: '#16a34a' }}>{Number(aiSummary?.easy ?? aiUsers.filter((x) => String(x.difficulty).toLowerCase() === 'easy').length).toLocaleString()}</strong>
+                      </div>
+                      <div>
+                        <small>Medium ({aiSummary?.activeMedium ?? aiUsers.filter((x) => x.active && String(x.difficulty).toLowerCase() === 'medium').length} active)</small>
+                        <strong style={{ color: '#d97706' }}>{Number(aiSummary?.medium ?? aiUsers.filter((x) => String(x.difficulty).toLowerCase() === 'medium').length).toLocaleString()}</strong>
+                      </div>
+                      <div>
+                        <small>Hard ({aiSummary?.activeHard ?? aiUsers.filter((x) => x.active && String(x.difficulty).toLowerCase() === 'hard').length} active)</small>
+                        <strong style={{ color: '#dc2626' }}>{Number(aiSummary?.hard ?? aiUsers.filter((x) => String(x.difficulty).toLowerCase() === 'hard').length).toLocaleString()}</strong>
+                      </div>
+                    </div>
+
+                    <div className="cc-adm-table-wrap">
                     <table className="cc-adm-table">
                       <thead>
                         <tr>
@@ -1416,7 +1407,12 @@ export default function AdminDashboardPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredAi.map((a) => (
+                        {(() => {
+                          const pageSize = 25;
+                          const totalPages = Math.max(1, Math.ceil(filteredAi.length / pageSize));
+                          const safePage = Math.min(aiPage, totalPages);
+                          return filteredAi.slice((safePage - 1) * pageSize, safePage * pageSize);
+                        })().map((a) => (
                           <tr key={a.id}>
                             <td>
                               <div className="cc-adm-user-cell">
@@ -1526,7 +1522,41 @@ export default function AdminDashboardPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                    </div>
+
+                    {(() => {
+                      const pageSize = 25;
+                      const totalPages = Math.max(1, Math.ceil(filteredAi.length / pageSize));
+                      const safePage = Math.min(aiPage, totalPages);
+                      if (totalPages <= 1) return null;
+                      return (
+                        <div className="cc-adm-pager">
+                          <span>
+                            Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredAi.length)} of {filteredAi.length.toLocaleString()}
+                          </span>
+                          <div className="cc-adm-row-actions">
+                            <button
+                              type="button"
+                              className="cc-adm-btn-ghost"
+                              disabled={safePage <= 1}
+                              onClick={() => setAiPage((p) => Math.max(1, p - 1))}
+                            >
+                              Previous
+                            </button>
+                            <span className="cc-adm-pager-info">Page {safePage} / {totalPages}</span>
+                            <button
+                              type="button"
+                              className="cc-adm-btn-ghost"
+                              disabled={safePage >= totalPages}
+                              onClick={() => setAiPage((p) => Math.min(totalPages, p + 1))}
+                            >
+                              Next
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </>
                 );
               })()}
             </section>

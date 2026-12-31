@@ -42,6 +42,7 @@ app:
     human-window-seconds: ${MATCHMAKING_HUMAN_WINDOW_SECONDS:6}
   ai:
     step-delay-ms: ${AI_STEP_DELAY_MS:1500}
+    seed-enabled: ${AI_SEED_ENABLED:true}
 
 ---
 
@@ -67,3 +68,7 @@ spring:
   h2:
     console:
       enabled: true
+
+app:
+  ai:
+    seed-enabled: false
