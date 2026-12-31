@@ -474,4 +474,73 @@ class MatchmakingAndAiBattleTests {
         adminPanelService.deleteAiUser(aiId);
         assertTrue(adminPanelService.getAiUsers().stream().noneMatch(a -> aiId.equals(((Number) a.get("id")).longValue())));
     }
+
+    @Test
+    void testAdminAiUsersHttpCrudAndAuthorization() throws Exception {
+        User normalUser = createUser("mm_non_admin", 100);
+        String userToken = jwtUtil.generateToken(normalUser.getUsername());
+
+        // Obtain genuine admin session token via admin login / JWT
+        User admin = userRepository.findByUsername("admin").orElseThrow();
+        String adminToken = jwtUtil.generateToken(admin.getUsername());
+
+        // Non-admin token must be rejected
+        mockMvc.perform(get("/api/admin/ai-users")
+                        .header("X-Admin-Session", userToken))
+                .andExpect(status().isUnauthorized());
+
+        String uniq = "meera_" + UUID.randomUUID().toString().substring(0, 6);
+        String createBody = String.format(
+                "{\"displayName\":\"Meera Rao\",\"username\":\"%s\",\"difficulty\":\"Easy\",\"description\":\"Quick coder\",\"active\":true}",
+                uniq
+        );
+
+        // Create AI User
+        String createdJson = mockMvc.perform(post("/api/admin/ai-users")
+                        .header("X-Admin-Session", adminToken)
+                        .contentType("application/json")
+                        .content(createBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.displayName").value("Meera Rao"))
+                .andExpect(jsonPath("$.username").value(uniq))
+                .andExpect(jsonPath("$.accountType").value("AI"))
+                .andExpect(jsonPath("$.active").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        Long aiId = new com.fasterxml.jackson.databind.ObjectMapper().readTree(createdJson).get("id").asLong();
+
+        // List AI Users
+        mockMvc.perform(get("/api/admin/ai-users")
+                        .header("X-Admin-Session", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + aiId + ")].username").value(org.hamcrest.Matchers.hasItem(uniq)));
+
+        // Edit AI User
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/ai-users/" + aiId)
+                        .header("X-Admin-Session", adminToken)
+                        .contentType("application/json")
+                        .content("{\"displayName\":\"Meera K\",\"difficulty\":\"Hard\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Meera K"))
+                .andExpect(jsonPath("$.difficulty").value("Hard"));
+
+        // Deactivate AI User via PATCH
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/ai-users/" + aiId + "/status")
+                        .header("X-Admin-Session", adminToken)
+                        .contentType("application/json")
+                        .content("{\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        // Fetch History
+        mockMvc.perform(get("/api/admin/ai-users/" + aiId + "/history")
+                        .header("X-Admin-Session", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.battlesPlayed").value(0));
+
+        // Delete AI User
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/ai-users/" + aiId)
+                        .header("X-Admin-Session", adminToken))
+                .andExpect(status().isNoContent());
+    }
 }

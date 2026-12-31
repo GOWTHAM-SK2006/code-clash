@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -150,11 +150,55 @@ function TrendIndicator({ pct, fallbackText }) {
   return <span className="cc-adm-trend is-neutral">{fallbackText}</span>;
 }
 
+const VALID_ADMIN_SECTIONS = new Set([
+  'dashboard',
+  'users',
+  'ai-users',
+  'live-battles',
+  'match-history',
+  'problems',
+  'events',
+  'leaderboard',
+  'analytics',
+  'submissions',
+  'reports',
+  'bans',
+  'settings',
+  'activities',
+]);
+
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { theme, setTheme } = useTheme();
 
-  const [section, setSection] = useState('dashboard');
+  const initialSectionParam = searchParams.get('section');
+  const [section, setSectionState] = useState(() =>
+    initialSectionParam && VALID_ADMIN_SECTIONS.has(initialSectionParam) ? initialSectionParam : 'dashboard'
+  );
+
+  const setSection = useCallback(
+    (next) => {
+      const safe = VALID_ADMIN_SECTIONS.has(next) ? next : 'dashboard';
+      setSectionState(safe);
+      setSearchParams(
+        (prev) => {
+          const sp = new URLSearchParams(prev);
+          if (safe === 'dashboard') sp.delete('section');
+          else sp.set('section', safe);
+          return sp;
+        },
+        { replace: false }
+      );
+    },
+    [setSearchParams]
+  );
+
+  useEffect(() => {
+    const param = searchParams.get('section');
+    const target = param && VALID_ADMIN_SECTIONS.has(param) ? param : 'dashboard';
+    setSectionState((cur) => (cur === target ? cur : target));
+  }, [searchParams]);
   const [rangeDays, setRangeDays] = useState(7);
   const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
   const [activityTab, setActivityTab] = useState('users');
