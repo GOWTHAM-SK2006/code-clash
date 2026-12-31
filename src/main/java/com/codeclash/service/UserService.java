@@ -315,7 +315,7 @@ public class UserService {
     }
 
     @Transactional
-    public void checkIn(String username) {
+    public int checkIn(String username) {
         User user = getUserByUsername(username);
         LocalDateTime now = LocalDateTime.now();
 
@@ -333,5 +333,6 @@ public class UserService {
         userRepository.save(user);
 
         coinService.awardCoins(user, 30, "Daily Check-in Reward");
+        return user.getCoins() != null ? user.getCoins() : 0;
     }
 }

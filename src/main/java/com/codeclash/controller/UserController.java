@@ -72,8 +72,12 @@ public class UserController {
     public ResponseEntity<?> checkIn(Authentication auth) {
         try {
             User user = (User) auth.getPrincipal();
-            userService.checkIn(user.getUsername());
-            return ResponseEntity.ok(Map.of("message", "Check-in successful! +30 Coins"));
+            int totalCoins = userService.checkIn(user.getUsername());
+            return ResponseEntity.ok(Map.of(
+                    "message", "Check-in successful! +30 Coins",
+                    "reward", 30,
+                    "totalCoins", totalCoins
+            ));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

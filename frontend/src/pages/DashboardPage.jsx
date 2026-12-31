@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -17,9 +17,11 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import PageContainer from '../components/PageContainer';
+import CoinRewardBurst from '../components/CoinRewardBurst';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { promptLoginRequired } from '../components/GlobalOverlays';
+import { unlockCoinAudio } from '../utils/coinSound';
 
 function CoinGlyph({ size = 26 }) {
   return (
@@ -83,8 +85,29 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(() => (isLoggedIn ? !api.peekCache('/users/dashboard') : false));
   const [error, setError] = useState('');
   const [claiming, setClaiming] = useState(false);
+  const [checkInError, setCheckInError] = useState('');
   const [countdownSeconds, setCountdownSeconds] = useState(0);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [coinFx, setCoinFx] = useState(null);
+  const [animatedCoins, setAnimatedCoins] = useState(null);
+  const [walletImpact, setWalletImpact] = useState(false);
+  const [floatingReward, setFloatingReward] = useState(null);
+
+  const checkInBtnRef = useRef(null);
+  const checkInCardRef = useRef(null);
+  const totalCoinsCardRef = useRef(null);
+  const totalCoinsIconRef = useRef(null);
+  const claimingRef = useRef(false);
+  const countRafRef = useRef(0);
+  const cleanupTimersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      if (countRafRef.current) cancelAnimationFrame(countRafRef.current);
+      cleanupTimersRef.current.forEach((id) => clearTimeout(id));
+      cleanupTimersRef.current = [];
+    };
+  }, []);
 
   const parseTimerSeconds = (timerStr) => {
     if (!timerStr || timerStr === 'READY') return 0;
@@ -162,27 +185,104 @@ export default function DashboardPage() {
     return () => clearInterval(timer);
   }, [countdownSeconds > 0]);
 
+  const animateCoinCount = useCallback((fromVal, toVal, durationMs = 760) => {
+    if (countRafRef.current) cancelAnimationFrame(countRafRef.current);
+    const start = performance.now();
+    const diff = toVal - fromVal;
+
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setAnimatedCoins(Math.round(fromVal + diff * eased));
+      if (p < 1) {
+        countRafRef.current = requestAnimationFrame(tick);
+      } else {
+        setAnimatedCoins(null);
+        countRafRef.current = 0;
+      }
+    };
+    countRafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const handleFirstCoinArrive = useCallback(() => {
+    if (!coinFx) return;
+    setWalletImpact(true);
+    setFloatingReward(`+${coinFx.reward} Coins`);
+    animateCoinCount(coinFx.fromCoins, coinFx.toCoins, 780);
+    setDash((prev) => (prev ? { ...prev, totalCoins: coinFx.toCoins } : prev));
+  }, [coinFx, animateCoinCount]);
+
+  const handleCoinFxComplete = useCallback(() => {
+    setCoinFx(null);
+    const t1 = setTimeout(() => setWalletImpact(false), 900);
+    const t2 = setTimeout(() => setFloatingReward(null), 1350);
+    cleanupTimersRef.current.push(t1, t2);
+  }, []);
+
   const handleCheckIn = async () => {
     if (!isLoggedIn) {
       promptLoginRequired();
       return;
     }
+    if (claimingRef.current || coinFx) return;
+
+    // Unlock Web Audio API inside the user's click gesture
+    unlockCoinAudio();
+    claimingRef.current = true;
+    setCheckInError('');
     setClaiming(true);
+
+    const prevCoins = Number(dash?.totalCoins ?? 0);
+    const sourceEl = checkInBtnRef.current || checkInCardRef.current;
+    const sourceRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
+
     try {
-      await api.checkIn();
-      setDash((prev) =>
-        prev
-          ? {
-              ...prev,
-              totalCoins: (prev.totalCoins || 0) + 30,
-              checkInTimer: '12:00:00',
-            }
-          : prev
-      );
+      const res = await api.checkIn();
+
+      // Always read the authoritative updated coin balance from the backend
+      let nextCoins = Number(res?.totalCoins);
+      if (!Number.isFinite(nextCoins)) {
+        const freshDash = await api.getDashboard();
+        nextCoins = Number(freshDash?.totalCoins ?? prevCoins);
+        setDash(freshDash);
+      } else {
+        setDash((prev) =>
+          prev
+            ? {
+                ...prev,
+                checkInTimer: '12:00:00',
+              }
+            : prev
+        );
+      }
+
+      const reward = Number.isFinite(Number(res?.reward))
+        ? Number(res.reward)
+        : Math.max(0, nextCoins - prevCoins);
+
       setCountdownSeconds(12 * 3600);
+
+      const targetEl = totalCoinsIconRef.current || totalCoinsCardRef.current;
+      const targetRect = targetEl ? targetEl.getBoundingClientRect() : null;
+
+      if (sourceRect && targetRect && reward > 0) {
+        // Hold displayed balance at prevCoins until coins arrive at the Total Coins card
+        setAnimatedCoins(prevCoins);
+        setCoinFx({
+          id: Date.now(),
+          sourceRect,
+          targetRect,
+          fromCoins: prevCoins,
+          toCoins: nextCoins,
+          reward,
+        });
+      } else {
+        setDash((prev) => (prev ? { ...prev, totalCoins: nextCoins } : prev));
+      }
     } catch (err) {
-      alert(err.message);
+      setCheckInError(err?.message || 'Unable to claim daily reward right now.');
     } finally {
+      claimingRef.current = false;
       setClaiming(false);
     }
   };
@@ -327,12 +427,26 @@ export default function DashboardPage() {
             </div>
 
             <div className="cc-dx-stats-grid">
-              <article className="cc-dx-stat-card cc-dx-stat-coins">
-                <div className="cc-dx-stat-icon">
+              <article
+                ref={totalCoinsCardRef}
+                className={`cc-dx-stat-card cc-dx-stat-coins ${walletImpact ? 'is-coin-impact' : ''}`}
+              >
+                {floatingReward && (
+                  <span className="cc-dx-coin-delta" role="status" aria-live="polite">
+                    {floatingReward}
+                  </span>
+                )}
+                <div ref={totalCoinsIconRef} className="cc-dx-stat-icon">
                   <CoinGlyph size={28} />
                 </div>
                 <div className="cc-dx-stat-body">
-                  <strong>{dash ? (dash.totalCoins ?? 0).toLocaleString() : '—'}</strong>
+                  <strong>
+                    {animatedCoins !== null
+                      ? animatedCoins.toLocaleString()
+                      : dash
+                      ? (dash.totalCoins ?? 0).toLocaleString()
+                      : '—'}
+                  </strong>
                   <span>Total Coins</span>
                 </div>
               </article>
@@ -588,7 +702,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="cc-dx-combo-grid">
-                <div className={`cc-dx-checkin-card ${isCheckInReady ? 'is-ready' : ''}`}>
+                <div ref={checkInCardRef} className={`cc-dx-checkin-card ${isCheckInReady ? 'is-ready' : ''}`}>
                   <div className="cc-dx-combo-left">
                     <span className="cc-dx-combo-icon is-purple">
                       <CalendarDays size={20} aria-hidden="true" />
@@ -606,6 +720,11 @@ export default function DashboardPage() {
                           ? 'Claim your 30 coins daily reward.'
                           : 'Reward claimed. Come back later!'}
                       </p>
+                      {checkInError && (
+                        <span className="cc-dx-checkin-err" role="alert">
+                          {checkInError}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="cc-dx-checkin-action">
@@ -615,6 +734,7 @@ export default function DashboardPage() {
                       </button>
                     ) : isCheckInReady ? (
                       <button
+                        ref={checkInBtnRef}
                         className="cc-dx-btn-orange-sm"
                         type="button"
                         disabled={claiming}
@@ -736,6 +856,15 @@ export default function DashboardPage() {
           </defs>
         </svg>
       </div>
+      {coinFx && (
+        <CoinRewardBurst
+          key={coinFx.id}
+          sourceRect={coinFx.sourceRect}
+          targetRect={coinFx.targetRect}
+          onFirstArrive={handleFirstCoinArrive}
+          onComplete={handleCoinFxComplete}
+        />
+      )}
     </div>
   );
 }
