@@ -28,15 +28,33 @@ public class AdminController {
     }
 
     @GetMapping("/overview")
-    public Map<String, Object> getOverview(@RequestHeader("X-Admin-Session") String token) {
+    public Map<String, Object> getOverview(
+            @RequestHeader("X-Admin-Session") String token,
+            @RequestParam(required = false, defaultValue = "7") Integer days) {
         adminPanelService.verifyAdminSession(token);
-        return adminPanelService.getOverview();
+        return adminPanelService.getOverview(days);
+    }
+
+    @GetMapping("/activities")
+    public List<Map<String, Object>> getActivities(
+            @RequestHeader("X-Admin-Session") String token,
+            @RequestParam(required = false, defaultValue = "30") Integer limit) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.getRecentActivities(limit);
     }
 
     @GetMapping("/live-battles")
     public List<Map<String, Object>> liveBattles(@RequestHeader("X-Admin-Session") String token) {
         adminPanelService.verifyAdminSession(token);
         return adminPanelService.getLiveBattles();
+    }
+
+    @GetMapping("/live-battles/{battleId}")
+    public Map<String, Object> liveBattleDetails(
+            @RequestHeader("X-Admin-Session") String token,
+            @PathVariable Long battleId) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.getLiveBattleDetails(battleId);
     }
 
     @PostMapping("/live-battles/{battleId}/force-end")

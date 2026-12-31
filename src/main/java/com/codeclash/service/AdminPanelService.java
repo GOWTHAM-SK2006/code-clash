@@ -40,6 +40,7 @@ public class AdminPanelService {
     private final BattleQueueRepository battleQueueRepository;
     private final CoinTransactionRepository coinTransactionRepository;
     private final EventBidRepository eventBidRepository;
+    private final EventRepository eventRepository;
     private final FriendRequestRepository friendRequestRepository;
     private final NotificationService notificationService;
     private final NotificationRepository notificationRepository;
@@ -310,29 +311,334 @@ public class AdminPanelService {
     }
 
     public Map<String, Object> getOverview() {
+        return getOverview(7);
+    }
+
+    public Map<String, Object> getOverview(Integer requestedDays) {
+        int days = requestedDays == null ? 7 : Math.max(1, Math.min(90, requestedDays));
+        LocalDate today = LocalDate.now();
+        LocalDate rangeStart = today.minusDays(days - 1L);
+        LocalDate prevEnd = rangeStart.minusDays(1L);
+        LocalDate prevStart = prevEnd.minusDays(days - 1L);
+
         List<User> users = userRepository.findAll();
         List<Problem> problems = problemRepository.findAll();
         List<Submission> submissions = submissionRepository.findAll();
         List<Battle> battles = battleRepository.findAll();
+        List<Event> events = eventRepository.findAll();
 
         long activeBattles = battles.stream()
                 .filter(b -> !"FINISHED".equalsIgnoreCase(b.getStatus())
                         && !"CANCELLED".equalsIgnoreCase(b.getStatus()))
                 .count();
 
-        List<Map<String, Object>> dailySubmissions = buildDailySubmissions(submissions, 7);
+        // Period counts for real trend comparisons (trendPct is null when previous period has 0 records)
+        long newUsersInRange = users.stream()
+                .filter(u -> isDateInRange(u.getCreatedAt(), rangeStart, today))
+                .count();
+        long prevUsers = users.stream()
+                .filter(u -> isDateInRange(u.getCreatedAt(), prevStart, prevEnd))
+                .count();
+
+        long battlesInRange = battles.stream()
+                .filter(b -> isDateInRange(b.getStartedAt(), rangeStart, today))
+                .count();
+        long prevBattles = battles.stream()
+                .filter(b -> isDateInRange(b.getStartedAt(), prevStart, prevEnd))
+                .count();
+
+        long submissionsInRange = submissions.stream()
+                .filter(s -> isDateInRange(s.getCreatedAt(), rangeStart, today))
+                .count();
+        long prevSubmissions = submissions.stream()
+                .filter(s -> isDateInRange(s.getCreatedAt(), prevStart, prevEnd))
+                .count();
+
+        // Build multi-series daily analytics strictly from real database timestamps
+        Map<LocalDate, Long> usersByDay = users.stream()
+                .filter(u -> u.getCreatedAt() != null)
+                .collect(Collectors.groupingBy(u -> u.getCreatedAt().toLocalDate(), Collectors.counting()));
+        Map<LocalDate, Long> battlesByDay = battles.stream()
+                .filter(b -> b.getStartedAt() != null)
+                .collect(Collectors.groupingBy(b -> b.getStartedAt().toLocalDate(), Collectors.counting()));
+        Map<LocalDate, Long> submissionsByDay = submissions.stream()
+                .filter(s -> s.getCreatedAt() != null)
+                .collect(Collectors.groupingBy(s -> s.getCreatedAt().toLocalDate(), Collectors.counting()));
+
+        Map<LocalDate, Long> xpByDay = new HashMap<>();
+        for (Submission s : submissions) {
+            if (s.getCreatedAt() == null) continue;
+            if ("ACCEPTED".equalsIgnoreCase(s.getStatus()) || "PASSED".equalsIgnoreCase(s.getStatus())) {
+                xpByDay.merge(s.getCreatedAt().toLocalDate(), 100L, Long::sum);
+            }
+        }
+        for (Battle b : battles) {
+            if (!"FINISHED".equalsIgnoreCase(b.getStatus()) && !"COMPLETED".equalsIgnoreCase(b.getStatus())) continue;
+            if ("AI".equalsIgnoreCase(b.getOpponentType())) continue;
+            LocalDate day = (b.getEndedAt() != null ? b.getEndedAt() : b.getStartedAt()) != null
+                    ? (b.getEndedAt() != null ? b.getEndedAt() : b.getStartedAt()).toLocalDate()
+                    : null;
+            if (day == null) continue;
+            long xp = (b.getWinnerId() == null && b.getWinningTeamId() == null) ? 40L : 60L;
+            xpByDay.merge(day, xp, Long::sum);
+        }
+
+        java.time.format.DateTimeFormatter labelFmt = java.time.format.DateTimeFormatter.ofPattern("MMM d");
+        List<Map<String, Object>> userSeries = new ArrayList<>();
+        List<Map<String, Object>> battleSeries = new ArrayList<>();
+        List<Map<String, Object>> submissionSeries = new ArrayList<>();
+        List<Map<String, Object>> xpSeries = new ArrayList<>();
+
+        for (int i = 0; i < days; i++) {
+            LocalDate day = rangeStart.plusDays(i);
+            String iso = day.toString();
+            String label = day.format(labelFmt);
+            userSeries.add(Map.of("day", iso, "label", label, "count", usersByDay.getOrDefault(day, 0L)));
+            battleSeries.add(Map.of("day", iso, "label", label, "count", battlesByDay.getOrDefault(day, 0L)));
+            submissionSeries.add(Map.of("day", iso, "label", label, "count", submissionsByDay.getOrDefault(day, 0L)));
+            xpSeries.add(Map.of("day", iso, "label", label, "count", xpByDay.getOrDefault(day, 0L)));
+        }
+
+        // Users by Role breakdown (real DB counts + exact percentages)
+        long adminCount = 0;
+        long moderatorCount = 0;
+        long bannedCount = 0;
+        long studentCount = 0;
+        for (User u : users) {
+            String role = u.getRole() == null ? "USER" : u.getRole().trim().toUpperCase();
+            if ("ADMIN".equals(role)) adminCount++;
+            else if ("MODERATOR".equals(role) || "MOD".equals(role)) moderatorCount++;
+            else if ("BANNED".equals(role)) bannedCount++;
+            else studentCount++;
+        }
+        int totalUsersCount = users.size();
+        List<Map<String, Object>> usersByRole = new ArrayList<>();
+        usersByRole.add(roleSlice("Students / Users", "students", studentCount, totalUsersCount, "#7c3aed"));
+        usersByRole.add(roleSlice("Admins", "admins", adminCount, totalUsersCount, "#ff7900"));
+        usersByRole.add(roleSlice("Moderators", "moderators", moderatorCount, totalUsersCount, "#2563eb"));
+        if (bannedCount > 0) {
+            usersByRole.add(roleSlice("Banned", "banned", bannedCount, totalUsersCount, "#ef4444"));
+        }
+
+        // Problem difficulty breakdown for Reports & Analytics
+        Map<String, Long> problemsByDifficulty = new LinkedHashMap<>();
+        problemsByDifficulty.put("Easy", 0L);
+        problemsByDifficulty.put("Medium", 0L);
+        problemsByDifficulty.put("Hard", 0L);
+        for (Problem p : problems) {
+            String d = p.getDifficulty() == null ? "Easy" : p.getDifficulty().trim();
+            if ("easy".equalsIgnoreCase(d)) problemsByDifficulty.merge("Easy", 1L, Long::sum);
+            else if ("medium".equalsIgnoreCase(d)) problemsByDifficulty.merge("Medium", 1L, Long::sum);
+            else if ("hard".equalsIgnoreCase(d)) problemsByDifficulty.merge("Hard", 1L, Long::sum);
+            else problemsByDifficulty.merge(d, 1L, Long::sum);
+        }
+
+        // Submission status breakdown for Reports & Analytics
+        Map<String, Long> submissionsByStatus = submissions.stream()
+                .collect(Collectors.groupingBy(
+                        s -> s.getStatus() == null || s.getStatus().isBlank() ? "UNKNOWN" : s.getStatus().toUpperCase(),
+                        Collectors.counting()));
+
+        List<Map<String, Object>> liveBattlesPreview = getLiveBattles();
+        List<Map<String, Object>> recentActivities = buildRecentActivities(users, battles, events, submissions, 8);
         List<Map<String, Object>> activeUsers = buildActiveUsers(submissions, 12);
 
-        return Map.of(
-                "stats", Map.of(
-                        "totalUsers", users.size(),
-                        "totalProblems", problems.size(),
-                        "totalSubmissions", submissions.size(),
-                        "totalBattlesPlayed", battles.size(),
-                        "activeBattles", activeBattles),
-                "charts", Map.of(
-                        "dailySubmissions", dailySubmissions,
-                        "activeUsers", activeUsers));
+        Map<String, Object> statsMap = new LinkedHashMap<>();
+        statsMap.put("totalUsers", totalUsersCount);
+        statsMap.put("totalProblems", problems.size());
+        statsMap.put("totalSubmissions", submissions.size());
+        statsMap.put("totalBattlesPlayed", battles.size());
+        statsMap.put("activeBattles", activeBattles);
+        statsMap.put("newUsersInRange", newUsersInRange);
+        statsMap.put("battlesInRange", battlesInRange);
+        statsMap.put("submissionsInRange", submissionsInRange);
+        statsMap.put("usersTrendPct", computeTrendPct(newUsersInRange, prevUsers));
+        statsMap.put("battlesTrendPct", computeTrendPct(battlesInRange, prevBattles));
+        statsMap.put("submissionsTrendPct", computeTrendPct(submissionsInRange, prevSubmissions));
+        statsMap.put("totalEvents", events.size());
+
+        Map<String, Object> rangeMap = new LinkedHashMap<>();
+        rangeMap.put("days", days);
+        rangeMap.put("startDate", rangeStart.toString());
+        rangeMap.put("endDate", today.toString());
+        rangeMap.put("label", rangeStart.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                + " – " + today.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy")));
+
+        Map<String, Object> chartsMap = new LinkedHashMap<>();
+        chartsMap.put("dailySubmissions", submissionSeries);
+        chartsMap.put("dailyUsers", userSeries);
+        chartsMap.put("dailyBattles", battleSeries);
+        chartsMap.put("dailyXpEarned", xpSeries);
+        chartsMap.put("activeUsers", activeUsers);
+        chartsMap.put("problemsByDifficulty", problemsByDifficulty);
+        chartsMap.put("submissionsByStatus", submissionsByStatus);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("stats", statsMap);
+        out.put("range", rangeMap);
+        out.put("charts", chartsMap);
+        out.put("usersByRole", usersByRole);
+        out.put("recentActivities", recentActivities);
+        out.put("liveBattles", liveBattlesPreview.stream().limit(6).collect(Collectors.toList()));
+        out.put("liveBattleCount", liveBattlesPreview.size());
+        return out;
+    }
+
+    public List<Map<String, Object>> getRecentActivities(int limit) {
+        int safeLimit = Math.max(1, Math.min(100, limit));
+        return buildRecentActivities(
+                userRepository.findAll(),
+                battleRepository.findAll(),
+                eventRepository.findAll(),
+                submissionRepository.findAll(),
+                safeLimit
+        );
+    }
+
+    public Map<String, Object> getLiveBattleDetails(Long battleId) {
+        Battle battle = battleRepository.findById(battleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Battle not found"));
+        List<BattleParticipant> participants = battleParticipantRepository.findByBattleId(battleId);
+        List<Map<String, Object>> participantRows = new ArrayList<>();
+        for (BattleParticipant p : participants) {
+            Map<String, Object> pRow = new LinkedHashMap<>();
+            pRow.put("teamId", p.getTeamId() != null ? p.getTeamId() : 0);
+            pRow.put("name", safeParticipantName(p));
+            pRow.put("userId", p.getUser() != null ? p.getUser().getId() : 0);
+            pRow.put("participantType", p.getParticipantType() != null ? p.getParticipantType() : "HUMAN");
+            pRow.put("submitted", p.getSubmittedAt() != null);
+            pRow.put("submittedAt", p.getSubmittedAt() != null ? p.getSubmittedAt().toString() : null);
+            pRow.put("isCorrect", Boolean.TRUE.equals(p.getIsCorrect()));
+            participantRows.add(pRow);
+        }
+
+        long elapsed = battle.getStartedAt() != null
+                ? Math.max(0, ChronoUnit.SECONDS.between(battle.getStartedAt(), LocalDateTime.now()))
+                : 0;
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("id", battle.getId());
+        res.put("mode", battle.getMode() != null ? battle.getMode() : "1v1");
+        res.put("status", battle.getStatus());
+        res.put("opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN");
+        res.put("aiStatus", battle.getAiStatus());
+        res.put("problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Problem");
+        res.put("difficulty", battle.getProblem() != null && battle.getProblem().getDifficulty() != null
+                ? battle.getProblem().getDifficulty() : "Easy");
+        res.put("startedAt", battle.getStartedAt() != null ? battle.getStartedAt().toString() : null);
+        res.put("timeLimitSeconds", battle.getTimeLimitSeconds());
+        res.put("elapsedSec", elapsed);
+        res.put("participants", participantRows);
+        return res;
+    }
+
+    private boolean isDateInRange(LocalDateTime dt, LocalDate start, LocalDate end) {
+        if (dt == null) return false;
+        LocalDate d = dt.toLocalDate();
+        return !d.isBefore(start) && !d.isAfter(end);
+    }
+
+    private Double computeTrendPct(long current, long previous) {
+        if (previous <= 0) return null;
+        double pct = ((current - previous) * 100.0) / previous;
+        return Math.round(pct * 10.0) / 10.0;
+    }
+
+    private Map<String, Object> roleSlice(String label, String key, long count, int total, String color) {
+        double pct = total > 0 ? Math.round((count * 1000.0) / total) / 10.0 : 0.0;
+        Map<String, Object> slice = new LinkedHashMap<>();
+        slice.put("key", key);
+        slice.put("label", label);
+        slice.put("count", count);
+        slice.put("percentage", pct);
+        slice.put("color", color);
+        return slice;
+    }
+
+    private List<Map<String, Object>> buildRecentActivities(
+            List<User> users,
+            List<Battle> battles,
+            List<Event> events,
+            List<Submission> submissions,
+            int limit
+    ) {
+        List<Map<String, Object>> items = new ArrayList<>();
+
+        for (User u : users) {
+            if (u.getCreatedAt() == null) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", "user-" + u.getId());
+            item.put("type", "user");
+            item.put("title", "New user registered");
+            item.put("description", StringUtil.safe(u.getUsername()) + " joined the platform.");
+            item.put("timestamp", u.getCreatedAt().toString());
+            item.put("targetSection", "users");
+            items.add(item);
+        }
+
+        // Batch load participants for recent battles to avoid N+1 queries
+        List<Battle> latestBattles = battles.stream()
+                .filter(b -> b.getStartedAt() != null)
+                .sorted(Comparator.comparing(Battle::getStartedAt).reversed())
+                .limit(Math.max(10, limit))
+                .collect(Collectors.toList());
+        Map<Long, List<BattleParticipant>> partsByBattle = latestBattles.isEmpty()
+                ? Map.of()
+                : battleParticipantRepository.findByBattleIdInWithUser(
+                        latestBattles.stream().map(Battle::getId).collect(Collectors.toList()))
+                        .stream().collect(Collectors.groupingBy(bp -> bp.getBattle().getId()));
+
+        for (Battle b : latestBattles) {
+            List<BattleParticipant> parts = partsByBattle.getOrDefault(b.getId(), List.of());
+            String p1 = parts.size() > 0 ? safeParticipantName(parts.get(0)) : "Player 1";
+            String p2 = parts.size() > 1 ? safeParticipantName(parts.get(1)) : "Player 2";
+            String diff = b.getProblem() != null && b.getProblem().getDifficulty() != null
+                    ? b.getProblem().getDifficulty() : "Easy";
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", "battle-" + b.getId());
+            item.put("type", "battle");
+            item.put("title", "FINISHED".equalsIgnoreCase(b.getStatus()) ? "Battle completed" : "Battle started");
+            item.put("description", p1 + " vs " + p2 + " (" + diff + ")");
+            item.put("timestamp", b.getStartedAt().toString());
+            item.put("targetSection", "FINISHED".equalsIgnoreCase(b.getStatus()) ? "match-history" : "live-battles");
+            items.add(item);
+        }
+
+        for (Event ev : events) {
+            if (ev.getCreatedAt() == null) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", "event-" + ev.getId());
+            item.put("type", "event");
+            item.put("title", "Contest created");
+            item.put("description", "\"" + StringUtil.safe(ev.getTitle()) + "\" scheduled.");
+            item.put("timestamp", ev.getCreatedAt().toString());
+            item.put("targetSection", "events");
+            items.add(item);
+        }
+
+        submissions.stream()
+                .filter(s -> s.getCreatedAt() != null
+                        && !"ACCEPTED".equalsIgnoreCase(s.getStatus())
+                        && !"PASSED".equalsIgnoreCase(s.getStatus()))
+                .sorted(Comparator.comparing(Submission::getCreatedAt).reversed())
+                .limit(Math.max(6, limit / 2))
+                .forEach(s -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", "sub-" + s.getId());
+                    item.put("type", "alert");
+                    item.put("title", "Submission flagged");
+                    String who = s.getUser() != null ? safeName(s.getUser()) : "Coder";
+                    String prob = s.getProblem() != null ? StringUtil.safe(s.getProblem().getTitle()) : "Problem";
+                    item.put("description", who + " · " + StringUtil.safe(s.getStatus()) + " on " + prob);
+                    item.put("timestamp", s.getCreatedAt().toString());
+                    item.put("targetSection", "reports");
+                    items.add(item);
+                });
+
+        return items.stream()
+                .sorted(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("timestamp"))).reversed())
+                .limit(limit)
+                .collect(Collectors.toList());
     }
 
     public List<Map<String, Object>> getLiveBattles() {
@@ -360,16 +666,21 @@ public class AdminPanelService {
                 elapsed = ChronoUnit.SECONDS.between(battle.getStartedAt(), LocalDateTime.now());
             }
 
-            rows.add(Map.of(
-                    "id", battle.getId(),
-                    "player1", p1 != null ? safeParticipantName(p1) : "Player 1",
-                    "player2", p2 != null ? safeParticipantName(p2) : "Player 2",
-                    "player1Id", p1 != null && p1.getUser() != null ? p1.getUser().getId() : 0,
-                    "player2Id", p2 != null && p2.getUser() != null ? p2.getUser().getId() : 0,
-                    "opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN",
-                    "problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Problem",
-                    "status", status,
-                    "elapsedSec", Math.max(0, elapsed)));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", battle.getId());
+            row.put("mode", battle.getMode() != null ? battle.getMode() : "1v1");
+            row.put("player1", p1 != null ? safeParticipantName(p1) : "Player 1");
+            row.put("player2", p2 != null ? safeParticipantName(p2) : "Player 2");
+            row.put("player1Id", p1 != null && p1.getUser() != null ? p1.getUser().getId() : 0);
+            row.put("player2Id", p2 != null && p2.getUser() != null ? p2.getUser().getId() : 0);
+            row.put("opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN");
+            row.put("problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Problem");
+            row.put("difficulty", battle.getProblem() != null && battle.getProblem().getDifficulty() != null
+                    ? battle.getProblem().getDifficulty() : "Easy");
+            row.put("status", status);
+            row.put("elapsedSec", Math.max(0, elapsed));
+            row.put("startedAt", battle.getStartedAt() != null ? battle.getStartedAt().toString() : null);
+            rows.add(row);
         }
         return rows;
     }
@@ -578,6 +889,8 @@ public class AdminPanelService {
             row.put("email", StringUtil.safe(u.getEmail()));
             row.put("displayName", safeName(u));
             row.put("role", StringUtil.safe(u.getRole()));
+            row.put("banned", "BANNED".equalsIgnoreCase(StringUtil.safe(u.getRole())));
+            row.put("mobileNumber", StringUtil.safe(u.getMobileNumber()));
             row.put("coins", u.getCoins() == null ? 0 : u.getCoins());
             row.put("problemsSolved", u.getProblemsSolved() == null ? 0 : u.getProblemsSolved());
             row.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt().toString() : "");
