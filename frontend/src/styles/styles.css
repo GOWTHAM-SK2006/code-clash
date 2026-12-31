@@ -26486,3 +26486,163 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   background: #ef4444;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
 }
+
+/* =========================================================
+   BATTLE ROOM — READ-ONLY OPPONENT LIVE CODE VIEW
+   ========================================================= */
+.cc-brx-opp-view {
+  flex-shrink: 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: max-height 0.22s ease;
+}
+
+.cc-brx-opp-view.is-compact {
+  max-height: 40px;
+}
+
+.cc-brx-opp-view.is-open {
+  max-height: 228px;
+}
+
+.cc-brx-opp-head {
+  width: 100%;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 14px;
+  border: 0;
+  background: #131c31;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-family: inherit;
+}
+
+.cc-brx-opp-head:hover {
+  background: #18233c;
+}
+
+.cc-brx-opp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-brx-opp-title strong {
+  color: #f8fafc;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-brx-opp-stage {
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cc-brx-opp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.cc-brx-opp-dot.is-typing {
+  background: #ff7900;
+  box-shadow: 0 0 8px rgba(255, 121, 0, 0.75);
+  animation: ccOppDotPulse 1s ease-in-out infinite;
+}
+
+.cc-brx-opp-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.cc-brx-opp-lang {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(129, 72, 232, 0.22);
+  color: #c4b5fd;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.cc-brx-opp-code-scroll {
+  height: 186px;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 10px 0;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.cc-brx-opp-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: max-content;
+}
+
+.cc-brx-opp-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 12px 0 0;
+}
+
+.cc-brx-opp-ln {
+  width: 34px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 10px;
+  color: #475569;
+  font-size: 0.69rem;
+}
+
+.cc-brx-opp-txt {
+  white-space: pre;
+  color: #dbeafe;
+  font-family: inherit;
+}
+
+.cc-brx-opp-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 1px;
+  background: #ff7900;
+  vertical-align: text-bottom;
+  animation: ccOppCaretBlink 0.75s steps(1) infinite;
+}
+
+@keyframes ccOppDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.65; }
+}
+
+@keyframes ccOppCaretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+[data-theme="light"] .cc-brx-opp-view {
+  border-top-color: #e2e8f0;
+}

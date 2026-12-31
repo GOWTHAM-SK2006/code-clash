@@ -32,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("dev")
 @TestPropertySource(properties = {
         "app.matchmaking.human-window-seconds=2",
-        "app.ai.step-delay-ms=20"
+        "app.ai.step-delay-ms=20",
+        "app.ai.mistake-enabled=false"
 })
 class MatchmakingAndAiBattleTests {
 
@@ -308,10 +309,14 @@ class MatchmakingAndAiBattleTests {
         assertEquals(0L, dash.getWins());
         assertEquals(0L, dash.getLosses());
 
-        // 2. Recent battles clearly identifies AI opponent
+        // 2. Recent battles keeps internal AI opponentType while displaying an ordinary competitor handle
         assertFalse(dash.getRecentBattles().isEmpty());
         assertEquals("AI", dash.getRecentBattles().get(0).getOpponentType());
-        assertTrue(dash.getRecentBattles().get(0).getOpponentName().contains("AI Opponent"));
+        String recentOppName = dash.getRecentBattles().get(0).getOpponentName();
+        assertNotNull(recentOppName);
+        assertFalse(recentOppName.isBlank());
+        assertFalse(recentOppName.toLowerCase().contains("ai opponent"));
+        assertFalse(recentOppName.equalsIgnoreCase(human.getUsername()));
 
         // 3. Human leaderboard excludes AI opponents and does not count AI wins
         List<LeaderboardDto> lb = leaderboardService.getLeaderboard();
@@ -396,14 +401,15 @@ class MatchmakingAndAiBattleTests {
         assertEquals("FINISHED", easyDone.getStatus());
         assertEquals(2, easyDone.getWinningTeamId());
 
-        // Verify GET /api/battles/{id} returns AI identification fields
+        // Verify GET /api/battles/{id} keeps internal AI classification while serving an ordinary display handle
         mockMvc.perform(get("/api/battles/" + easyBattle.getId())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.battle.opponentType").value("AI"))
                 .andExpect(jsonPath("$.battle.aiDifficulty").value("Easy"))
                 .andExpect(jsonPath("$.participants[1].participantType").value("AI"))
-                .andExpect(jsonPath("$.participants[1].aiName").value("AI Opponent"));
+                .andExpect(jsonPath("$.participants[1].aiName").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsStringIgnoringCase("AI Opponent"))));
 
         Battle hardBattle = battleService.createAi1v1Battle(u, "Hard", "req-hard-" + UUID.randomUUID());
         AiCodeGenerationService.AiProblemBrief hardBrief = aiCodeGenerationService.buildSanitizedBrief(hardP);

@@ -2,10 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
-  Bot,
   Bug,
   Check,
-  Clock,
   Code2,
   Coins,
   Crown,
@@ -432,7 +430,7 @@ export default function BattlePage() {
   const [selectedDifficulty, setSelectedDifficulty] = useState(null);
   const [lastDifficulty, setLastDifficulty] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
-  const [waitingText, setWaitingText] = useState('FINDING HUMAN OPPONENT...');
+  const [waitingText, setWaitingText] = useState('SEARCHING FOR OPPONENT...');
   const [mmState, setMmState] = useState('IDLE');
   const [countdownSec, setCountdownSec] = useState(6);
   const [deadlineEpochMs, setDeadlineEpochMs] = useState(null);
@@ -521,7 +519,7 @@ export default function BattlePage() {
         setCountdownSec(rem);
         if (rem <= 0) {
           setMmState((prev) => (prev === 'HUMAN_SEARCHING' ? 'AI_MATCHMAKING' : prev));
-          setWaitingText('No human opponent available. Finding an AI opponent...');
+          setWaitingText('CONNECTING TO AN AVAILABLE OPPONENT...');
         }
       }, 200);
     }
@@ -539,7 +537,7 @@ export default function BattlePage() {
         ) {
           setMmState('AI_MATCHMAKING');
           setCountdownSec(0);
-          setWaitingText('No human opponent available. Finding an AI opponent...');
+          setWaitingText('CONNECTING TO AN AVAILABLE OPPONENT...');
         } else if (statusRes?.status === 'error') {
           failSearch(statusRes.error || 'Matchmaking failed. Please try again.');
         } else if (statusRes?.status === 'waiting' && statusRes.deadlineEpochMs) {
@@ -566,13 +564,13 @@ export default function BattlePage() {
       if (!data) return;
       if (data.event === 'HUMAN_OPPONENT_FOUND') {
         setMmState('HUMAN_MATCH_FOUND');
-        setWaitingText('Human opponent found! Preparing battle...');
+        setWaitingText('Opponent found! Preparing battle...');
       } else if (data.event === 'HUMAN_MATCH_CREATED' || data.event === 'AI_MATCH_CREATED') {
         handleMatch(data);
       } else if (data.event === 'HUMAN_SEARCH_EXPIRED' || data.event === 'AI_MATCHMAKING_STARTED') {
         setMmState('AI_MATCHMAKING');
         setCountdownSec(0);
-        setWaitingText('No human opponent available. Finding an AI opponent...');
+        setWaitingText('CONNECTING TO AN AVAILABLE OPPONENT...');
       } else if (data.event === 'MATCHMAKING_ERROR') {
         failSearch(data.error || 'Matchmaking failed. Please try again.');
       }
@@ -597,7 +595,7 @@ export default function BattlePage() {
             setSelectedDifficulty(mmStatus.difficulty || 'Easy');
             setLastDifficulty(mmStatus.difficulty || 'Easy');
             setMmState('HUMAN_SEARCHING');
-            setWaitingText('FINDING HUMAN OPPONENT...');
+            setWaitingText('SEARCHING FOR OPPONENT...');
             setPhase('waiting');
             startWaitingPolling(mmStatus.deadlineEpochMs || Date.now() + 6000);
           } else if (mmStatus.status === 'ai_matchmaking') {
@@ -605,7 +603,7 @@ export default function BattlePage() {
             setLastDifficulty(mmStatus.difficulty || 'Easy');
             setMmState('AI_MATCHMAKING');
             setCountdownSec(0);
-            setWaitingText('No human opponent available. Finding an AI opponent...');
+            setWaitingText('CONNECTING TO AN AVAILABLE OPPONENT...');
             setPhase('waiting');
             startWaitingPolling(null);
           }
@@ -720,7 +718,7 @@ export default function BattlePage() {
     setMmState('HUMAN_SEARCHING');
     setCountdownSec(6);
     setPhase('waiting');
-    setWaitingText('FINDING HUMAN OPPONENT...');
+    setWaitingText('SEARCHING FOR OPPONENT...');
 
     try {
       const res = await api.findBattle(difficulty, mode === 'error' ? 'error' : undefined);
@@ -1007,27 +1005,15 @@ export default function BattlePage() {
 
                     <div className="cc-b1m-core-ring">
                       <div className="cc-b1m-core">
-                        {mmState === 'AI_MATCHMAKING' ? (
-                          <Bot size={30} color="#FFFFFF" strokeWidth={1.8} />
-                        ) : (
-                          <User size={30} fill="#FFFFFF" color="#FFFFFF" strokeWidth={1.6} />
-                        )}
+                        <User size={30} fill="#FFFFFF" color="#FFFFFF" strokeWidth={1.6} />
                       </div>
                     </div>
                   </div>
 
                   <div className="cc-b1m-copy">
-                    <h3>{mmState === 'AI_MATCHMAKING' ? 'Connecting AI Opponent' : 'Finding Opponent'}</h3>
-                    <p className={`cc-b1m-status ${mmState === 'AI_MATCHMAKING' ? 'is-ai-transition' : ''}`}>
-                      {waitingText}
-                    </p>
+                    <h3>Finding Opponent</h3>
+                    <p className="cc-b1m-status">{waitingText}</p>
                     <div className="cc-b1m-meta-pills">
-                      {mmState === 'HUMAN_SEARCHING' && (
-                        <span className="cc-b1m-countdown-pill" aria-label={`Human search time remaining ${countdownSec} seconds`}>
-                          <Clock size={13} aria-hidden="true" />
-                          <span>Human Priority: {countdownSec}s</span>
-                        </span>
-                      )}
                       {selectedDifficulty && (
                         <span className={`cc-b1m-diff-pill is-${selectedDifficulty.toLowerCase()}`}>
                           {selectedDifficulty} Arena
@@ -1112,31 +1098,32 @@ export default function BattlePage() {
                     <div className="cc-mf-player is-opponent">
                       <div className="cc-mf-avatar-wrap is-orange">
                         <div className="cc-mf-avatar is-orange">
-                          {matchedData?.opponentType === 'AI' ? (
-                            <Bot size={42} color="#FFFFFF" strokeWidth={1.9} aria-hidden="true" />
-                          ) : matchedData?.opponentAvatarUrl ? (
+                          {matchedData?.opponentAvatarUrl ? (
                             <img
                               src={matchedData.opponentAvatarUrl}
                               alt={matchedData.opponentName || 'Opponent'}
                               className="cc-avatar-img"
                             />
                           ) : (
-                            <span>{(matchedData?.opponentName || 'O').charAt(0).toUpperCase()}</span>
+                            <span>
+                              {(matchedData?.opponentName && !/\bai\b|bot/i.test(matchedData.opponentName)
+                                ? matchedData.opponentName
+                                : 'Opponent'
+                              )
+                                .charAt(0)
+                                .toUpperCase()}
+                            </span>
                           )}
                         </div>
                       </div>
-                      <div className="cc-mf-name">{matchedData?.opponentName || 'Opponent'}</div>
+                      <div className="cc-mf-name">
+                        {matchedData?.opponentName && !/\bai opponent\b/i.test(matchedData.opponentName)
+                          ? matchedData.opponentName
+                          : 'Opponent'}
+                      </div>
                       <span className="cc-mf-role is-opponent">
-                        {matchedData?.opponentType === 'AI' ? (
-                          <Bot size={12} aria-hidden="true" />
-                        ) : (
-                          <Swords size={12} aria-hidden="true" />
-                        )}
-                        <span>
-                          {matchedData?.opponentType === 'AI'
-                            ? `AI OPPONENT • ${(matchedData.aiDifficulty || selectedDifficulty || 'Easy').toUpperCase()}`
-                            : 'OPPONENT'}
-                        </span>
+                        <Swords size={12} aria-hidden="true" />
+                        <span>OPPONENT</span>
                       </span>
                     </div>
                   </div>

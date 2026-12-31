@@ -367,7 +367,7 @@ public class MatchmakingService {
                             "requestId", req.getId(),
                             "state", MatchmakingStatus.AI_MATCHMAKING.name(),
                             "difficulty", req.getDifficulty(),
-                            "message", "No human opponent available. Finding an AI opponent..."
+                            "message", "Expanding search to find an available opponent..."
                     ));
                 });
 
@@ -377,13 +377,16 @@ public class MatchmakingService {
                     req.setBattleId(aiBattle.getId());
                     requestRepository.save(req);
 
+                    String oppDisplayName = AiOpponentPersona.resolveDisplayName(
+                            aiBattle, battleService.getBattleParticipants(aiBattle.getId()));
+
                     postCommitActions.add(() -> {
                         emitMatchmakingEvent(user.getUsername(), "AI_MATCH_CREATED", Map.of(
                                 "requestId", req.getId(),
                                 "state", MatchmakingStatus.AI_MATCH_CREATED.name(),
                                 "battleId", aiBattle.getId(),
                                 "opponentType", "AI",
-                                "opponentName", "AI Opponent",
+                                "opponentName", oppDisplayName,
                                 "aiDifficulty", req.getDifficulty(),
                                 "difficulty", req.getDifficulty(),
                                 "problemName", aiBattle.getProblem().getTitle()
@@ -512,7 +515,8 @@ public class MatchmakingService {
         String opponentType = battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN";
 
         if ("AI".equalsIgnoreCase(opponentType)) {
-            opponentName = "AI Opponent";
+            opponentName = AiOpponentPersona.resolveDisplayName(
+                    battle, battleService.getBattleParticipants(battle.getId()));
         } else {
             for (BattleParticipant p : battleService.getBattleParticipants(battle.getId())) {
                 if (p.getUser() != null && !p.getUser().getUsername().equals(username)) {

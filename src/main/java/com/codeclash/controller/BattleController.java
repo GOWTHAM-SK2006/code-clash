@@ -54,9 +54,11 @@ public class BattleController {
         return battleService.getActiveBattleForUser(username)
                 .map(battle -> {
                     String opponentType = battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN";
-                    String opponentName = "AI".equalsIgnoreCase(opponentType) ? "AI Opponent" : "Opponent";
-                    if (!"AI".equalsIgnoreCase(opponentType)) {
-                        var participants = battleService.getBattleParticipants(battle.getId());
+                    var participants = battleService.getBattleParticipants(battle.getId());
+                    String opponentName = "Opponent";
+                    if ("AI".equalsIgnoreCase(opponentType)) {
+                        opponentName = com.codeclash.service.AiOpponentPersona.resolveDisplayName(battle, participants);
+                    } else {
                         for (var p : participants) {
                             if (p.getUser() != null && !p.getUser().getUsername().equals(username)) {
                                 opponentName = p.getUser().getDisplayName() != null
@@ -176,9 +178,18 @@ public class BattleController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getBattle(@PathVariable Long id) {
         var battle = battleService.getBattle(id);
+        var participants = battleService.getBattleParticipants(id);
+        if ("AI".equalsIgnoreCase(battle.getOpponentType())) {
+            String displayName = com.codeclash.service.AiOpponentPersona.resolveDisplayName(battle, participants);
+            for (var p : participants) {
+                if (p.isAi()) {
+                    p.setAiName(displayName);
+                }
+            }
+        }
         return ResponseEntity.ok(Map.of(
                 "battle", battle,
-                "participants", battleService.getBattleParticipants(id),
+                "participants", participants,
                 "remainingSeconds", battleService.getBattleRemainingSeconds(battle)));
     }
 

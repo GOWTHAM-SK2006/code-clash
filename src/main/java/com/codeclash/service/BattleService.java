@@ -91,12 +91,17 @@ public class BattleService {
 
                         // Include participants for unambiguous victory detection
                         List<BattleParticipant> participants = participantRepository.findByBattleId(battle.getId());
+                        String resolvedAiName = "AI".equalsIgnoreCase(battle.getOpponentType())
+                                        ? AiOpponentPersona.resolveDisplayName(battle, participants)
+                                        : null;
                         java.util.List<java.util.Map<String, Object>> partsList = new java.util.ArrayList<>();
                         for (var p : participants) {
                                 java.util.Map<String, Object> pMap = new java.util.HashMap<>();
                                 pMap.put("teamId", p.getTeamId());
                                 pMap.put("participantType", p.getParticipantType() != null ? p.getParticipantType() : "HUMAN");
-                                if (p.getAiName() != null) {
+                                if (p.isAi()) {
+                                        pMap.put("aiName", resolvedAiName != null ? resolvedAiName : p.getAiName());
+                                } else if (p.getAiName() != null) {
                                         pMap.put("aiName", p.getAiName());
                                 }
                                 if (p.getAiDifficulty() != null) {
@@ -179,7 +184,7 @@ public class BattleService {
                         throw new RuntimeException(
                                         "Not enough coins. " + difficulty + " battle requires " + entryFee + " coins");
                 }
-                coinService.spendCoins(user, entryFee, "AI Battle entry fee (" + difficulty + ")");
+                coinService.spendCoins(user, entryFee, "Battle entry fee (" + difficulty + ")");
 
                 Problem randomProblem = selectRandomProblem(difficulty);
 
@@ -202,7 +207,8 @@ public class BattleService {
                 aiParticipant.setUser(null);
                 aiParticipant.setTeamId(2);
                 aiParticipant.setParticipantType("AI");
-                aiParticipant.setAiName("AI Opponent");
+                aiParticipant.setAiName(AiOpponentPersona.pickNameForRequest(
+                                matchmakingRequestId, user.getId(), user.getUsername()));
                 aiParticipant.setAiDifficulty(difficulty);
                 participantRepository.save(aiParticipant);
 
@@ -668,11 +674,9 @@ public class BattleService {
                         
                         int fee = getEntryFeeByDifficulty(battle.getProblem().getDifficulty());
                         int winnerReward = fee * 2;
-                        String rewardLabel = "AI".equalsIgnoreCase(battle.getOpponentType())
-                                        ? "AI Battle Victory Reward (2x) #" + battleId
-                                        : ("2v2".equalsIgnoreCase(battle.getMode())
-                                                        ? "2v2 Battle Victory Reward (2x) #" + battleId
-                                                        : "Battle Victory Reward (2x) #" + battleId);
+                        String rewardLabel = "2v2".equalsIgnoreCase(battle.getMode())
+                                        ? "2v2 Battle Victory Reward (2x) #" + battleId
+                                        : "Battle Victory Reward (2x) #" + battleId;
                         
                         // Award human members of the winning team
                         participants.stream()
@@ -765,7 +769,7 @@ public class BattleService {
                         if (humanEntry != null && humanEntry.getUser() != null) {
                                 int fee = getEntryFeeByDifficulty(latest.getProblem().getDifficulty());
                                 coinService.awardCoins(humanEntry.getUser(), fee * 2,
-                                                "AI Battle Victory (AI submission failed) #" + battleId);
+                                                "Battle Victory (Opponent submission failed) #" + battleId);
                         }
                 }
 

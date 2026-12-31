@@ -256,9 +256,7 @@ public class UserService {
         String opponentType = b.getOpponentType() != null ? b.getOpponentType() : "HUMAN";
         String opponentName = "Awaiting Match";
         if ("AI".equalsIgnoreCase(opponentType)) {
-            String diff = b.getAiDifficulty() != null ? b.getAiDifficulty()
-                    : (b.getProblem() != null && b.getProblem().getDifficulty() != null ? b.getProblem().getDifficulty() : "Easy");
-            opponentName = "AI Opponent (" + diff + ")";
+            opponentName = AiOpponentPersona.resolveDisplayName(b, allInBattle);
         } else {
             try {
                 String opponents = allInBattle.stream()

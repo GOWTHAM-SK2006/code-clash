@@ -6,8 +6,9 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
-  Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Code2,
   Copy,
@@ -635,25 +636,35 @@ function playDefeatSound() {
   } catch {}
 }
 
-function formatAiStatusLabel(aiStatus) {
-  switch (String(aiStatus || '').toUpperCase()) {
+function formatOpponentStatus(statusCode) {
+  switch (String(statusCode || '').toUpperCase()) {
     case 'ANALYZING_PROBLEM':
-      return 'Analyzing Problem';
+      return 'Reading Problem';
+    case 'THINKING':
+      return 'Thinking';
     case 'WRITING_CODE':
-      return 'Writing Code';
+      return 'Coding';
     case 'REVIEWING_SOLUTION':
-      return 'Reviewing Solution';
-    case 'SUBMITTING_CODE':
-      return 'Submitting Code';
+      return 'Reviewing Code';
     case 'RUNNING_TEST_CASES':
-      return 'Running Test Cases';
+      return 'Running Code';
+    case 'SUBMITTING_CODE':
+      return 'Submitting';
     case 'SUBMISSION_COMPLETED':
-      return 'Submission Completed';
+      return 'Submitted';
     case 'FAILED':
-      return 'AI Error — Submission Failed';
+      return 'Connection Issue';
     default:
-      return 'Analyzing Problem';
+      return 'Reading Problem';
   }
+}
+
+function sanitizeOpponentName(rawName) {
+  const cleaned = String(rawName || '').trim();
+  if (!cleaned || /ai opponent|artificial intelligence/i.test(cleaned) || /^ai$|^bot$/i.test(cleaned)) {
+    return 'Opponent';
+  }
+  return cleaned;
 }
 
 export default function BattleRoomPage() {
@@ -679,6 +690,16 @@ export default function BattleRoomPage() {
   const [battle, setBattle] = useState(null);
   const [participants, setParticipants] = useState([]);
   const [aiStatus, setAiStatus] = useState('');
+  const [oppLive, setOppLive] = useState({
+    hasStarted: false,
+    code: '',
+    language: 'python',
+    phase: '',
+    typing: false,
+    isComplete: false,
+  });
+  const [oppViewOpen, setOppViewOpen] = useState(true);
+  const oppCodeScrollRef = useRef(null);
   const [timeLeft, setTimeLeft] = useState(900);
   const [language, setLanguage] = useState('python');
   const [code, setCode] = useState('');
@@ -1001,6 +1022,22 @@ export default function BattleRoomPage() {
             showResult(data);
           }
         });
+        client.subscribe(`/topic/battle/${battleId}/opponent-code`, (msg) => {
+          try {
+            const frame = JSON.parse(msg.body);
+            setOppLive({
+              hasStarted: true,
+              code: typeof frame.code === 'string' ? frame.code : '',
+              language: frame.language || 'python',
+              phase: frame.phase || '',
+              typing: Boolean(frame.typing),
+              isComplete: Boolean(frame.isComplete),
+            });
+            if (frame.phase) {
+              setAiStatus(frame.phase);
+            }
+          } catch {}
+        });
         client.subscribe(`/topic/battle/${battleId}/emoji`, (msg) => {
           try {
             const payload = JSON.parse(msg.body);
@@ -1189,16 +1226,22 @@ export default function BattleRoomPage() {
   const p2 = is2v2 ? team2[0] : participants[1];
   const p2Partner = is2v2 ? team2[1] : null;
 
+  useEffect(() => {
+    if (oppCodeScrollRef.current && oppViewOpen) {
+      oppCodeScrollRef.current.scrollTop = oppCodeScrollRef.current.scrollHeight;
+    }
+  }, [oppLive.code, oppViewOpen]);
+
   const p1Name = p1?.user?.displayName || p1?.user?.username || 'Player 1';
   const isAiBattle =
     battle?.opponentType === 'AI' || p2?.participantType === 'AI' || (Boolean(p2) && !p2?.user);
-  const aiDifficultyLabel = battle?.aiDifficulty || p2?.aiDifficulty || battle?.problem?.difficulty || 'Easy';
-  const p2Name = isAiBattle
-    ? p2?.aiName || 'AI Opponent'
-    : p2?.user?.displayName || p2?.user?.username || 'Opponent';
-  const currentAiStatus = aiStatus || battle?.aiStatus || 'ANALYZING_PROBLEM';
-  const aiStatusText = formatAiStatusLabel(currentAiStatus);
-  const isAiError = String(currentAiStatus).toUpperCase() === 'FAILED';
+  const p2Name = sanitizeOpponentName(
+    isAiBattle ? p2?.aiName : p2?.user?.displayName || p2?.user?.username
+  );
+  const currentAiStatus = oppLive.phase || aiStatus || battle?.aiStatus || 'ANALYZING_PROBLEM';
+  const opponentStatusText = formatOpponentStatus(currentAiStatus);
+  const isStatusError = String(currentAiStatus).toUpperCase() === 'FAILED';
+  const oppLines = oppLive.code ? oppLive.code.split('\n') : [];
   const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
   const sampleCases = testcases.map((tc, idx) => ({ ...tc, idx })).filter((tc) => tc.sample !== false);
   const diffLabel = battle?.problem?.difficulty || 'Easy';
@@ -1290,12 +1333,10 @@ export default function BattleRoomPage() {
 
                 {/* Right Player (Opponent - Orange) */}
                 <div className="cc-brx-team-stack">
-                  <div className={`cc-brx-player-card is-opponent ${isAiBattle ? 'is-ai-opponent' : ''}`}>
+                  <div className="cc-brx-player-card is-opponent">
                     <div className="cc-brx-avatar-wrap is-orange">
                       <div className="cc-brx-avatar is-orange">
-                        {isAiBattle ? (
-                          <Bot size={26} color="#FFFFFF" strokeWidth={2} aria-hidden="true" />
-                        ) : p2?.user?.avatarUrl ? (
+                        {p2?.user?.avatarUrl ? (
                           <img src={p2.user.avatarUrl} alt={p2Name} className="cc-avatar-img" />
                         ) : (
                           <span>{p2Name.charAt(0).toUpperCase()}</span>
@@ -1305,21 +1346,15 @@ export default function BattleRoomPage() {
                     <div className="cc-brx-player-meta">
                       <h3 className="cc-brx-opponent-name-row">
                         <span>{p2Name}</span>
-                        {isAiBattle && <span className="cc-brx-ai-badge">AI</span>}
                       </h3>
                       <div className="cc-brx-role-row">
                         <span className="cc-brx-role-pill is-opponent">
-                          {isAiBattle ? <Bot size={11} aria-hidden="true" /> : <Swords size={11} aria-hidden="true" />}
-                          {isAiBattle ? 'OPPONENT • AI' : 'OPPONENT'}
+                          <Swords size={11} aria-hidden="true" />
+                          OPPONENT
                         </span>
-                        {isAiBattle && (
-                          <span className={`cc-brx-ai-diff-pill is-${String(aiDifficultyLabel).toLowerCase()}`}>
-                            {aiDifficultyLabel}
-                          </span>
-                        )}
                       </div>
-                      <span className={`cc-brx-coding-status ${isAiError ? 'is-error' : ''}`}>
-                        <i aria-hidden="true" /> {isAiBattle ? aiStatusText : 'Coding...'}
+                      <span className={`cc-brx-coding-status ${isStatusError ? 'is-error' : ''}`}>
+                        <i aria-hidden="true" /> {isAiBattle ? opponentStatusText : 'Coding...'}
                       </span>
                     </div>
                   </div>
@@ -1471,6 +1506,51 @@ export default function BattleRoomPage() {
                   </div>
                 </div>
               </div>
+
+              {oppLive.hasStarted && (
+                <div className={`cc-brx-opp-view ${oppViewOpen && oppLive.code ? 'is-open' : 'is-compact'}`}>
+                  <button
+                    type="button"
+                    className="cc-brx-opp-head"
+                    onClick={() => setOppViewOpen((v) => !v)}
+                    aria-expanded={oppViewOpen && Boolean(oppLive.code)}
+                  >
+                    <span className="cc-brx-opp-title">
+                      <span className={`cc-brx-opp-dot ${oppLive.typing ? 'is-typing' : ''}`} aria-hidden="true" />
+                      <strong>{p2Name}</strong>
+                      <span className="cc-brx-opp-stage">{opponentStatusText}</span>
+                    </span>
+                    <span className="cc-brx-opp-meta">
+                      <span className="cc-brx-opp-lang">{oppLive.language.toUpperCase()}</span>
+                      {oppLive.code && (
+                        oppViewOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                  {oppViewOpen && oppLive.code && (
+                    <div
+                      ref={oppCodeScrollRef}
+                      className="cc-brx-opp-code-scroll"
+                      aria-label={`${p2Name} live code preview`}
+                      onCopy={(e) => e.preventDefault()}
+                    >
+                      <div className="cc-brx-opp-lines">
+                        {oppLines.map((ln, idx) => (
+                          <div key={idx} className="cc-brx-opp-line">
+                            <span className="cc-brx-opp-ln">{idx + 1}</span>
+                            <code className="cc-brx-opp-txt">
+                              {ln || ' '}
+                              {oppLive.typing && idx === oppLines.length - 1 && (
+                                <span className="cc-brx-opp-caret" aria-hidden="true" />
+                              )}
+                            </code>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </aside>
 
             {/* Right Column – Code Editor IDE */}
