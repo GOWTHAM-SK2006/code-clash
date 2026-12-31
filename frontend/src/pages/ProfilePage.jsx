@@ -73,6 +73,15 @@ function formatTimer(ms) {
   return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function sanitizeActivityReason(reason) {
+  return String(reason || '')
+    .replace(/\bAI Battle\b/gi, 'Battle')
+    .replace(/AI submission failed/gi, 'Opponent submission failed')
+    .replace(/\bAI Opponent(?:\s*\([^)]*\))?/gi, 'Opponent')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function computeCheckInStreak(transactions, lastCheckIn) {
   const days = new Set();
   const toDayKey = (d) =>
@@ -487,7 +496,7 @@ export default function ProfilePage() {
             {isPositive ? <Check size={15} strokeWidth={2.6} aria-hidden="true" /> : <Minus size={15} strokeWidth={2.6} aria-hidden="true" />}
           </span>
           <div className="cc-prx-act-meta">
-            <strong>{item.reason}</strong>
+            <strong>{sanitizeActivityReason(item.reason)}</strong>
             <time>{formatActivityDate(item.createdAt)}</time>
           </div>
         </div>

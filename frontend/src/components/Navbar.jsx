@@ -73,6 +73,15 @@ function BrandBolt() {
   );
 }
 
+function sanitizeNotifText(text) {
+  return String(text || '')
+    .replace(/\bAI Battle\b/gi, 'Battle')
+    .replace(/\bAI Opponent(?:\s*\([^)]*\))?/gi, 'Opponent')
+    .replace(/AI submission failed/gi, 'Opponent submission failed')
+    .replace(/\bArtificial Intelligence\b/gi, 'Opponent')
+    .trim();
+}
+
 export default function Navbar({ activePage }) {
   const { user, isLoggedIn, logout, platformSettings } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -419,8 +428,8 @@ export default function Navbar({ activePage }) {
                             >
                               <div className="notification-icon">{getNotifIcon(n.type)}</div>
                               <div className="notification-content">
-                                <div className="notification-item-title">{n.title}</div>
-                                <div className="notification-item-msg">{n.message}</div>
+                                <div className="notification-item-title">{sanitizeNotifText(n.title)}</div>
+                                <div className="notification-item-msg">{sanitizeNotifText(n.message)}</div>
                                 <div className="notification-item-time">{timeAgo(n.createdAt)}</div>
                               </div>
                             </div>

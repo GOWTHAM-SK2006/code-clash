@@ -657,7 +657,14 @@ export default function DashboardPage() {
                             {modeStr}
                           </span>
                           <div className="cc-dx-battle-meta">
-                            <strong>vs. {b.opponentName || 'Opponent'}</strong>
+                            <strong>
+                              vs.{' '}
+                              {b.opponentName &&
+                              !/ai opponent|artificial intelligence/i.test(b.opponentName) &&
+                              !/^ai$|^bot$/i.test(b.opponentName.trim())
+                                ? b.opponentName
+                                : 'Opponent'}
+                            </strong>
                             <span>{dateStr}</span>
                           </div>
                         </div>

@@ -26364,7 +26364,7 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
 
 
 /* =====================================================================
-   6-SECOND HUMAN-FIRST MATCHMAKING & AI OPPONENT UI EXTENSIONS
+   MATCHMAKING LAYOUT HELPERS & STATUS STATES
    ===================================================================== */
 
 .cc-b1m-meta-pills {
@@ -26376,36 +26376,6 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   margin-top: 6px;
 }
 
-.cc-b1m-countdown-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.16);
-  border: 1px solid rgba(245, 158, 11, 0.42);
-  font-family: 'JetBrains Mono', monospace;
-}
-
-[data-theme="light"] .cc-b1m-countdown-pill {
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(217, 119, 6, 0.38);
-}
-
-.cc-b1m-status.is-ai-transition {
-  color: #ffb066;
-  font-weight: 700;
-}
-
-[data-theme="light"] .cc-b1m-status.is-ai-transition {
-  color: #c2410c;
-}
-
 .cc-brx-opponent-name-row {
   display: flex;
   align-items: center;
@@ -26413,69 +26383,11 @@ main > .container > .friends-section:nth-of-type(4) { animation-delay: 0.4s; }
   flex-wrap: wrap;
 }
 
-.cc-brx-ai-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: #fff7ed;
-  background: linear-gradient(135deg, #ff7900, #ea580c);
-  box-shadow: 0 2px 8px rgba(255, 121, 0, 0.35);
-}
-
 .cc-brx-role-row {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-}
-
-.cc-brx-ai-diff-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
-}
-
-.cc-brx-ai-diff-pill.is-easy {
-  color: #4ade80;
-  border-color: rgba(74, 222, 128, 0.38);
-  background: rgba(34, 197, 94, 0.14);
-}
-
-.cc-brx-ai-diff-pill.is-medium {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.38);
-  background: rgba(245, 158, 11, 0.14);
-}
-
-.cc-brx-ai-diff-pill.is-hard {
-  color: #f87171;
-  border-color: rgba(248, 113, 113, 0.38);
-  background: rgba(239, 68, 68, 0.14);
-}
-
-[data-theme="light"] .cc-brx-ai-diff-pill.is-easy {
-  color: #15803d;
-}
-
-[data-theme="light"] .cc-brx-ai-diff-pill.is-medium {
-  color: #b45309;
-}
-
-[data-theme="light"] .cc-brx-ai-diff-pill.is-hard {
-  color: #b91c1c;
 }
 
 .cc-brx-coding-status.is-error {
