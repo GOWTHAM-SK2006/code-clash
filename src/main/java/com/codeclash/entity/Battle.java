@@ -48,7 +48,7 @@ public class Battle {
     @Builder.Default
     private Integer timeLimitSeconds = 900;
 
-    @Column(name = "opponent_type", nullable = false, length = 16)
+    @Column(name = "opponent_type", nullable = false, length = 16, columnDefinition = "VARCHAR(16) DEFAULT 'HUMAN'")
     @Builder.Default
     private String opponentType = "HUMAN"; // "HUMAN" or "AI"
 

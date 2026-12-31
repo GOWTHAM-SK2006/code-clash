@@ -40,7 +40,7 @@ public class BattleParticipant {
     @Column
     private Integer teamId; // 1 or 2
 
-    @Column(name = "participant_type", nullable = false, length = 16)
+    @Column(name = "participant_type", nullable = false, length = 16, columnDefinition = "VARCHAR(16) DEFAULT 'HUMAN'")
     @Builder.Default
     private String participantType = "HUMAN"; // "HUMAN" or "AI"
 
