@@ -1,5 +1,6 @@
 package com.codeclash.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import java.time.LocalDateTime;
 
@@ -13,8 +14,10 @@ public class RecentBattleDto {
     private String mode;
     private String problemTitle;
     private String opponentName;
-    private String opponentType; // "HUMAN" or "AI"
-    private String aiDifficulty;
+    @JsonIgnore
+    private String opponentType; // Internal only; never exposed to players
+    @JsonIgnore
+    private String aiDifficulty; // Internal only; never exposed to players
     private String result; // "WON", "LOST", "DRAW", "CANCELLED", "IN_PROGRESS"
     private Integer score;
     private Integer xpEarned;

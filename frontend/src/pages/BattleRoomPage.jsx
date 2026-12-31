@@ -837,8 +837,8 @@ export default function BattleRoomPage() {
       const parts = data.participants || [];
       setBattle(b);
       setParticipants(parts);
-      if (b?.aiStatus) {
-        setAiStatus(b.aiStatus);
+      if (b?.opponentActivity || b?.aiStatus) {
+        setAiStatus(b.opponentActivity || b.aiStatus);
       }
 
       if (user && parts.length) {
@@ -987,8 +987,8 @@ export default function BattleRoomPage() {
     const statusPoll = setInterval(async () => {
       try {
         const data = await api.getBattle(battleId);
-        if (data.battle?.aiStatus) {
-          setAiStatus(data.battle.aiStatus);
+        if (data.battle?.opponentActivity || data.battle?.aiStatus) {
+          setAiStatus(data.battle.opponentActivity || data.battle.aiStatus);
         }
         if (data.battle?.status === 'FINISHED' || data.battle?.status === 'CANCELLED') {
           showResult(data.battle);
@@ -1015,8 +1015,8 @@ export default function BattleRoomPage() {
       onConnect: () => {
         client.subscribe(`/topic/battle/${battleId}/status`, (msg) => {
           const data = JSON.parse(msg.body);
-          if (data.aiStatus) {
-            setAiStatus(data.aiStatus);
+          if (data.opponentActivity || data.aiStatus) {
+            setAiStatus(data.opponentActivity || data.aiStatus);
           }
           if (data.status === 'FINISHED' || data.status === 'CANCELLED') {
             showResult(data);
@@ -1233,14 +1233,10 @@ export default function BattleRoomPage() {
   }, [oppLive.code, oppViewOpen]);
 
   const p1Name = p1?.user?.displayName || p1?.user?.username || 'Player 1';
-  const isAiBattle =
-    battle?.opponentType === 'AI' || p2?.participantType === 'AI' || (Boolean(p2) && !p2?.user);
-  const p2Name = sanitizeOpponentName(
-    isAiBattle ? p2?.aiName : p2?.user?.displayName || p2?.user?.username
-  );
-  const currentAiStatus = oppLive.phase || aiStatus || battle?.aiStatus || 'ANALYZING_PROBLEM';
-  const opponentStatusText = formatOpponentStatus(currentAiStatus);
-  const isStatusError = String(currentAiStatus).toUpperCase() === 'FAILED';
+  const p2Name = sanitizeOpponentName(p2?.user?.displayName || p2?.user?.username);
+  const currentActivity = oppLive.phase || aiStatus || battle?.opponentActivity || '';
+  const opponentStatusText = currentActivity ? formatOpponentStatus(currentActivity) : 'Coding...';
+  const isStatusError = String(currentActivity).toUpperCase() === 'FAILED';
   const oppLines = oppLive.code ? oppLive.code.split('\n') : [];
   const currentTc = testcases[selectedTcIndex] || { input: '', expected: '' };
   const sampleCases = testcases.map((tc, idx) => ({ ...tc, idx })).filter((tc) => tc.sample !== false);
@@ -1354,7 +1350,7 @@ export default function BattleRoomPage() {
                         </span>
                       </div>
                       <span className={`cc-brx-coding-status ${isStatusError ? 'is-error' : ''}`}>
-                        <i aria-hidden="true" /> {isAiBattle ? opponentStatusText : 'Coding...'}
+                        <i aria-hidden="true" /> {opponentStatusText}
                       </span>
                     </div>
                   </div>

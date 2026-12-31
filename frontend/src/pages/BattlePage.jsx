@@ -480,7 +480,7 @@ export default function BattlePage() {
     pollErrorCountRef.current = 0;
     searchInFlightRef.current = false;
     setDeadlineEpochMs(null);
-    setMmState(data.opponentType === 'AI' ? 'AI_MATCH_CREATED' : 'HUMAN_MATCH_CREATED');
+    setMmState('MATCH_CREATED');
     setMatchedData(data);
     setMatchStage('preparing');
     setMatchCountdown(4);
@@ -562,12 +562,20 @@ export default function BattlePage() {
     const onMatchmakingEvent = (ev) => {
       const data = ev?.detail;
       if (!data) return;
-      if (data.event === 'HUMAN_OPPONENT_FOUND') {
+      if (data.event === 'HUMAN_OPPONENT_FOUND' || data.event === 'OPPONENT_FOUND') {
         setMmState('HUMAN_MATCH_FOUND');
         setWaitingText('Opponent found! Preparing battle...');
-      } else if (data.event === 'HUMAN_MATCH_CREATED' || data.event === 'AI_MATCH_CREATED') {
+      } else if (
+        data.event === 'HUMAN_MATCH_CREATED' ||
+        data.event === 'AI_MATCH_CREATED' ||
+        data.event === 'MATCH_CREATED'
+      ) {
         handleMatch(data);
-      } else if (data.event === 'HUMAN_SEARCH_EXPIRED' || data.event === 'AI_MATCHMAKING_STARTED') {
+      } else if (
+        data.event === 'HUMAN_SEARCH_EXPIRED' ||
+        data.event === 'AI_MATCHMAKING_STARTED' ||
+        data.event === 'SEARCH_EXPANDED'
+      ) {
         setMmState('AI_MATCHMAKING');
         setCountdownSec(0);
         setWaitingText('CONNECTING TO AN AVAILABLE OPPONENT...');

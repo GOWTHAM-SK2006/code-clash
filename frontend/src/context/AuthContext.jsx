@@ -95,7 +95,9 @@ export function AuthProvider({ children }) {
               const onBattlePage = window.location.pathname.toLowerCase().startsWith('/battle');
               if (
                 !onBattlePage &&
-                (data.event === 'HUMAN_MATCH_CREATED' || data.event === 'AI_MATCH_CREATED') &&
+                (data.event === 'HUMAN_MATCH_CREATED' ||
+                  data.event === 'AI_MATCH_CREATED' ||
+                  data.event === 'MATCH_CREATED') &&
                 data.battleId
               ) {
                 navigate(`/battle-room?battleId=${data.battleId}`);

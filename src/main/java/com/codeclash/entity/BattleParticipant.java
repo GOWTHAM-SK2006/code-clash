@@ -50,6 +50,12 @@ public class BattleParticipant {
     @Column(name = "ai_difficulty", length = 20)
     private String aiDifficulty;
 
+    @Column(name = "ai_user_id")
+    private Long aiUserId;
+
+    @Column(name = "ai_avatar_url", columnDefinition = "TEXT")
+    private String aiAvatarUrl;
+
     public boolean isAi() {
         return "AI".equalsIgnoreCase(participantType) || user == null;
     }

@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 public class AdminPanelService {
 
     private final UserRepository userRepository;
+    private final AiUserRepository aiUserRepository;
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
     private final BattleRepository battleRepository;
@@ -889,6 +890,7 @@ public class AdminPanelService {
             row.put("email", StringUtil.safe(u.getEmail()));
             row.put("displayName", safeName(u));
             row.put("role", StringUtil.safe(u.getRole()));
+            row.put("accountType", "HUMAN");
             row.put("banned", "BANNED".equalsIgnoreCase(StringUtil.safe(u.getRole())));
             row.put("mobileNumber", StringUtil.safe(u.getMobileNumber()));
             row.put("coins", u.getCoins() == null ? 0 : u.getCoins());
@@ -896,6 +898,294 @@ public class AdminPanelService {
             row.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt().toString() : "");
             return row;
         }).collect(Collectors.toList());
+    }
+
+    // ==================== ADMIN-ONLY AI USERS MANAGEMENT ====================
+
+    public List<Map<String, Object>> getAiUsers() {
+        List<AiUser> list = aiUserRepository.findAll().stream()
+                .sorted(Comparator.comparing(AiUser::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toList());
+
+        List<Map<String, Object>> out = new ArrayList<>(list.size());
+        for (AiUser ai : list) {
+            out.add(buildAiUserSummary(ai));
+        }
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> createAiUser(Map<String, Object> body) {
+        if (body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid AI user payload");
+        }
+        String displayName = StringUtil.safe(body.get("displayName")).trim();
+        String username = StringUtil.safe(body.get("username")).trim();
+        String difficulty = normalizeAiDifficulty(StringUtil.safe(body.get("difficulty")));
+        String description = StringUtil.safe(body.get("description")).trim();
+        String avatarUrl = validateAvatarUrl(StringUtil.safe(body.get("avatarUrl")).trim());
+        boolean active = body.get("active") == null || parseBooleanFlexible(body.get("active"), true);
+
+        validateAiProfileFields(displayName, username, null);
+
+        AiUser ai = AiUser.builder()
+                .displayName(displayName)
+                .username(username)
+                .difficulty(difficulty)
+                .description(description.isEmpty() ? null : description)
+                .avatarUrl(avatarUrl)
+                .active(active)
+                .accountType("AI")
+                .build();
+        ai = aiUserRepository.save(ai);
+        return buildAiUserSummary(ai);
+    }
+
+    @Transactional
+    public Map<String, Object> updateAiUser(Long id, Map<String, Object> body) {
+        AiUser ai = aiUserRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "AI user not found"));
+        if (body == null) {
+            return buildAiUserSummary(ai);
+        }
+
+        String nextDisplay = body.containsKey("displayName")
+                ? StringUtil.safe(body.get("displayName")).trim()
+                : ai.getDisplayName();
+        String nextUsername = body.containsKey("username")
+                ? StringUtil.safe(body.get("username")).trim()
+                : ai.getUsername();
+
+        validateAiProfileFields(nextDisplay, nextUsername, ai.getId());
+        ai.setDisplayName(nextDisplay);
+        ai.setUsername(nextUsername);
+
+        if (body.containsKey("difficulty")) {
+            ai.setDifficulty(normalizeAiDifficulty(StringUtil.safe(body.get("difficulty"))));
+        }
+        if (body.containsKey("description")) {
+            String desc = StringUtil.safe(body.get("description")).trim();
+            ai.setDescription(desc.isEmpty() ? null : desc);
+        }
+        if (body.containsKey("avatarUrl")) {
+            ai.setAvatarUrl(validateAvatarUrl(StringUtil.safe(body.get("avatarUrl")).trim()));
+        }
+        if (body.containsKey("active")) {
+            ai.setActive(parseBooleanFlexible(body.get("active"), Boolean.TRUE.equals(ai.getActive())));
+        }
+
+        ai = aiUserRepository.save(ai);
+        return buildAiUserSummary(ai);
+    }
+
+    @Transactional
+    public Map<String, Object> setAiUserStatus(Long id, boolean active) {
+        AiUser ai = aiUserRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "AI user not found"));
+        ai.setActive(active);
+        ai = aiUserRepository.save(ai);
+        return buildAiUserSummary(ai);
+    }
+
+    @Transactional
+    public void deleteAiUser(Long id) {
+        if (!aiUserRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "AI user not found");
+        }
+        // Preserve historical battle records while detaching the deleted profile ID
+        battleParticipantRepository.clearAiUserId(id);
+        aiUserRepository.deleteById(id);
+    }
+
+    public Map<String, Object> getAiUserHistory(Long id) {
+        AiUser ai = aiUserRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "AI user not found"));
+
+        List<BattleParticipant> participations = battleParticipantRepository.findByAiUserId(id);
+        List<BattleParticipant> valid = participations.stream()
+                .filter(bp -> bp.getBattle() != null)
+                .sorted((a, b) -> {
+                    LocalDateTime d1 = a.getBattle().getStartedAt() != null ? a.getBattle().getStartedAt() : LocalDateTime.MIN;
+                    LocalDateTime d2 = b.getBattle().getStartedAt() != null ? b.getBattle().getStartedAt() : LocalDateTime.MIN;
+                    return d2.compareTo(d1);
+                })
+                .collect(Collectors.toList());
+
+        Map<Long, List<BattleParticipant>> partsByBattle = valid.isEmpty()
+                ? Map.of()
+                : battleParticipantRepository.findByBattleIdInWithUser(
+                        valid.stream().map(bp -> bp.getBattle().getId()).distinct().collect(Collectors.toList()))
+                        .stream().collect(Collectors.groupingBy(bp -> bp.getBattle().getId()));
+
+        List<Map<String, Object>> historyRows = new ArrayList<>();
+        long battlesPlayed = 0;
+        long wins = 0;
+        long losses = 0;
+        long draws = 0;
+
+        for (BattleParticipant bp : valid) {
+            Battle b = bp.getBattle();
+            boolean finished = "FINISHED".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus());
+            boolean cancelled = "CANCELLED".equalsIgnoreCase(b.getStatus());
+
+            String result;
+            if (cancelled) {
+                result = "CANCELLED";
+            } else if (!finished) {
+                result = "IN_PROGRESS";
+            } else {
+                battlesPlayed++;
+                if (bp.getTeamId() != null && bp.getTeamId().equals(b.getWinningTeamId())) {
+                    wins++;
+                    result = "WON";
+                } else if (b.getWinnerId() == null && b.getWinningTeamId() == null) {
+                    draws++;
+                    result = "DRAW";
+                } else {
+                    losses++;
+                    result = "LOST";
+                }
+            }
+
+            List<BattleParticipant> allInBattle = partsByBattle.getOrDefault(b.getId(), List.of());
+            String opponentName = allInBattle.stream()
+                    .filter(p -> !p.isAi() && p.getUser() != null)
+                    .map(p -> safeName(p.getUser()))
+                    .findFirst()
+                    .orElse("Player");
+
+            long durationSec = (b.getStartedAt() != null && b.getEndedAt() != null)
+                    ? Math.max(0, ChronoUnit.SECONDS.between(b.getStartedAt(), b.getEndedAt()))
+                    : 0;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("battleId", b.getId());
+            row.put("opponent", opponentName);
+            row.put("problem", b.getProblem() != null ? b.getProblem().getTitle() : "-");
+            row.put("difficulty", b.getAiDifficulty() != null ? b.getAiDifficulty()
+                    : (b.getProblem() != null ? b.getProblem().getDifficulty() : ai.getDifficulty()));
+            row.put("result", result);
+            row.put("durationSec", durationSec);
+            row.put("date", b.getStartedAt() != null ? b.getStartedAt().toString() : "");
+            historyRows.add(row);
+        }
+
+        int winRate = battlesPlayed > 0 ? (int) Math.round((wins * 100.0) / battlesPlayed) : 0;
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("aiUser", buildAiUserSummary(ai));
+        out.put("stats", Map.of(
+                "battlesPlayed", battlesPlayed,
+                "wins", wins,
+                "losses", losses,
+                "draws", draws,
+                "winRate", winRate
+        ));
+        out.put("history", historyRows);
+        return out;
+    }
+
+    private Map<String, Object> buildAiUserSummary(AiUser ai) {
+        List<BattleParticipant> participations = battleParticipantRepository.findByAiUserId(ai.getId());
+        long battlesPlayed = 0;
+        long wins = 0;
+        long losses = 0;
+        long draws = 0;
+        for (BattleParticipant bp : participations) {
+            Battle b = bp.getBattle();
+            if (b == null) continue;
+            if (!"FINISHED".equalsIgnoreCase(b.getStatus()) && !"COMPLETED".equalsIgnoreCase(b.getStatus())) continue;
+            battlesPlayed++;
+            if (bp.getTeamId() != null && bp.getTeamId().equals(b.getWinningTeamId())) {
+                wins++;
+            } else if (b.getWinnerId() == null && b.getWinningTeamId() == null) {
+                draws++;
+            } else {
+                losses++;
+            }
+        }
+        int winRate = battlesPlayed > 0 ? (int) Math.round((wins * 100.0) / battlesPlayed) : 0;
+
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", ai.getId());
+        row.put("displayName", ai.getDisplayName());
+        row.put("username", ai.getUsername());
+        row.put("avatarUrl", ai.getAvatarUrl() != null ? ai.getAvatarUrl() : "");
+        row.put("description", ai.getDescription() != null ? ai.getDescription() : "");
+        row.put("difficulty", ai.getDifficulty());
+        row.put("active", Boolean.TRUE.equals(ai.getActive()));
+        row.put("accountType", "AI");
+        row.put("battlesPlayed", battlesPlayed);
+        row.put("wins", wins);
+        row.put("losses", losses);
+        row.put("draws", draws);
+        row.put("winRate", winRate);
+        row.put("createdAt", ai.getCreatedAt() != null ? ai.getCreatedAt().toString() : "");
+        row.put("updatedAt", ai.getUpdatedAt() != null ? ai.getUpdatedAt().toString() : "");
+        return row;
+    }
+
+    private void validateAiProfileFields(String displayName, String username, Long existingId) {
+        if (displayName == null || displayName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Display name is required");
+        }
+        if (displayName.length() > 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Display name cannot exceed 60 characters");
+        }
+        if (username == null || username.length() < 3 || username.length() > 50 || !username.matches("^[a-zA-Z0-9_.-]+$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be 3-50 characters (letters, numbers, _, ., -)");
+        }
+        if (AiOpponentPersona.isPlaceholderOrAiLabel(username) || AiOpponentPersona.isPlaceholderOrAiLabel(displayName)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a natural competitor name without AI/Bot labels");
+        }
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already used by a registered user");
+        }
+        aiUserRepository.findByUsernameIgnoreCase(username).ifPresent(found -> {
+            if (existingId == null || !found.getId().equals(existingId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "AI username already exists");
+            }
+        });
+    }
+
+    private String normalizeAiDifficulty(String raw) {
+        if (raw == null || raw.isBlank()) return "Easy";
+        return switch (raw.trim().toLowerCase()) {
+            case "medium" -> "Medium";
+            case "hard" -> "Hard";
+            case "easy" -> "Easy";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Difficulty must be Easy, Medium, or Hard");
+        };
+    }
+
+    private String validateAvatarUrl(String avatar) {
+        if (avatar == null || avatar.isBlank()) {
+            return null;
+        }
+        if (avatar.startsWith("https://") || avatar.startsWith("http://") || avatar.startsWith("/")) {
+            if (avatar.length() > 500) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Avatar URL is too long");
+            }
+            return avatar;
+        }
+        boolean validDataUri = avatar.startsWith("data:image/png;base64,")
+                || avatar.startsWith("data:image/jpeg;base64,")
+                || avatar.startsWith("data:image/jpg;base64,")
+                || avatar.startsWith("data:image/webp;base64,")
+                || avatar.startsWith("data:image/gif;base64,");
+        if (!validDataUri || avatar.length() > 750_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Avatar must be PNG, JPG, WEBP, or GIF under 500KB");
+        }
+        return avatar;
+    }
+
+    private boolean parseBooleanFlexible(Object value, boolean fallback) {
+        if (value == null) return fallback;
+        if (value instanceof Boolean b) return b;
+        String s = String.valueOf(value).trim().toLowerCase();
+        if ("true".equals(s) || "1".equals(s) || "active".equals(s)) return true;
+        if ("false".equals(s) || "0".equals(s) || "inactive".equals(s)) return false;
+        return fallback;
     }
 
     public User setUserBan(Long userId, boolean banned) {
@@ -1128,6 +1418,9 @@ public class AdminPanelService {
         if (p == null) return "-";
         if (p.isAi()) {
             String diff = p.getAiDifficulty() != null ? p.getAiDifficulty() : "Easy";
+            if (!AiOpponentPersona.isPlaceholderOrAiLabel(p.getAiName())) {
+                return "AI Opponent • " + p.getAiName().trim() + " (" + diff + ")";
+            }
             return "AI Opponent (" + diff + ")";
         }
         return safeName(p.getUser());

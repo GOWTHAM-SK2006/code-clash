@@ -133,6 +133,57 @@ public class AdminController {
         return adminPanelService.getUsers();
     }
 
+    @GetMapping("/ai-users")
+    public List<Map<String, Object>> aiUsers(@RequestHeader("X-Admin-Session") String token) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.getAiUsers();
+    }
+
+    @PostMapping("/ai-users")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> createAiUser(
+            @RequestHeader("X-Admin-Session") String token,
+            @RequestBody Map<String, Object> body) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.createAiUser(body);
+    }
+
+    @PutMapping("/ai-users/{id}")
+    public Map<String, Object> updateAiUser(
+            @RequestHeader("X-Admin-Session") String token,
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.updateAiUser(id, body);
+    }
+
+    @PatchMapping("/ai-users/{id}/status")
+    public Map<String, Object> setAiUserStatus(
+            @RequestHeader("X-Admin-Session") String token,
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body) {
+        adminPanelService.verifyAdminSession(token);
+        boolean active = Boolean.parseBoolean(String.valueOf(body.getOrDefault("active", "true")));
+        return adminPanelService.setAiUserStatus(id, active);
+    }
+
+    @DeleteMapping("/ai-users/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAiUser(
+            @RequestHeader("X-Admin-Session") String token,
+            @PathVariable Long id) {
+        adminPanelService.verifyAdminSession(token);
+        adminPanelService.deleteAiUser(id);
+    }
+
+    @GetMapping("/ai-users/{id}/history")
+    public Map<String, Object> aiUserHistory(
+            @RequestHeader("X-Admin-Session") String token,
+            @PathVariable Long id) {
+        adminPanelService.verifyAdminSession(token);
+        return adminPanelService.getAiUserHistory(id);
+    }
+
     @GetMapping("/users/{id}/details")
     public Map<String, Object> userDetails(@RequestHeader("X-Admin-Session") String token,
             @PathVariable Long id) {

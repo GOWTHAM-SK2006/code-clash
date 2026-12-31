@@ -28235,3 +28235,87 @@ textarea.cc-adm-input {
   .cc-adm-kpi-row { grid-template-columns: 1fr; }
   .cc-adm-live-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* AI Users Management (Admin-only) */
+.cc-adm-ai-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(255, 121, 0, 0.16);
+  color: #ea580c;
+  vertical-align: middle;
+}
+
+.cc-adm-av-img-wrap {
+  overflow: hidden;
+}
+
+.cc-adm-ai-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cc-adm-ai-avatar-preview {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 121, 0, 0.45);
+}
+
+.cc-adm-ai-avatar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cc-adm-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cc-adm-modal-wide {
+  max-width: 720px;
+}
+
+.cc-adm-ai-stats-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cc-adm-ai-stats-4 > div {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(129, 72, 232, 0.08);
+  text-align: center;
+}
+
+.cc-adm-ai-stats-4 small {
+  display: block;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.cc-adm-ai-stats-4 strong {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+@media (max-width: 640px) {
+  .cc-adm-ai-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

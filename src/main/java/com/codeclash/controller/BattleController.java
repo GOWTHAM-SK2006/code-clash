@@ -56,14 +56,17 @@ public class BattleController {
                     String opponentType = battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN";
                     var participants = battleService.getBattleParticipants(battle.getId());
                     String opponentName = "Opponent";
+                    String opponentAvatarUrl = null;
                     if ("AI".equalsIgnoreCase(opponentType)) {
                         opponentName = com.codeclash.service.AiOpponentPersona.resolveDisplayName(battle, participants);
+                        opponentAvatarUrl = com.codeclash.service.AiOpponentPersona.resolveAvatarUrl(participants);
                     } else {
                         for (var p : participants) {
                             if (p.getUser() != null && !p.getUser().getUsername().equals(username)) {
                                 opponentName = p.getUser().getDisplayName() != null
                                         ? p.getUser().getDisplayName()
                                         : p.getUser().getUsername();
+                                opponentAvatarUrl = p.getUser().getAvatarUrl();
                                 break;
                             }
                         }
@@ -71,10 +74,9 @@ public class BattleController {
                     java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
                     body.put("status", "matched");
                     body.put("battleId", battle.getId());
-                    body.put("opponentType", opponentType);
                     body.put("opponentName", opponentName);
-                    if (battle.getAiDifficulty() != null) {
-                        body.put("aiDifficulty", battle.getAiDifficulty());
+                    if (opponentAvatarUrl != null) {
+                        body.put("opponentAvatarUrl", opponentAvatarUrl);
                     }
                     body.put("difficulty", battle.getProblem() != null ? battle.getProblem().getDifficulty() : "Easy");
                     body.put("problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Unknown");
@@ -179,17 +181,62 @@ public class BattleController {
     public ResponseEntity<?> getBattle(@PathVariable Long id) {
         var battle = battleService.getBattle(id);
         var participants = battleService.getBattleParticipants(id);
-        if ("AI".equalsIgnoreCase(battle.getOpponentType())) {
-            String displayName = com.codeclash.service.AiOpponentPersona.resolveDisplayName(battle, participants);
-            for (var p : participants) {
-                if (p.isAi()) {
-                    p.setAiName(displayName);
-                }
-            }
+        boolean isInternalAi = "AI".equalsIgnoreCase(battle.getOpponentType());
+        String resolvedAiName = isInternalAi
+                ? com.codeclash.service.AiOpponentPersona.resolveDisplayName(battle, participants)
+                : null;
+        String resolvedAiAvatar = isInternalAi
+                ? com.codeclash.service.AiOpponentPersona.resolveAvatarUrl(participants)
+                : null;
+
+        // Sanitize battle response so players never receive internal AI account/type fields
+        java.util.Map<String, Object> safeBattle = new java.util.LinkedHashMap<>();
+        safeBattle.put("id", battle.getId());
+        safeBattle.put("problem", battle.getProblem());
+        safeBattle.put("status", battle.getStatus());
+        safeBattle.put("mode", battle.getMode());
+        safeBattle.put("winnerId", battle.getWinnerId());
+        safeBattle.put("winningTeamId", battle.getWinningTeamId());
+        safeBattle.put("startedAt", battle.getStartedAt());
+        safeBattle.put("endedAt", battle.getEndedAt());
+        safeBattle.put("timeLimitSeconds", battle.getTimeLimitSeconds());
+        if (isInternalAi && battle.getAiStatus() != null && !battle.getAiStatus().isBlank()) {
+            safeBattle.put("opponentActivity", battle.getAiStatus());
         }
+
+        java.util.List<java.util.Map<String, Object>> safeParticipants = new java.util.ArrayList<>();
+        for (var p : participants) {
+            java.util.Map<String, Object> sp = new java.util.LinkedHashMap<>();
+            sp.put("id", p.getId());
+            sp.put("teamId", p.getTeamId());
+            sp.put("submittedAt", p.getSubmittedAt());
+            sp.put("isCorrect", p.getIsCorrect());
+            if (p.isAi()) {
+                java.util.Map<String, Object> safeUser = new java.util.LinkedHashMap<>();
+                safeUser.put("id", p.getId() != null ? -p.getId() : -1L);
+                safeUser.put("username", resolvedAiName != null ? resolvedAiName : "Opponent");
+                safeUser.put("displayName", resolvedAiName != null ? resolvedAiName : "Opponent");
+                if (resolvedAiAvatar != null) {
+                    safeUser.put("avatarUrl", resolvedAiAvatar);
+                }
+                sp.put("user", safeUser);
+            } else if (p.getUser() != null) {
+                var u = p.getUser();
+                java.util.Map<String, Object> safeUser = new java.util.LinkedHashMap<>();
+                safeUser.put("id", u.getId());
+                safeUser.put("username", u.getUsername());
+                safeUser.put("displayName", u.getDisplayName());
+                if (u.getAvatarUrl() != null) {
+                    safeUser.put("avatarUrl", u.getAvatarUrl());
+                }
+                sp.put("user", safeUser);
+            }
+            safeParticipants.add(sp);
+        }
+
         return ResponseEntity.ok(Map.of(
-                "battle", battle,
-                "participants", participants,
+                "battle", safeBattle,
+                "participants", safeParticipants,
                 "remainingSeconds", battleService.getBattleRemainingSeconds(battle)));
     }
 

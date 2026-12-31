@@ -100,5 +100,16 @@ public final class AiOpponentPersona {
         }
         return pickName(seed, avoid);
     }
+
+    public static String resolveAvatarUrl(List<BattleParticipant> participants) {
+        if (participants != null) {
+            for (BattleParticipant p : participants) {
+                if (p != null && p.isAi() && p.getAiAvatarUrl() != null && !p.getAiAvatarUrl().isBlank()) {
+                    return p.getAiAvatarUrl().trim();
+                }
+            }
+        }
+        return null;
+    }
 }
 

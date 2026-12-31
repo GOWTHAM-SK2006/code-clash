@@ -7,6 +7,7 @@ import {
   Ban,
   BarChart3,
   Bell,
+  Bot,
   Calendar,
   CalendarDays,
   ChevronDown,
@@ -176,6 +177,21 @@ export default function AdminDashboardPage() {
   const [problems, setProblems] = useState([]);
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState('');
+  const [aiUsers, setAiUsers] = useState([]);
+  const [aiSearch, setAiSearch] = useState('');
+  const [aiDiffFilter, setAiDiffFilter] = useState('');
+  const [aiStatusFilter, setAiStatusFilter] = useState('');
+  const [aiModal, setAiModal] = useState(null); // { mode: 'create' | 'edit', id?: number }
+  const [aiForm, setAiForm] = useState({
+    displayName: '',
+    username: '',
+    avatarUrl: '',
+    description: '',
+    difficulty: 'Medium',
+    active: true,
+  });
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiHistoryModal, setAiHistoryModal] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [events, setEvents] = useState([]);
   const [submissions, setSubmissions] = useState([]);
@@ -274,6 +290,9 @@ export default function AdminDashboardPage() {
         } else if (sec === 'users' || sec === 'bans') {
           const list = await adminRequest('/users');
           setUsers(Array.isArray(list) ? list : []);
+        } else if (sec === 'ai-users') {
+          const list = await adminRequest('/ai-users');
+          setAiUsers(Array.isArray(list) ? list : []);
         } else if (sec === 'leaderboard') {
           const list = await adminRequest('/leaderboard');
           setLeaderboard(Array.isArray(list) ? list : []);
@@ -764,6 +783,15 @@ export default function AdminDashboardPage() {
               <span>Users</span>
             </button>
 
+            <button
+              type="button"
+              className={`cc-adm-nav-item ${section === 'ai-users' ? 'is-active' : ''}`}
+              onClick={() => goSection('ai-users')}
+            >
+              <Bot size={18} />
+              <span>AI Users</span>
+            </button>
+
             <div className="cc-adm-nav-group">
               <button
                 type="button"
@@ -1247,6 +1275,217 @@ export default function AdminDashboardPage() {
               <div className="loading-spinner" />
               <span>Loading data...</span>
             </div>
+          ) : section === 'ai-users' ? (
+            <section className="cc-adm-card">
+              <div className="cc-adm-card-head is-wrap">
+                <h2>
+                  <Bot size={19} className="is-orange" /> AI Users ({aiUsers.length})
+                </h2>
+                <div className="cc-adm-filter-bar">
+                  <input
+                    type="text"
+                    className="cc-adm-input"
+                    placeholder="Search AI name or @username..."
+                    value={aiSearch}
+                    onChange={(e) => setAiSearch(e.target.value)}
+                  />
+                  <select
+                    className="cc-adm-input is-sm"
+                    value={aiDiffFilter}
+                    onChange={(e) => setAiDiffFilter(e.target.value)}
+                  >
+                    <option value="">All Levels</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                  <select
+                    className="cc-adm-input is-sm"
+                    value={aiStatusFilter}
+                    onChange={(e) => setAiStatusFilter(e.target.value)}
+                  >
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="cc-adm-btn-primary"
+                    onClick={() => {
+                      setAiForm({
+                        displayName: '',
+                        username: '',
+                        avatarUrl: '',
+                        description: '',
+                        difficulty: 'Medium',
+                        active: true,
+                      });
+                      setAiModal({ mode: 'create' });
+                    }}
+                  >
+                    <Plus size={15} /> Create AI User
+                  </button>
+                </div>
+              </div>
+
+              {(() => {
+                const q = aiSearch.trim().toLowerCase();
+                const filteredAi = aiUsers.filter((a) => {
+                  const matchText =
+                    !q ||
+                    String(a.displayName || '').toLowerCase().includes(q) ||
+                    String(a.username || '').toLowerCase().includes(q);
+                  const matchDiff =
+                    !aiDiffFilter || String(a.difficulty || '').toLowerCase() === aiDiffFilter.toLowerCase();
+                  const matchStatus =
+                    !aiStatusFilter ||
+                    (aiStatusFilter === 'active' ? a.active === true : a.active === false);
+                  return matchText && matchDiff && matchStatus;
+                });
+
+                if (filteredAi.length === 0) {
+                  return (
+                    <div className="cc-adm-empty">
+                      <Bot size={28} />
+                      <span>
+                        {aiUsers.length === 0
+                          ? 'No AI competitors configured yet. Create one to populate fallback matchmaking!'
+                          : 'No AI users match your filters.'}
+                      </span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="cc-adm-table-wrap">
+                    <table className="cc-adm-table">
+                      <thead>
+                        <tr>
+                          <th>Profile</th>
+                          <th>Username</th>
+                          <th>Difficulty</th>
+                          <th>Status</th>
+                          <th>Battles</th>
+                          <th>Wins</th>
+                          <th>Losses</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredAi.map((a) => (
+                          <tr key={a.id}>
+                            <td>
+                              <div className="cc-adm-user-cell">
+                                <span
+                                  className="cc-adm-mini-av cc-adm-av-img-wrap"
+                                  style={{ background: avatarColor(a.username) }}
+                                >
+                                  {a.avatarUrl ? (
+                                    <img src={a.avatarUrl} alt={a.displayName} className="cc-avatar-img" />
+                                  ) : (
+                                    String(a.displayName || a.username || 'A').charAt(0).toUpperCase()
+                                  )}
+                                </span>
+                                <div>
+                                  <strong>
+                                    {a.displayName}{' '}
+                                    <span className="cc-adm-ai-tag" title="Internal admin-only identifier">
+                                      AI
+                                    </span>
+                                  </strong>
+                                  {a.description && <small>{a.description}</small>}
+                                </div>
+                              </div>
+                            </td>
+                            <td>@{a.username}</td>
+                            <td>{renderDifficultyPill(a.difficulty)}</td>
+                            <td>
+                              <span className={`cc-adm-status-chip ${a.active ? 'is-ok' : 'is-err'}`}>
+                                {a.active ? 'Active' : 'Inactive'}
+                              </span>
+                            </td>
+                            <td>{a.battlesPlayed ?? 0}</td>
+                            <td>{a.wins ?? 0}</td>
+                            <td>{a.losses ?? 0}</td>
+                            <td>
+                              <div className="cc-adm-row-actions">
+                                <button
+                                  type="button"
+                                  className="cc-adm-btn-ghost"
+                                  onClick={async () => {
+                                    setAiHistoryModal({ loading: true });
+                                    try {
+                                      const data = await adminRequest(`/ai-users/${a.id}/history`);
+                                      setAiHistoryModal({ loading: false, data });
+                                    } catch (err) {
+                                      setAiHistoryModal(null);
+                                      showToast(err.message, 'error');
+                                    }
+                                  }}
+                                >
+                                  History
+                                </button>
+                                <button
+                                  type="button"
+                                  className="cc-adm-btn-ghost"
+                                  onClick={() => {
+                                    setAiForm({
+                                      displayName: a.displayName || '',
+                                      username: a.username || '',
+                                      avatarUrl: a.avatarUrl || '',
+                                      description: a.description || '',
+                                      difficulty: a.difficulty || 'Easy',
+                                      active: a.active !== false,
+                                    });
+                                    setAiModal({ mode: 'edit', id: a.id });
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className={a.active ? 'cc-adm-btn-ghost' : 'cc-adm-btn-ok'}
+                                  onClick={async () => {
+                                    try {
+                                      await adminRequest(`/ai-users/${a.id}/status`, {
+                                        method: 'PATCH',
+                                        body: JSON.stringify({ active: !a.active }),
+                                      });
+                                      showToast(`${a.displayName} ${!a.active ? 'activated' : 'deactivated'}`);
+                                      loadSection('ai-users');
+                                    } catch (err) {
+                                      showToast(err.message, 'error');
+                                    }
+                                  }}
+                                >
+                                  {a.active ? 'Deactivate' : 'Activate'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="cc-adm-btn-danger"
+                                  onClick={async () => {
+                                    if (!window.confirm(`Delete AI competitor "${a.displayName}" (@${a.username})? Past battle records are preserved.`)) return;
+                                    try {
+                                      await adminRequest(`/ai-users/${a.id}`, { method: 'DELETE' });
+                                      showToast('AI user deleted');
+                                      loadSection('ai-users');
+                                    } catch (err) {
+                                      showToast(err.message, 'error');
+                                    }
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </section>
           ) : section === 'users' ? (
             <section className="cc-adm-card">
               <div className="cc-adm-card-head is-wrap">
@@ -2318,6 +2557,240 @@ export default function AdminDashboardPage() {
                   <div><small>Coins</small><strong>{userModal.data.user?.coins}</strong></div>
                   <div><small>Human Win Rate</small><strong>{userModal.data.stats?.winRate}</strong></div>
                 </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit AI User Modal */}
+      {aiModal && (
+        <div className="cc-adm-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setAiModal(null)}>
+          <form
+            className="cc-adm-modal"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setAiSaving(true);
+              try {
+                if (aiModal.mode === 'edit') {
+                  await adminRequest(`/ai-users/${aiModal.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(aiForm),
+                  });
+                  showToast('AI user updated');
+                } else {
+                  await adminRequest('/ai-users', {
+                    method: 'POST',
+                    body: JSON.stringify(aiForm),
+                  });
+                  showToast('AI user created');
+                }
+                setAiModal(null);
+                loadSection('ai-users');
+              } catch (err) {
+                showToast(err.message, 'error');
+              } finally {
+                setAiSaving(false);
+              }
+            }}
+          >
+            <div className="cc-adm-modal-head">
+              <h3>{aiModal.mode === 'edit' ? 'Edit AI User' : 'Create AI User'}</h3>
+              <button type="button" className="cc-adm-modal-close" onClick={() => setAiModal(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="cc-adm-modal-body cc-adm-stack">
+              <div className="cc-adm-ai-avatar-row">
+                <span
+                  className="cc-adm-ai-avatar-preview"
+                  style={{ background: avatarColor(aiForm.username || aiForm.displayName || 'A') }}
+                >
+                  {aiForm.avatarUrl ? (
+                    <img src={aiForm.avatarUrl} alt="Avatar preview" className="cc-avatar-img" />
+                  ) : (
+                    String(aiForm.displayName || aiForm.username || 'A').charAt(0).toUpperCase()
+                  )}
+                </span>
+                <div className="cc-adm-ai-avatar-controls">
+                  <label className="cc-adm-btn-ghost cc-adm-upload-btn">
+                    Upload Avatar
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      hidden
+                      onChange={(ev) => {
+                        const file = ev.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 500 * 1024) {
+                          showToast('Image must be under 500KB', 'error');
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => setAiForm((f) => ({ ...f, avatarUrl: String(reader.result || '') }));
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  {aiForm.avatarUrl && (
+                    <button
+                      type="button"
+                      className="cc-adm-btn-danger"
+                      onClick={() => setAiForm((f) => ({ ...f, avatarUrl: '' }))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="cc-adm-form-grid-2">
+                <label>
+                  <span>Display Name</span>
+                  <input
+                    required
+                    maxLength={60}
+                    className="cc-adm-input"
+                    placeholder="Arjun Kumar"
+                    value={aiForm.displayName}
+                    onChange={(e) => setAiForm({ ...aiForm, displayName: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Username</span>
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={50}
+                    className="cc-adm-input"
+                    placeholder="arjun_kumar"
+                    value={aiForm.username}
+                    onChange={(e) => setAiForm({ ...aiForm, username: e.target.value })}
+                  />
+                </label>
+              </div>
+
+              <div className="cc-adm-form-grid-2">
+                <label>
+                  <span>Difficulty</span>
+                  <select
+                    className="cc-adm-input"
+                    value={aiForm.difficulty}
+                    onChange={(e) => setAiForm({ ...aiForm, difficulty: e.target.value })}
+                  >
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Status</span>
+                  <select
+                    className="cc-adm-input"
+                    value={aiForm.active ? 'active' : 'inactive'}
+                    onChange={(e) => setAiForm({ ...aiForm, active: e.target.value === 'active' })}
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                <span>Avatar Image URL (optional)</span>
+                <input
+                  className="cc-adm-input"
+                  placeholder="https://... or upload an image above"
+                  value={aiForm.avatarUrl.startsWith('data:') ? '' : aiForm.avatarUrl}
+                  onChange={(e) => setAiForm({ ...aiForm, avatarUrl: e.target.value })}
+                />
+              </label>
+
+              <label>
+                <span>Description (optional, admin-only)</span>
+                <textarea
+                  rows={2}
+                  className="cc-adm-input"
+                  placeholder="Notes about this competitor profile..."
+                  value={aiForm.description}
+                  onChange={(e) => setAiForm({ ...aiForm, description: e.target.value })}
+                />
+              </label>
+
+              <div className="cc-adm-form-actions">
+                <button type="submit" className="cc-adm-btn-primary" disabled={aiSaving}>
+                  {aiSaving ? 'Saving...' : aiModal.mode === 'edit' ? 'Save Changes' : 'Create AI User'}
+                </button>
+                <button type="button" className="cc-adm-btn-ghost" onClick={() => setAiModal(null)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* AI Battle History & Stats Modal */}
+      {aiHistoryModal && (
+        <div className="cc-adm-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setAiHistoryModal(null)}>
+          <div className="cc-adm-modal cc-adm-modal-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="cc-adm-modal-head">
+              <h3>
+                {aiHistoryModal.loading
+                  ? 'Loading AI Battle History...'
+                  : `${aiHistoryModal.data.aiUser?.displayName} (@${aiHistoryModal.data.aiUser?.username}) — History`}
+              </h3>
+              <button type="button" className="cc-adm-modal-close" onClick={() => setAiHistoryModal(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            {aiHistoryModal.loading ? (
+              <div className="cc-adm-loading"><div className="loading-spinner" /></div>
+            ) : (
+              <div className="cc-adm-modal-body cc-adm-stack">
+                <div className="cc-adm-ai-stats-4">
+                  <div><small>Battles Played</small><strong>{aiHistoryModal.data.stats?.battlesPlayed ?? 0}</strong></div>
+                  <div><small>Wins</small><strong>{aiHistoryModal.data.stats?.wins ?? 0}</strong></div>
+                  <div><small>Losses</small><strong>{aiHistoryModal.data.stats?.losses ?? 0}</strong></div>
+                  <div><small>Win Rate</small><strong>{aiHistoryModal.data.stats?.winRate ?? 0}%</strong></div>
+                </div>
+                {(aiHistoryModal.data.history || []).length === 0 ? (
+                  <div className="cc-adm-empty">This AI competitor has not played any battles yet.</div>
+                ) : (
+                  <div className="cc-adm-table-wrap">
+                    <table className="cc-adm-table">
+                      <thead>
+                        <tr>
+                          <th>Battle</th>
+                          <th>Opponent</th>
+                          <th>Problem</th>
+                          <th>Result</th>
+                          <th>Duration</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aiHistoryModal.data.history.map((h) => (
+                          <tr key={h.battleId}>
+                            <td>#{h.battleId}</td>
+                            <td>{h.opponent}</td>
+                            <td>{h.problem}</td>
+                            <td>
+                              <span
+                                className={`cc-adm-status-chip ${
+                                  h.result === 'WON' ? 'is-ok' : h.result === 'LOST' ? 'is-err' : ''
+                                }`}
+                              >
+                                {h.result}
+                              </span>
+                            </td>
+                            <td>{formatElapsed(h.durationSec)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </div>

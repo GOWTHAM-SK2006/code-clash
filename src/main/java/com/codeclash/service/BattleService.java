@@ -27,6 +27,7 @@ public class BattleService {
         private final BattleParticipantRepository participantRepository;
         private final ProblemRepository problemRepository;
         private final UserRepository userRepository;
+        private final AiUserRepository aiUserRepository;
         private final BattleQueueRepository queueRepository;
         private final CoinService coinService;
         private final DockerSandboxService dockerSandboxService;
@@ -40,6 +41,7 @@ public class BattleService {
                         BattleParticipantRepository participantRepository,
                         ProblemRepository problemRepository,
                         UserRepository userRepository,
+                        AiUserRepository aiUserRepository,
                         BattleQueueRepository queueRepository,
                         CoinService coinService,
                         DockerSandboxService dockerSandboxService,
@@ -52,6 +54,7 @@ public class BattleService {
                 this.participantRepository = participantRepository;
                 this.problemRepository = problemRepository;
                 this.userRepository = userRepository;
+                this.aiUserRepository = aiUserRepository;
                 this.queueRepository = queueRepository;
                 this.coinService = coinService;
                 this.dockerSandboxService = dockerSandboxService;
@@ -75,9 +78,9 @@ public class BattleService {
                         payload.put("event", eventType);
                         payload.put("battleId", battle.getId());
                         payload.put("status", battle.getStatus());
-                        payload.put("opponentType", battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN");
-                        payload.put("aiDifficulty", battle.getAiDifficulty());
-                        payload.put("aiStatus", battle.getAiStatus());
+                        if (battle.getAiStatus() != null && !battle.getAiStatus().isBlank()) {
+                                payload.put("opponentActivity", battle.getAiStatus());
+                        }
                         payload.put("winningTeamId", battle.getWinningTeamId() != null ? battle.getWinningTeamId() : 0);
                         payload.put("winnerId", battle.getWinnerId() != null ? battle.getWinnerId() : 0);
 
@@ -89,25 +92,29 @@ public class BattleService {
                                 payload.put("problem", problemMap);
                         }
 
-                        // Include participants for unambiguous victory detection
+                        // Include sanitized participants for unambiguous victory detection without leaking internal AI type
                         List<BattleParticipant> participants = participantRepository.findByBattleId(battle.getId());
                         String resolvedAiName = "AI".equalsIgnoreCase(battle.getOpponentType())
                                         ? AiOpponentPersona.resolveDisplayName(battle, participants)
+                                        : null;
+                        String resolvedAiAvatar = "AI".equalsIgnoreCase(battle.getOpponentType())
+                                        ? AiOpponentPersona.resolveAvatarUrl(participants)
                                         : null;
                         java.util.List<java.util.Map<String, Object>> partsList = new java.util.ArrayList<>();
                         for (var p : participants) {
                                 java.util.Map<String, Object> pMap = new java.util.HashMap<>();
                                 pMap.put("teamId", p.getTeamId());
-                                pMap.put("participantType", p.getParticipantType() != null ? p.getParticipantType() : "HUMAN");
                                 if (p.isAi()) {
-                                        pMap.put("aiName", resolvedAiName != null ? resolvedAiName : p.getAiName());
-                                } else if (p.getAiName() != null) {
-                                        pMap.put("aiName", p.getAiName());
-                                }
-                                if (p.getAiDifficulty() != null) {
-                                        pMap.put("aiDifficulty", p.getAiDifficulty());
-                                }
-                                if (p.getUser() != null) {
+                                        java.util.Map<String, Object> uMap = new java.util.HashMap<>();
+                                        uMap.put("id", p.getId() != null ? -p.getId() : -1L);
+                                        String safeName = resolvedAiName != null ? resolvedAiName : "Opponent";
+                                        uMap.put("username", safeName);
+                                        uMap.put("displayName", safeName);
+                                        if (resolvedAiAvatar != null) {
+                                                uMap.put("avatarUrl", resolvedAiAvatar);
+                                        }
+                                        pMap.put("user", uMap);
+                                } else if (p.getUser() != null) {
                                         java.util.Map<String, Object> uMap = new java.util.HashMap<>();
                                         uMap.put("id", p.getUser().getId());
                                         pMap.put("user", uMap);
@@ -202,17 +209,41 @@ public class BattleService {
 
                 saveParticipant(battle, user, 1);
 
+                AiUser selectedProfile = selectEligibleAiUser(difficulty, user.getUsername());
+                String resolvedName = selectedProfile != null
+                                ? selectedProfile.getDisplayName()
+                                : AiOpponentPersona.pickNameForRequest(
+                                                matchmakingRequestId, user.getId(), user.getUsername());
+
                 BattleParticipant aiParticipant = new BattleParticipant();
                 aiParticipant.setBattle(battle);
                 aiParticipant.setUser(null);
                 aiParticipant.setTeamId(2);
                 aiParticipant.setParticipantType("AI");
-                aiParticipant.setAiName(AiOpponentPersona.pickNameForRequest(
-                                matchmakingRequestId, user.getId(), user.getUsername()));
+                aiParticipant.setAiName(resolvedName);
                 aiParticipant.setAiDifficulty(difficulty);
+                if (selectedProfile != null) {
+                        aiParticipant.setAiUserId(selectedProfile.getId());
+                        aiParticipant.setAiAvatarUrl(selectedProfile.getAvatarUrl());
+                }
                 participantRepository.save(aiParticipant);
 
                 return battle;
+        }
+
+        private AiUser selectEligibleAiUser(String difficulty, String avoidUsername) {
+                List<AiUser> candidates = aiUserRepository.findByActiveTrueAndDifficultyIgnoreCase(difficulty);
+                if (candidates.isEmpty()) {
+                        candidates = aiUserRepository.findByActiveTrue();
+                }
+                if (candidates.isEmpty()) {
+                        return null;
+                }
+                List<AiUser> filtered = candidates.stream()
+                                .filter(a -> avoidUsername == null || !avoidUsername.equalsIgnoreCase(a.getUsername()))
+                                .collect(Collectors.toList());
+                List<AiUser> pool = filtered.isEmpty() ? candidates : filtered;
+                return pool.get(new java.util.Random().nextInt(pool.size()));
         }
 
         private Problem selectRandomProblem(String difficulty) {

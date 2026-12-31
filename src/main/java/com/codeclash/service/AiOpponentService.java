@@ -108,7 +108,7 @@ public class AiOpponentService {
             String targetLanguage = resolvePermittedLanguage();
 
             // Phase 1: Reading / Understanding the Problem (strictly sanitized brief - NO hidden test cases)
-            updateAiStatus(battle, "ANALYZING_PROBLEM", "AI_STATUS_UPDATED", null);
+            updateAiStatus(battle, "ANALYZING_PROBLEM", "OPPONENT_STATUS_UPDATED", null);
             emitLiveCode(battleId, targetLanguage, "", "ANALYZING_PROBLEM", false, false);
             double complexityPreview = estimateProblemComplexity(brief);
             sleepQuietly(scaleMs(baseReadingMs(aiDifficulty) * complexityPreview * jitter(0.85, 1.18)));
@@ -117,7 +117,7 @@ public class AiOpponentService {
             if (battle == null) return;
 
             // Phase 2: Thinking & Planning Algorithm
-            updateAiStatus(battle, "THINKING", "AI_STATUS_UPDATED", null);
+            updateAiStatus(battle, "THINKING", "OPPONENT_STATUS_UPDATED", null);
             String cleanCode = aiCodeGenerationService.generateSolution(brief, aiDifficulty, targetLanguage);
             PacingPlan plan = buildPacingPlan(aiDifficulty, brief, cleanCode, targetLanguage, false);
             sleepQuietly(plan.thinkingMs());
@@ -137,7 +137,7 @@ public class AiOpponentService {
             }
 
             // Phase 3: Writing Code progressively as if typing
-            updateAiStatus(battle, "WRITING_CODE", "AI_STATUS_UPDATED", null);
+            updateAiStatus(battle, "WRITING_CODE", "OPPONENT_STATUS_UPDATED", null);
             boolean stillActive = streamCodeProgressively(battleId, draftCode, targetLanguage, "WRITING_CODE", plan.codingMs());
             if (!stillActive) return;
 
@@ -145,7 +145,7 @@ public class AiOpponentService {
             if (battle == null) return;
 
             // Phase 4: Reviewing Code (verifies ONLY against sample test cases via DockerSandboxService)
-            updateAiStatus(battle, "REVIEWING_SOLUTION", "AI_STATUS_UPDATED", null);
+            updateAiStatus(battle, "REVIEWING_SOLUTION", "OPPONENT_STATUS_UPDATED", null);
             emitLiveCode(battleId, targetLanguage, draftCode, "REVIEWING_SOLUTION", false, false);
             sleepQuietly(plan.reviewingMs() / 2);
 
@@ -184,7 +184,7 @@ public class AiOpponentService {
             if (battle == null) return;
 
             // Phase 5a: Running Code (pre-submission check)
-            updateAiStatus(battle, "RUNNING_TEST_CASES", "AI_STATUS_UPDATED", null);
+            updateAiStatus(battle, "RUNNING_TEST_CASES", "OPPONENT_STATUS_UPDATED", null);
             emitLiveCode(battleId, targetLanguage, finalCode, "RUNNING_TEST_CASES", false, false);
             sleepQuietly(plan.runningMs());
 
@@ -192,7 +192,7 @@ public class AiOpponentService {
             if (battle == null) return;
 
             // Phase 5b: Submitting through the exact same BattleService + DockerSandboxService pipeline
-            updateAiStatus(battle, "SUBMITTING_CODE", "AI_SUBMISSION_STARTED", null);
+            updateAiStatus(battle, "SUBMITTING_CODE", "OPPONENT_SUBMISSION_STARTED", null);
             emitLiveCode(battleId, targetLanguage, finalCode, "SUBMITTING_CODE", false, false);
             sleepQuietly(plan.submittingMs());
 
@@ -207,16 +207,14 @@ public class AiOpponentService {
                     battleRepository.save(completed);
                 }
                 emitLiveCode(battleId, targetLanguage, finalCode, "SUBMISSION_COMPLETED", false, true);
-                emitBattleEvent(completed, "AI_SUBMISSION_COMPLETED", Map.of(
-                        "aiStatus", "SUBMISSION_COMPLETED",
-                        "aiDifficulty", aiDifficulty,
+                emitBattleEvent(completed, "OPPONENT_SUBMISSION_COMPLETED", Map.of(
+                        "opponentActivity", "SUBMISSION_COMPLETED",
                         "language", targetLanguage
                 ));
                 if ("FINISHED".equalsIgnoreCase(completed.getStatus())
                         || "CANCELLED".equalsIgnoreCase(completed.getStatus())) {
                     emitBattleEvent(completed, "BATTLE_COMPLETED", Map.of(
-                            "aiStatus", "SUBMISSION_COMPLETED",
-                            "aiDifficulty", aiDifficulty
+                            "opponentActivity", "SUBMISSION_COMPLETED"
                     ));
                 }
             }
@@ -498,13 +496,13 @@ public class AiOpponentService {
         battle.setAiStatus(aiStatus);
         battleRepository.save(battle);
         Map<String, Object> extra = errorMessage == null
-                ? Map.of("aiStatus", aiStatus)
-                : Map.of("aiStatus", aiStatus, "error", errorMessage);
+                ? Map.of("opponentActivity", aiStatus)
+                : Map.of("opponentActivity", aiStatus, "error", errorMessage);
         emitBattleEvent(battle, eventType, extra);
     }
 
     private void failAiBattle(Battle battle, String errorMessage) {
-        updateAiStatus(battle, "FAILED", "AI_STATUS_UPDATED", errorMessage);
+        updateAiStatus(battle, "FAILED", "OPPONENT_STATUS_UPDATED", errorMessage);
     }
 
     private void emitLiveCode(Long battleId, String language, String code, String phase, boolean typing, boolean isComplete) {
@@ -524,13 +522,12 @@ public class AiOpponentService {
 
     private void emitBattleEvent(Battle battle, String eventType, Map<String, Object> extra) {
         try {
+            // Do not expose internal AI classification fields on player-facing WebSocket topics
             Map<String, Object> payload = new HashMap<>();
             payload.put("event", eventType);
             payload.put("battleId", battle.getId());
             payload.put("status", battle.getStatus());
-            payload.put("opponentType", battle.getOpponentType());
-            payload.put("aiDifficulty", battle.getAiDifficulty() != null ? battle.getAiDifficulty() : "Easy");
-            payload.put("aiStatus", battle.getAiStatus() != null ? battle.getAiStatus() : "");
+            payload.put("opponentActivity", battle.getAiStatus() != null ? battle.getAiStatus() : "");
             payload.put("winningTeamId", battle.getWinningTeamId() != null ? battle.getWinningTeamId() : 0);
             payload.put("winnerId", battle.getWinnerId() != null ? battle.getWinnerId() : 0);
             if (extra != null) {

@@ -34,7 +34,22 @@ public class BattleSchemaMigration implements ApplicationRunner {
             "ALTER TABLE battle_participants ALTER COLUMN participant_type SET NOT NULL",
             "ALTER TABLE battle_participants ADD COLUMN IF NOT EXISTS ai_name VARCHAR(60)",
             "ALTER TABLE battle_participants ADD COLUMN IF NOT EXISTS ai_difficulty VARCHAR(20)",
+            "ALTER TABLE battle_participants ADD COLUMN IF NOT EXISTS ai_user_id BIGINT",
+            "ALTER TABLE battle_participants ADD COLUMN IF NOT EXISTS ai_avatar_url TEXT",
             "ALTER TABLE battle_participants ALTER COLUMN user_id DROP NOT NULL",
+
+            "CREATE TABLE IF NOT EXISTS ai_users ("
+                    + "id BIGSERIAL PRIMARY KEY, "
+                    + "display_name VARCHAR(60) NOT NULL, "
+                    + "username VARCHAR(50) NOT NULL UNIQUE, "
+                    + "avatar_url TEXT, "
+                    + "description TEXT, "
+                    + "difficulty VARCHAR(20) NOT NULL DEFAULT 'Easy', "
+                    + "active BOOLEAN NOT NULL DEFAULT TRUE, "
+                    + "account_type VARCHAR(16) NOT NULL DEFAULT 'AI', "
+                    + "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+                    + "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
+                    + ")",
 
             "ALTER TABLE battles ADD COLUMN IF NOT EXISTS opponent_type VARCHAR(16) DEFAULT 'HUMAN'",
             "UPDATE battles SET opponent_type = 'HUMAN' WHERE opponent_type IS NULL",

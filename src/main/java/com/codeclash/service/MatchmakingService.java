@@ -205,48 +205,45 @@ public class MatchmakingService {
                     final User finalOpp = matchedOpponent;
                     final MatchmakingRequest finalOppReq = opponentRequest;
                     postCommitActions.add(() -> {
-                        emitMatchmakingEvent(user.getUsername(), "HUMAN_OPPONENT_FOUND", Map.of(
+                        emitMatchmakingEvent(user.getUsername(), "OPPONENT_FOUND", Map.of(
                                 "requestId", myReq.getId(),
                                 "difficulty", difficulty,
-                                "opponentName", safeDisplayName(finalOpp),
-                                "opponentType", "HUMAN"
+                                "opponentName", safeDisplayName(finalOpp)
                         ));
-                        emitMatchmakingEvent(finalOpp.getUsername(), "HUMAN_OPPONENT_FOUND", Map.of(
+                        emitMatchmakingEvent(finalOpp.getUsername(), "OPPONENT_FOUND", Map.of(
                                 "requestId", finalOppReq.getId(),
                                 "difficulty", difficulty,
-                                "opponentName", safeDisplayName(user),
-                                "opponentType", "HUMAN"
+                                "opponentName", safeDisplayName(user)
                         ));
 
-                        emitMatchmakingEvent(user.getUsername(), "HUMAN_MATCH_CREATED", Map.of(
+                        emitMatchmakingEvent(user.getUsername(), "MATCH_CREATED", Map.of(
                                 "requestId", myReq.getId(),
                                 "battleId", battle.getId(),
                                 "difficulty", difficulty,
                                 "problemName", battle.getProblem().getTitle(),
                                 "opponentName", safeDisplayName(finalOpp),
-                                "opponentAvatarUrl", finalOpp.getAvatarUrl() != null ? finalOpp.getAvatarUrl() : "",
-                                "opponentType", "HUMAN"
+                                "opponentAvatarUrl", finalOpp.getAvatarUrl() != null ? finalOpp.getAvatarUrl() : ""
                         ));
-                        emitMatchmakingEvent(finalOpp.getUsername(), "HUMAN_MATCH_CREATED", Map.of(
+                        emitMatchmakingEvent(finalOpp.getUsername(), "MATCH_CREATED", Map.of(
                                 "requestId", finalOppReq.getId(),
                                 "battleId", battle.getId(),
                                 "difficulty", difficulty,
                                 "problemName", battle.getProblem().getTitle(),
                                 "opponentName", safeDisplayName(user),
-                                "opponentAvatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : "",
-                                "opponentType", "HUMAN"
+                                "opponentAvatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : ""
                         ));
                     });
 
                     Map<String, Object> matched = new LinkedHashMap<>();
                     matched.put("status", "matched");
-                    matched.put("state", MatchmakingStatus.HUMAN_MATCH_CREATED.name());
+                    matched.put("state", "MATCH_CREATED");
                     matched.put("requestId", myReq.getId());
                     matched.put("battleId", battle.getId());
                     matched.put("problemName", battle.getProblem().getTitle());
                     matched.put("opponentName", safeDisplayName(matchedOpponent));
-                    matched.put("opponentAvatarUrl", matchedOpponent.getAvatarUrl());
-                    matched.put("opponentType", "HUMAN");
+                    if (matchedOpponent.getAvatarUrl() != null) {
+                        matched.put("opponentAvatarUrl", matchedOpponent.getAvatarUrl());
+                    }
                     matched.put("difficulty", difficulty);
                     return matched;
                 }
@@ -363,9 +360,9 @@ public class MatchmakingService {
                             "state", MatchmakingStatus.HUMAN_SEARCH_EXPIRED.name(),
                             "difficulty", req.getDifficulty()
                     ));
-                    emitMatchmakingEvent(user.getUsername(), "AI_MATCHMAKING_STARTED", Map.of(
+                    emitMatchmakingEvent(user.getUsername(), "SEARCH_EXPANDED", Map.of(
                             "requestId", req.getId(),
-                            "state", MatchmakingStatus.AI_MATCHMAKING.name(),
+                            "state", "SEARCHING",
                             "difficulty", req.getDifficulty(),
                             "message", "Expanding search to find an available opponent..."
                     ));
@@ -377,20 +374,22 @@ public class MatchmakingService {
                     req.setBattleId(aiBattle.getId());
                     requestRepository.save(req);
 
-                    String oppDisplayName = AiOpponentPersona.resolveDisplayName(
-                            aiBattle, battleService.getBattleParticipants(aiBattle.getId()));
+                    var aiBattleParts = battleService.getBattleParticipants(aiBattle.getId());
+                    String oppDisplayName = AiOpponentPersona.resolveDisplayName(aiBattle, aiBattleParts);
+                    String oppAvatarUrl = AiOpponentPersona.resolveAvatarUrl(aiBattleParts);
 
                     postCommitActions.add(() -> {
-                        emitMatchmakingEvent(user.getUsername(), "AI_MATCH_CREATED", Map.of(
-                                "requestId", req.getId(),
-                                "state", MatchmakingStatus.AI_MATCH_CREATED.name(),
-                                "battleId", aiBattle.getId(),
-                                "opponentType", "AI",
-                                "opponentName", oppDisplayName,
-                                "aiDifficulty", req.getDifficulty(),
-                                "difficulty", req.getDifficulty(),
-                                "problemName", aiBattle.getProblem().getTitle()
-                        ));
+                        Map<String, Object> createdPayload = new LinkedHashMap<>();
+                        createdPayload.put("requestId", req.getId());
+                        createdPayload.put("state", "MATCH_CREATED");
+                        createdPayload.put("battleId", aiBattle.getId());
+                        createdPayload.put("opponentName", oppDisplayName);
+                        if (oppAvatarUrl != null) {
+                            createdPayload.put("opponentAvatarUrl", oppAvatarUrl);
+                        }
+                        createdPayload.put("difficulty", req.getDifficulty());
+                        createdPayload.put("problemName", aiBattle.getProblem().getTitle());
+                        emitMatchmakingEvent(user.getUsername(), "MATCH_CREATED", createdPayload);
                         aiOpponentService.startAiMatchExecution(aiBattle.getId());
                     });
                 } catch (Exception e) {
@@ -481,12 +480,12 @@ public class MatchmakingService {
 
         if (req.getStatus() == MatchmakingStatus.HUMAN_SEARCH_EXPIRED
                 || req.getStatus() == MatchmakingStatus.AI_MATCHMAKING) {
-            Map<String, Object> aiWait = new LinkedHashMap<>();
-            aiWait.put("status", "ai_matchmaking");
-            aiWait.put("state", req.getStatus().name());
-            aiWait.put("requestId", req.getId());
-            aiWait.put("difficulty", req.getDifficulty());
-            return aiWait;
+            Map<String, Object> waitMore = new LinkedHashMap<>();
+            waitMore.put("status", "waiting");
+            waitMore.put("state", "SEARCHING");
+            waitMore.put("requestId", req.getId());
+            waitMore.put("difficulty", req.getDifficulty());
+            return waitMore;
         }
 
         if ((req.getStatus() == MatchmakingStatus.HUMAN_MATCH_CREATED
@@ -513,12 +512,13 @@ public class MatchmakingService {
         String opponentName = "Opponent";
         String opponentAvatarUrl = null;
         String opponentType = battle.getOpponentType() != null ? battle.getOpponentType() : "HUMAN";
+        var participants = battleService.getBattleParticipants(battle.getId());
 
         if ("AI".equalsIgnoreCase(opponentType)) {
-            opponentName = AiOpponentPersona.resolveDisplayName(
-                    battle, battleService.getBattleParticipants(battle.getId()));
+            opponentName = AiOpponentPersona.resolveDisplayName(battle, participants);
+            opponentAvatarUrl = AiOpponentPersona.resolveAvatarUrl(participants);
         } else {
-            for (BattleParticipant p : battleService.getBattleParticipants(battle.getId())) {
+            for (BattleParticipant p : participants) {
                 if (p.getUser() != null && !p.getUser().getUsername().equals(username)) {
                     opponentName = safeDisplayName(p.getUser());
                     opponentAvatarUrl = p.getUser().getAvatarUrl();
@@ -527,19 +527,14 @@ public class MatchmakingService {
             }
         }
 
+        // Do not expose internal AI account/opponent classification to player-facing responses
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("status", "matched");
-        res.put("state", "AI".equalsIgnoreCase(opponentType)
-                ? MatchmakingStatus.AI_MATCH_CREATED.name()
-                : MatchmakingStatus.HUMAN_MATCH_CREATED.name());
+        res.put("state", "MATCH_CREATED");
         res.put("battleId", battle.getId());
-        res.put("opponentType", opponentType);
         res.put("opponentName", opponentName);
         if (opponentAvatarUrl != null) {
             res.put("opponentAvatarUrl", opponentAvatarUrl);
-        }
-        if (battle.getAiDifficulty() != null) {
-            res.put("aiDifficulty", battle.getAiDifficulty());
         }
         res.put("difficulty", battle.getProblem() != null ? battle.getProblem().getDifficulty() : "Easy");
         res.put("problemName", battle.getProblem() != null ? battle.getProblem().getTitle() : "Unknown");

@@ -146,8 +146,8 @@ class MatchmakingAndAiBattleTests {
 
         Map<String, Object> r2 = matchmakingService.findMatch(p2.getUsername(), "Easy");
         assertEquals("matched", r2.get("status"));
-        assertEquals("HUMAN_MATCH_CREATED", r2.get("state"));
-        assertEquals("HUMAN", r2.get("opponentType"));
+        assertEquals("MATCH_CREATED", r2.get("state"));
+        assertNull(r2.get("opponentType"), "Player-facing matchmaking response must not expose opponentType");
 
         Long battleId = ((Number) r2.get("battleId")).longValue();
         Battle battle = battleRepository.findById(battleId).orElseThrow();
@@ -401,15 +401,22 @@ class MatchmakingAndAiBattleTests {
         assertEquals("FINISHED", easyDone.getStatus());
         assertEquals(2, easyDone.getWinningTeamId());
 
-        // Verify GET /api/battles/{id} keeps internal AI classification while serving an ordinary display handle
+        // Verify player-facing GET /api/battles/{id} strictly hides internal AI classification fields
         mockMvc.perform(get("/api/battles/" + easyBattle.getId())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.battle.opponentType").value("AI"))
-                .andExpect(jsonPath("$.battle.aiDifficulty").value("Easy"))
-                .andExpect(jsonPath("$.participants[1].participantType").value("AI"))
-                .andExpect(jsonPath("$.participants[1].aiName").value(org.hamcrest.Matchers.not(
+                .andExpect(jsonPath("$.battle.opponentType").doesNotExist())
+                .andExpect(jsonPath("$.battle.aiDifficulty").doesNotExist())
+                .andExpect(jsonPath("$.battle.aiStatus").doesNotExist())
+                .andExpect(jsonPath("$.participants[1].participantType").doesNotExist())
+                .andExpect(jsonPath("$.participants[1].aiName").doesNotExist())
+                .andExpect(jsonPath("$.participants[1].user.displayName").value(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsStringIgnoringCase("AI Opponent"))));
+
+        // Internal database entity MUST retain AI classification
+        Battle storedEasy = battleRepository.findById(easyBattle.getId()).orElseThrow();
+        assertEquals("AI", storedEasy.getOpponentType());
+        assertEquals("Easy", storedEasy.getAiDifficulty());
 
         Battle hardBattle = battleService.createAi1v1Battle(u, "Hard", "req-hard-" + UUID.randomUUID());
         AiCodeGenerationService.AiProblemBrief hardBrief = aiCodeGenerationService.buildSanitizedBrief(hardP);
@@ -432,5 +439,39 @@ class MatchmakingAndAiBattleTests {
         AiCodeGenerationService.AiProblemBrief brief = aiCodeGenerationService.buildSanitizedBrief(unmapped);
         assertThrows(IllegalStateException.class, () ->
                 aiCodeGenerationService.generateSolution(brief, "Hard", "PYTHON"));
+    }
+
+    @Test
+    void testAdminAiUserCrudMatchmakingAndIsolation() {
+        ensureProblem("Sum of Array Elements", "Medium");
+        User human = createUser("mm_ai_crud_player", 200);
+
+        String uniq = "arjun_" + UUID.randomUUID().toString().substring(0, 6);
+        Map<String, Object> created = adminPanelService.createAiUser(Map.of(
+                "displayName", "Arjun Kumar",
+                "username", uniq,
+                "difficulty", "Medium",
+                "description", "Test medium profile",
+                "active", true
+        ));
+        Long aiId = ((Number) created.get("id")).longValue();
+        assertEquals("AI", created.get("accountType"));
+        assertTrue(userRepository.findByUsername(uniq).isEmpty(), "AI user must NOT exist in human users table");
+
+        // Ensure human Users list never includes AI user
+        assertTrue(adminPanelService.getUsers().stream().noneMatch(u -> uniq.equals(u.get("username"))));
+
+        // Ensure matchmaking assigns the admin-created AI user for matching difficulty
+        Battle battle = battleService.createAi1v1Battle(human, "Medium", "req-ai-profile-" + UUID.randomUUID());
+        BattleParticipant aiPart = participantRepository.findByBattleId(battle.getId()).stream()
+                .filter(BattleParticipant::isAi).findFirst().orElseThrow();
+        assertEquals("AI", aiPart.getParticipantType());
+        assertNotNull(aiPart.getAiUserId());
+
+        // Deactivate and delete cleanly without breaking existing battle record
+        Map<String, Object> toggled = adminPanelService.setAiUserStatus(aiId, false);
+        assertEquals(false, toggled.get("active"));
+        adminPanelService.deleteAiUser(aiId);
+        assertTrue(adminPanelService.getAiUsers().stream().noneMatch(a -> aiId.equals(((Number) a.get("id")).longValue())));
     }
 }
